@@ -268,6 +268,16 @@ export function getWorkerLandingHTML(origin: string): string {
             <td>otomatis</td>
             <td>Otomatis dilewati di localhost/preview; isi <code class="inline">force</code> untuk memaksa.</td>
           </tr>
+          <tr>
+            <td><code class="inline">data-per-page</code></td>
+            <td><code class="inline">10</code></td>
+            <td>Jumlah komentar utama per halaman (<code class="inline">1–50</code>; balasan tidak pernah terpisah). Menghasilkan tautan crawlable <code class="inline">?komen_page=N#komen-thread</code> dan <code class="inline">&lt;link rel="prev|next"&gt;</code> untuk Googlebot.</td>
+          </tr>
+          <tr>
+            <td><code class="inline">data-jsonld</code></td>
+            <td>aktif</td>
+            <td>Otomatis menyisipkan Schema.org JSON-LD (<code class="inline">CollectionPage</code> + <code class="inline">Comment</code>) ke halaman untuk Googlebot; isi <code class="inline">off</code> untuk menonaktifkan.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -577,6 +587,10 @@ export function getWorkerAdminHTML(): string {
       </div>
 
       <div id="view-comments">
+        <div class="card" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-size:12.5px;padding:12px 14px;margin-bottom:14px;">
+          <strong>Catatan Moderasi:</strong> Komentar baru berstatus <em>pending</em> dan baru tayang setelah disetujui.
+          Anda bisa menyetujui dari <strong>halaman /admin ini</strong> (klik <em>Approve</em> atau <em>Balas (Admin)</em>) maupun langsung dari tombol <strong>Approve di Telegram</strong> — keduanya langsung menerbitkan komentar dan membersihkan cache.
+        </div>
         <div class="toolbar">
           <div class="toolbar-group">
             <select id="filter-status">
@@ -746,7 +760,7 @@ export function getWorkerAdminHTML(): string {
                 '<div class="author-row">' +
                   '<strong>' + esc(c.author_name) + '</strong>' +
                   (c.is_admin ? '<span class="badge badge-admin">Admin</span>' : '') +
-                  '<span style="color:var(--muted);font-size:12px;">' + esc(c.author_email || 'no-email') + ' &bull; #' + esc(c.id) + '</span>' +
+                  '<span style="color:var(--muted);font-size:12px;">' + esc(c.author_email || 'no-contact') + ' &bull; #' + esc(c.id) + '</span>' +
                 '</div>' +
               '</div>' +
               '<span class="badge ' + (isPending ? 'badge-pending' : 'badge-approved') + '">' + esc(c.status) + '</span>' +

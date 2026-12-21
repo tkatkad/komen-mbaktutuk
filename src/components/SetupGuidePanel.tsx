@@ -5,9 +5,37 @@ interface SetupGuidePanelProps {
   onNotify: (msg: string, tone?: 'ok' | 'err') => void;
 }
 
+interface WorkerMeta {
+  updatedAt: string;
+  lines: number;
+  bytes: number;
+  schemaUpdatedAt: string;
+  schemaHash: string;
+  schemaChanged: boolean;
+}
+
+function formatDateTimeMinute(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZoneName: 'short',
+    }).format(d);
+  } catch {
+    return iso;
+  }
+}
+
 export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
   const [schemaSql, setSchemaSql] = useState('Loading schema.sql...');
   const [workerJs, setWorkerJs] = useState('Loading worker.js...');
+  const [workerMeta, setWorkerMeta] = useState<WorkerMeta | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,6 +47,12 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
       .then((r) => r.text())
       .then(setWorkerJs)
       .catch(() => setWorkerJs('// Failed to load worker.js'));
+    fetch('/api/worker-meta')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: WorkerMeta | null) => {
+        if (data) setWorkerMeta(data);
+      })
+      .catch(() => undefined);
   }, []);
 
   const copyText = async (id: string, text: string, label: string) => {
@@ -159,6 +193,41 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
                 Save
               </button>
             </div>
+          </div>
+          <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Diperbarui:{' '}
+                <strong className="font-semibold text-slate-900">
+                  {workerMeta ? formatDateTimeMinute(workerMeta.updatedAt) : '—'}
+                </strong>
+              </span>
+              <span>
+                Jumlah baris:{' '}
+                <strong className="font-mono font-semibold text-slate-900">
+                  {workerMeta ? workerMeta.lines.toLocaleString('id-ID') : workerJs.startsWith('Loading') ? '—' : workerJs.split('\n').length.toLocaleString('id-ID')} lines
+                </strong>
+              </span>
+            </div>
+            {workerMeta && (
+              <div
+                className={`rounded-md border px-2.5 py-1.5 text-[11.5px] ${
+                  workerMeta.schemaChanged
+                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                {workerMeta.schemaChanged ? (
+                  <>
+                    <strong>Skema SQL berubah</strong> dibanding <code className="rounded bg-amber-100 px-1">worker.js</code> sebelumnya — jalankan ulang <code className="rounded bg-amber-100 px-1">schema.sql</code> di D1 Console (hash: <code className="font-mono">{workerMeta.schemaHash}</code>).
+                  </>
+                ) : (
+                  <>
+                    <strong>Skema SQL tidak berubah</strong> dibanding <code className="rounded bg-emerald-100 px-1">worker.js</code> sebelumnya — tidak perlu migrasi D1 (hash: <code className="font-mono">{workerMeta.schemaHash}</code>).
+                  </>
+                )}
+              </div>
+            )}
           </div>
           <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-slate-900 p-3 text-xs leading-relaxed text-slate-100">
             <code>{workerJs}</code>

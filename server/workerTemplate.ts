@@ -81,7 +81,7 @@ export default {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Access-Control-Expose-Headers": "X-Cache-Status",
+      "Access-Control-Expose-Headers": "X-Cache-Status, Link",
     };
 
     if (request.method === "OPTIONS") {
@@ -115,6 +115,7 @@ export default {
           const val = url.searchParams.get(key);
           if (val) colors[key] = val;
         }
+        const { page, limit } = parsePaginationParams(url.searchParams.get("page"), url.searchParams.get("limit"));
         const config = {
           domain: normalizeDomain(url.searchParams.get("domain") || "localhost"),
           slug: (url.searchParams.get("slug") || "/").trim() || "/",
@@ -122,6 +123,8 @@ export default {
           theme: rawTheme === "dark" || rawTheme === "auto" ? rawTheme : "light",
           siteKey: env.TURNSTILE_SITE_KEY || "",
           forceTurnstile: url.searchParams.get("turnstile") === "force",
+          page,
+          limit,
           colors,
         };
         return new Response(getEmbedFrameHTML(config), {
@@ -155,7 +158,7 @@ export default {
 
       await ensureSchema(env);
 
-      // 4. Get Approved Comments (with Edge Cache)
+      // 4. Get Approved Comments (parent-aware pagination + Edge Cache)
       if (path === "/api/comments" && request.method === "GET") {
         const domain = normalizeDomain(url.searchParams.get("domain"));
         const slug = (url.searchParams.get("slug") || "").trim();
@@ -167,34 +170,109 @@ export default {
           return jsonResponse({ error: "Domain not whitelisted" }, 403, corsHeaders);
         }
 
+        const { page, limit } = parsePaginationParams(url.searchParams.get("page"), url.searchParams.get("limit"));
+        const wantsJsonLd = (url.searchParams.get("format") || "").toLowerCase() === "jsonld";
         const cache = caches.default;
-        const cacheKey = getCacheKey(url.origin, domain, slug);
+        const cacheKey = getCacheKey(url.origin, domain, slug, page, limit);
         const cached = await cache.match(cacheKey);
         if (cached) {
+          const cloned = cached.clone();
+          const data = await cloned.json();
+          const fallbackPagination = {
+            page,
+            limit,
+            totalRoots: (data.comments || []).filter((c) => !c.parent_id).length,
+            totalComments: (data.comments || []).length,
+            totalPages: 1,
+            hasPrev: false,
+            hasNext: false,
+          };
+          const pagination = data.pagination || fallbackPagination;
+          const linkHeader = buildPaginationLinkHeader(url.origin, domain, slug, pagination);
+          if (wantsJsonLd) {
+            const ldHeaders = { ...corsHeaders, "Content-Type": "application/ld+json; charset=utf-8", "X-Cache-Status": "HIT" };
+            if (linkHeader) ldHeaders["Link"] = linkHeader;
+            return new Response(JSON.stringify(buildCommentsJsonLd(domain, slug, data.comments || [], pagination)), {
+              status: 200,
+              headers: ldHeaders,
+            });
+          }
           const headers = new Headers(cached.headers);
           Object.entries(corsHeaders).forEach(([k, v]) => headers.set(k, v));
+          if (linkHeader) headers.set("Link", linkHeader);
           headers.set("X-Cache-Status", "HIT");
           return new Response(cached.body, { status: 200, headers });
         }
 
-        const { results } = await env.DB.prepare(
+        const countsRow = await env.DB.prepare(
+          \`SELECT COUNT(*) AS totalComments,
+                  SUM(CASE WHEN parent_id IS NULL THEN 1 ELSE 0 END) AS totalRoots
+           FROM comments
+           WHERE domain = ? AND page_slug = ? AND status = 'approved'\`
+        ).bind(domain, slug).first();
+
+        const totalComments = Number((countsRow && countsRow.totalComments) || 0);
+        const totalRoots = Number((countsRow && countsRow.totalRoots) || 0);
+        const totalPages = Math.max(1, Math.ceil(totalRoots / limit));
+        const offset = (page - 1) * limit;
+
+        const rootsRes = await env.DB.prepare(
           \`SELECT id, parent_id, author_name, content, is_admin, created_at
            FROM comments
-           WHERE domain = ? AND page_slug = ? AND status = 'approved'
-           ORDER BY created_at ASC\`
-        ).bind(domain, slug).all();
+           WHERE domain = ? AND page_slug = ? AND status = 'approved' AND parent_id IS NULL
+           ORDER BY created_at ASC
+           LIMIT ? OFFSET ?\`
+        ).bind(domain, slug, limit, offset).all();
 
-        const res = new Response(JSON.stringify({ comments: results }), {
+        const pageRoots = rootsRes.results || [];
+        let pageReplies = [];
+        if (pageRoots.length > 0) {
+          const placeholders = pageRoots.map(() => "?").join(", ");
+          const rootIds = pageRoots.map((r) => r.id);
+          const repliesRes = await env.DB.prepare(
+            \`SELECT id, parent_id, author_name, content, is_admin, created_at
+             FROM comments
+             WHERE domain = ? AND page_slug = ? AND status = 'approved' AND parent_id IN (\${placeholders})
+             ORDER BY created_at ASC\`
+          ).bind(domain, slug, ...rootIds).all();
+          pageReplies = repliesRes.results || [];
+        }
+
+        const results = [...pageRoots, ...pageReplies].sort((a, b) =>
+          String(a.created_at || "").localeCompare(String(b.created_at || ""))
+        );
+        const pagination = {
+          page,
+          limit,
+          totalRoots,
+          totalComments,
+          totalPages,
+          hasPrev: totalRoots > 0 && page > 1,
+          hasNext: page < totalPages,
+        };
+        const linkHeader = buildPaginationLinkHeader(url.origin, domain, slug, pagination);
+
+        const res = new Response(JSON.stringify({ comments: results, pagination }), {
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "public, max-age=300",
           },
         });
         ctx.waitUntil(cache.put(cacheKey, res.clone()));
 
+        if (wantsJsonLd) {
+          const ldHeaders = { ...corsHeaders, "Content-Type": "application/ld+json; charset=utf-8", "X-Cache-Status": "MISS" };
+          if (linkHeader) ldHeaders["Link"] = linkHeader;
+          return new Response(JSON.stringify(buildCommentsJsonLd(domain, slug, results, pagination)), {
+            status: 200,
+            headers: ldHeaders,
+          });
+        }
+
         const finalHeaders = new Headers(res.headers);
         Object.entries(corsHeaders).forEach(([k, v]) => finalHeaders.set(k, v));
+        if (linkHeader) finalHeaders.set("Link", linkHeader);
         finalHeaders.set("X-Cache-Status", "MISS");
         return new Response(res.body, { status: 200, headers: finalHeaders });
       }
@@ -261,7 +339,7 @@ export default {
         ).bind(cleanDomain, cleanSlug, finalParentId, cleanName, cleanEmail, cleanContent).run();
 
         const newId = insertRes.meta.last_row_id;
-        const alertPayload = { id: newId, domain: cleanDomain, slug: cleanSlug, name: cleanName, content: cleanContent, lang: isEn ? "EN" : "ID" };
+        const alertPayload = { id: newId, domain: cleanDomain, slug: cleanSlug, name: cleanName, contact: cleanEmail.slice(0, 120), content: cleanContent, lang: isEn ? "EN" : "ID" };
 
         ctx.waitUntil(Promise.all([
           sendTelegramAlert(env, alertPayload),
@@ -270,7 +348,9 @@ export default {
 
         return jsonResponse({
           success: true,
-          message: isEn ? "Comment submitted and awaiting moderation." : "Komentar terkirim dan menunggu moderasi."
+          message: isEn
+            ? "Comment submitted and awaiting approval by the site owner via Telegram."
+            : "Komentar terkirim dan menunggu persetujuan pemilik situs via Telegram."
         }, 201, corsHeaders);
       }
 
@@ -402,13 +482,42 @@ async function isDomainAllowed(env, domain) {
   return !!match;
 }
 
-function getCacheKey(origin, domain, slug) {
-  return new Request(\`\${origin}/api/comments?domain=\${encodeURIComponent(domain)}&slug=\${encodeURIComponent(slug)}\`);
+function parsePaginationParams(rawPage, rawLimit) {
+  const pageNum = parseInt(String(rawPage || "1"), 10);
+  const limitNum = parseInt(String(rawLimit || "10"), 10);
+  const page = Number.isFinite(pageNum) && pageNum > 0 ? pageNum : 1;
+  const limit = Number.isFinite(limitNum) ? Math.min(50, Math.max(1, limitNum)) : 10;
+  return { page, limit };
+}
+
+function getCacheKey(origin, domain, slug, page, limit) {
+  const p = page || 1;
+  const l = limit || 10;
+  return new Request(\`\${origin}/api/comments?domain=\${encodeURIComponent(domain)}&slug=\${encodeURIComponent(slug)}&page=\${p}&limit=\${l}\`);
 }
 
 async function purgeCommentCache(origin, domain, slug) {
   if (!domain || !slug) return;
-  await caches.default.delete(getCacheKey(origin, domain, slug));
+  const legacyKey = new Request(\`\${origin}/api/comments?domain=\${encodeURIComponent(domain)}&slug=\${encodeURIComponent(slug)}\`);
+  const keys = [legacyKey];
+  for (let p = 1; p <= 5; p++) {
+    keys.push(getCacheKey(origin, domain, slug, p, 10));
+  }
+  await Promise.all(keys.map((k) => caches.default.delete(k)));
+}
+
+function buildPaginationLinkHeader(origin, domain, slug, pagination) {
+  if (!pagination) return "";
+  const links = [];
+  const makeUrl = (p) =>
+    \`\${origin}/api/comments?domain=\${encodeURIComponent(domain)}&slug=\${encodeURIComponent(slug)}&page=\${p}&limit=\${pagination.limit}\`;
+  if (pagination.hasPrev) {
+    links.push(\`<\${makeUrl(Math.min(pagination.page - 1, pagination.totalPages))}>; rel="prev"\`);
+  }
+  if (pagination.hasNext) {
+    links.push(\`<\${makeUrl(pagination.page + 1)}>; rel="next"\`);
+  }
+  return links.join(", ");
 }
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -418,9 +527,78 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
   });
 }
 
+function detectContactLabel(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  const lower = val.toLowerCase();
+  if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(val)) return "Email";
+  if (lower.startsWith("wa:") || lower.startsWith("whatsapp:") || (/^[\\d+\\-\\s().]{8,20}$/.test(val) && val.replace(/\\D/g, "").length >= 8)) return "WA";
+  if (lower.includes("instagram.com/") || lower.startsWith("ig:") || lower.startsWith("instagram:")) return "IG";
+  if (lower.includes("t.me/") || lower.startsWith("tg:") || lower.startsWith("telegram:")) return "TG";
+  if (lower.includes("facebook.com/") || lower.includes("fb.com/") || lower.startsWith("fb:") || lower.startsWith("facebook:")) return "FB";
+  if (lower.includes("x.com/") || lower.includes("twitter.com/") || lower.startsWith("x:") || lower.startsWith("twitter:")) return "X";
+  if (val.startsWith("@")) return "@Handle";
+  return "Kontak";
+}
+
+function toIsoDate(raw) {
+  const s = String(raw || "");
+  if (!s) return "";
+  return /Z$|[+-]\\d{2}:\\d{2}$/.test(s) ? s : s.replace(" ", "T") + "Z";
+}
+
+function buildCommentsJsonLd(domain, slug, comments, pagination) {
+  const pageUrl = \`https://\${domain}\${slug.startsWith("/") ? slug : "/" + slug}\`;
+  const pPage = (pagination && pagination.page) || 1;
+  const collectionUrl = pPage > 1 ? \`\${pageUrl}?komen_page=\${pPage}\` : pageUrl;
+  const parents = comments.filter((c) => !c.parent_id);
+  const children = comments.filter((c) => !!c.parent_id);
+  const totalRoots = pagination && typeof pagination.totalRoots === "number" ? pagination.totalRoots : parents.length;
+
+  const graph = [
+    {
+      "@type": "CollectionPage",
+      "@id": \`\${collectionUrl}#komen-page\`,
+      url: collectionUrl,
+      numberOfItems: totalRoots,
+      mainEntityOfPage: pageUrl,
+    },
+    ...parents.map((p) => {
+      const replies = children.filter((r) => String(r.parent_id) === String(p.id));
+      const node = {
+        "@type": "Comment",
+        "@id": \`\${pageUrl}#komen-\${p.id}\`,
+        url: \`\${pageUrl}#komen-\${p.id}\`,
+        text: String(p.content || ""),
+        datePublished: toIsoDate(p.created_at),
+        author: { "@type": "Person", name: String(p.author_name || "Guest") },
+        about: { "@type": "WebPage", "@id": pageUrl },
+      };
+      if (replies.length) {
+        node.comment = replies.map((r) => ({
+          "@type": "Comment",
+          "@id": \`\${pageUrl}#komen-\${r.id}\`,
+          url: \`\${pageUrl}#komen-\${r.id}\`,
+          text: String(r.content || ""),
+          datePublished: toIsoDate(r.created_at),
+          author: { "@type": "Person", name: String(r.author_name || (r.is_admin ? "Admin" : "Guest")) },
+        }));
+      }
+      return node;
+    }),
+  ];
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": graph,
+  };
+}
+
 async function sendTelegramAlert(env, comment) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
-  const text = \`💬 Komentar Baru (#\${comment.id}) [\${comment.lang}]\\n🌐 Domain: \${comment.domain}\\n📄 Halaman: \${comment.slug}\\n👤 Nama: \${comment.name}\\n\\n"\${comment.content}"\`;
+  const contactTag = detectContactLabel(comment.contact);
+  const contactLine = comment.contact ? \`\\n📇 Kontak: \${comment.contact} (\${contactTag})\` : "";
+  const text = \`💬 Komentar Baru (#\${comment.id}) [\${comment.lang}]\\n🌐 Domain: \${comment.domain}\\n📄 Halaman: \${comment.slug}\\n👤 Nama: \${comment.name}\${contactLine}\\n\\n"\${comment.content}"\\n\\n⏳ Status: Menunggu persetujuan Anda via Telegram.\`;
   await fetch(\`https://api.telegram.org/bot\${env.TELEGRAM_BOT_TOKEN}/sendMessage\`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

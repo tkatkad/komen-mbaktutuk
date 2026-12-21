@@ -13,11 +13,24 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
   const [selectedDomain, setSelectedDomain] = useState('blog.example.com');
   const [slug, setSlug] = useState('/panduan-cloudflare-d1');
   const [lang, setLang] = useState<'auto' | 'id' | 'en'>('id');
+  const [perPage, setPerPage] = useState<number>(2);
   const [reloadTick, setReloadTick] = useState(0);
   const [cacheStatus, setCacheStatus] = useState<string>('—');
   const [submittedAlert, setSubmittedAlert] = useState(false);
   const [copied, setCopied] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
+
+  const clearKomenPageParam = () => {
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('komen_page')) {
+        u.searchParams.delete('komen_page');
+        window.history.replaceState(null, '', u.toString());
+      }
+    } catch {
+      // Ignore history errors in restricted frames
+    }
+  };
 
   useEffect(() => {
     const onLoaded = (e: Event) => {
@@ -50,6 +63,7 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
     if (lang !== 'auto') {
       thread.dataset.lang = lang;
     }
+    thread.dataset.perPage = String(Math.min(50, Math.max(1, perPage || 10)));
     host.appendChild(thread);
 
     const script = document.createElement('script');
@@ -60,10 +74,11 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
     return () => {
       host.innerHTML = '';
     };
-  }, [selectedDomain, slug, lang, reloadTick]);
+  }, [selectedDomain, slug, lang, perPage, reloadTick]);
 
   const langAttr = lang === 'auto' ? '' : ` data-lang="${lang}"`;
-  const snippet = `<div id="komen-thread" data-domain="${selectedDomain}" data-slug="${slug}"${langAttr}></div>\n<script src="${apiBase}/embed.js" async></script>`;
+  const perPageAttr = perPage !== 10 ? ` data-per-page="${perPage}"` : '';
+  const snippet = `<div id="komen-thread" data-domain="${selectedDomain}" data-slug="${slug}"${langAttr}${perPageAttr}></div>\n<script src="${apiBase}/embed.js" async></script>`;
 
   const handleCopy = async () => {
     try {
@@ -94,7 +109,10 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
               <input
                 type="text"
                 value={selectedDomain}
-                onChange={(e) => setSelectedDomain(e.target.value)}
+                onChange={(e) => {
+                  clearKomenPageParam();
+                  setSelectedDomain(e.target.value);
+                }}
                 list="registered-domains"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 placeholder="blog.example.com"
@@ -110,6 +128,7 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
                     key={d.domain}
                     type="button"
                     onClick={() => {
+                      clearKomenPageParam();
                       setSelectedDomain(d.domain);
                       if (d.domain === 'notes.example.org') {
                         setSlug('/hello-world');
@@ -139,7 +158,10 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
               <input
                 type="text"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
+                onChange={(e) => {
+                  clearKomenPageParam();
+                  setSlug(e.target.value);
+                }}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 placeholder="/artikel-pertama"
               />
@@ -166,6 +188,51 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div>
+              <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700">
+                <span>
+                  Comments Per Page (<code className="text-[11px]">data-per-page</code>)
+                </span>
+                <span className="text-[11px] font-normal text-slate-400">default: 10</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={perPage}
+                  onChange={(e) => {
+                    clearKomenPageParam();
+                    const v = parseInt(e.target.value, 10);
+                    setPerPage(Number.isFinite(v) ? Math.min(50, Math.max(1, v)) : 10);
+                  }}
+                  className="w-20 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                />
+                <div className="flex flex-1 gap-1.5">
+                  {[2, 5, 10].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        clearKomenPageParam();
+                        setPerPage(preset);
+                      }}
+                      className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                        perPage === preset
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Counts top-level comments only so replies always stay grouped with their parent.
+              </p>
             </div>
 
             <button
