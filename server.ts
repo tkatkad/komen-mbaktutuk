@@ -5,6 +5,8 @@ import path from 'node:path';
 import { getEmbedScript } from './server/embedScript.ts';
 import { renderEmbedFrameHTML } from './server/embedFramePage.ts';
 import { getCloudflareWorkerSource } from './server/workerTemplate.ts';
+import { getOwnerManageHTML } from './server/ownerPage.ts';
+import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
 
 interface CommentRecord {
   id: number;
@@ -24,7 +26,16 @@ interface DomainRecord {
   label: string;
   default_lang: 'auto' | 'id' | 'en';
   is_active: boolean;
+  verify_code?: string;
+  is_verified?: boolean;
+  verified_at?: string | null;
   created_at: string;
+}
+
+interface OwnerSessionRecord {
+  token_hash: string;
+  domain: string;
+  expires_at: number;
 }
 
 interface NotificationLog {
@@ -51,6 +62,9 @@ const TURNSTILE_SECRET_KEY = (process.env.TURNSTILE_SECRET_KEY || '').trim();
 const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
 const RESEND_FROM_EMAIL = (process.env.RESEND_FROM_EMAIL || 'noreply@komen.web.id').trim();
 const NOTIFY_EMAIL = (process.env.NOTIFY_EMAIL || '').trim();
+const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || '').trim();
+const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
+const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:admin@komen.web.id').trim();
 
 // In-memory store replacing Cloudflare D1 & Edge Cache for local Node.js runtime
 let nextCommentId = 9;
@@ -177,6 +191,109 @@ const domainsStore = new Map<string, DomainRecord>([
     },
   ],
 ]);
+
+const ownerSessionsStore = new Map<string, OwnerSessionRecord>();
+const pushSubscriptionsStore = new Map<string, { domain: string } & PushSubscriptionInput>();
+
+function sha256Hex(str: string): string {
+  return crypto.createHash('sha256').update(String(str || '')).digest('hex');
+}
+
+function getCookieValue(req: express.Request, name: string): string {
+  const header = req.get('Cookie') || '';
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return '';
+}
+
+function isBlockedVerifyHost(host: string): boolean {
+  const h = String(host || '').toLowerCase();
+  return (
+    h === 'localhost' ||
+    h === '::1' ||
+    /^\d+\.\d+\.\d+\.\d+$/.test(h) ||
+    h.endsWith('.local') ||
+    h.endsWith('.internal')
+  );
+}
+
+function ensureVerifyCodeForDomain(domain: string): string {
+  const existing = domainsStore.get(domain);
+  if (existing?.verify_code) return existing.verify_code;
+  const code = `km-${crypto.randomBytes(6).toString('hex')}`;
+  if (existing) {
+    existing.verify_code = code;
+  } else {
+    domainsStore.set(domain, {
+      domain,
+      label: '',
+      default_lang: 'auto',
+      is_active: false,
+      verify_code: code,
+      is_verified: false,
+      verified_at: null,
+      created_at: new Date().toISOString(),
+    });
+  }
+  return code;
+}
+
+function requireOwnerSession(req: express.Request): { domain: string } | null {
+  const rawToken = getCookieValue(req, 'komen_owner_session');
+  if (!rawToken) return null;
+  const hash = sha256Hex(rawToken);
+  const sess = ownerSessionsStore.get(hash);
+  if (!sess) return null;
+  if (sess.expires_at < Date.now()) {
+    ownerSessionsStore.delete(hash);
+    return null;
+  }
+  return { domain: sess.domain };
+}
+
+async function dispatchWebPush(
+  origin: string,
+  payload: { domain: string; slug: string; name: string; content: string },
+): Promise<{ sent: number; removed: number }> {
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return { sent: 0, removed: 0 };
+  const subs = Array.from(pushSubscriptionsStore.values()).filter((s) => s.domain === payload.domain);
+  if (!subs.length) return { sent: 0, removed: 0 };
+
+  let sent = 0;
+  let removed = 0;
+  const msg = {
+    title: `Komentar baru di ${payload.domain}`,
+    body: `${payload.name}: ${payload.content.slice(0, 120)}`,
+    domain: payload.domain,
+    tag: `komen-${payload.domain}`,
+    url: `${origin}/kelola?domain=${encodeURIComponent(payload.domain)}&slug=${encodeURIComponent(payload.slug || '/')}`,
+  };
+  await Promise.all(
+    subs.map(async (sub) => {
+      try {
+        const res = await sendWebPushNotification(sub, msg, {
+          publicKey: VAPID_PUBLIC_KEY,
+          privateKey: VAPID_PRIVATE_KEY,
+          subject: VAPID_SUBJECT,
+        });
+        if (res.status === 404 || res.status === 410) {
+          pushSubscriptionsStore.delete(sub.endpoint);
+          removed++;
+        } else if (res.ok) {
+          sent++;
+        }
+      } catch {
+        // Ignore single subscription failure
+      }
+    }),
+  );
+  return { sent, removed };
+}
 
 const notificationsStore: NotificationLog[] = [
   {
@@ -567,6 +684,21 @@ async function createApp(): Promise<void> {
     res.send(html);
   });
 
+  // 1c. Self-service Owner Moderation Page (/kelola) & Service Worker (/sw.js)
+  app.get(['/kelola', '/kelola/'], (_req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.send(getOwnerManageHTML());
+  });
+
+  app.get('/sw.js', (_req, res) => {
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Service-Worker-Allowed', '/');
+    res.send(getServiceWorkerScript());
+  });
+
   // Baseline SHA-256 prefix of schema.sql matching the previous worker.js release
   const PREVIOUS_WORKER_SCHEMA_HASH = 'cda83e10';
   const WORKER_SOURCE_FILES = [
@@ -574,6 +706,8 @@ async function createApp(): Promise<void> {
     'server/embedScript.ts',
     'server/embedFramePage.ts',
     'server/workerPages.ts',
+    'server/ownerPage.ts',
+    'server/webPush.ts',
   ];
 
   async function getWorkerMeta() {
@@ -702,8 +836,12 @@ async function createApp(): Promise<void> {
       return;
     }
 
-    const allApproved = commentsStore
-      .filter((c) => c.domain === domain && c.page_slug === slug && c.status === 'approved')
+    const pageApproved = commentsStore.filter(
+      (c) => c.domain === domain && c.page_slug === slug,
+    );
+    const pendingCount = pageApproved.filter((c) => c.status === 'pending').length;
+    const allApproved = pageApproved
+      .filter((c) => c.status === 'approved')
       .sort((a, b) => a.created_at.localeCompare(b.created_at));
 
     const allRoots = allApproved.filter((c) => c.parent_id === null);
@@ -736,7 +874,7 @@ async function createApp(): Promise<void> {
       hasNext: page < totalPages,
     };
 
-    const payload = JSON.stringify({ comments: pageComments, pagination });
+    const payload = JSON.stringify({ comments: pageComments, pagination, pendingCount });
     edgeCache.set(key, { payload, cachedAt: new Date().toISOString() });
 
     const linkHeader = buildPaginationLinkHeader(origin, domain, slug, pagination);
@@ -843,16 +981,233 @@ async function createApp(): Promise<void> {
       created_at: new Date().toISOString(),
     };
     commentsStore.push(record);
+    purgeCommentCache(cleanDomain, cleanSlug);
 
     void dispatchAlerts(record, isEn ? 'EN' : 'ID');
+    void dispatchWebPush(resolveOrigin(req), {
+      domain: cleanDomain,
+      slug: cleanSlug,
+      name: cleanName,
+      content: cleanContent,
+    });
 
     res.status(201).json({
       success: true,
       id: record.id,
       message: isEn
-        ? 'Comment submitted and awaiting approval by the site owner via Telegram.'
-        : 'Komentar terkirim dan menunggu persetujuan pemilik situs via Telegram.',
+        ? 'Comment submitted and awaiting approval by the site owner.'
+        : 'Komentar terkirim dan menunggu persetujuan pemilik situs.',
     });
+  });
+
+  // 5b. Self-service Website Owner API (/api/owner/*)
+  app.get('/api/owner/challenge', (req, res) => {
+    const dom = normalizeDomain(String(req.query.domain || ''));
+    if (!dom || !dom.includes('.') || isBlockedVerifyHost(dom)) {
+      res.status(400).json({ error: 'Domain tidak valid.' });
+      return;
+    }
+    res.json({ domain: dom, verifyCode: ensureVerifyCodeForDomain(dom) });
+  });
+
+  app.post('/api/owner/verify', async (req, res) => {
+    const dom = normalizeDomain(req.body?.domain);
+    const rawUrl = String(req.body?.url || '').trim();
+    if (!dom || !dom.includes('.') || isBlockedVerifyHost(dom)) {
+      res.status(400).json({ error: 'Domain tidak valid.' });
+      return;
+    }
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch {
+      res.status(400).json({ error: 'URL halaman tidak valid.' });
+      return;
+    }
+    if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+      res.status(400).json({ error: 'URL harus memakai https:// atau http://.' });
+      return;
+    }
+    if (normalizeDomain(parsedUrl.hostname) !== dom) {
+      res.status(400).json({ error: `URL harus berada pada domain/subdomain ${dom}.` });
+      return;
+    }
+
+    const verifyCode = ensureVerifyCodeForDomain(dom);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const fetchRes = await fetch(parsedUrl.toString(), {
+        method: 'GET',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: { 'User-Agent': 'komen.web.id-verifier/1.0' },
+      });
+      if (!fetchRes.ok) {
+        res.status(400).json({ error: `Halaman merespons HTTP ${fetchRes.status}. Pastikan URL dapat diakses publik.` });
+        return;
+      }
+      const html = (await fetchRes.text()).slice(0, 524288);
+      const escaped = verifyCode.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const attrRe = new RegExp(`data-verify\\s*=\\s*["']?${escaped}["']?`, 'i');
+      const metaRe = new RegExp(`<meta[^>]*komen-verify[^>]*content\\s*=\\s*["']?${escaped}["']?[^>]*>`, 'i');
+      const metaRevRe = new RegExp(`<meta[^>]*content\\s*=\\s*["']?${escaped}["']?[^>]*komen-verify[^>]*>`, 'i');
+      if (!attrRe.test(html) && !metaRe.test(html) && !metaRevRe.test(html)) {
+        res.status(400).json({
+          error: `Kode verifikasi ${verifyCode} belum ditemukan di HTML halaman tersebut. Pastikan sudah disimpan & dipublikasikan.`,
+        });
+        return;
+      }
+    } catch {
+      res.status(400).json({ error: 'Halaman gagal dijangkau. Periksa kembali alamat URL Anda.' });
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const existing = domainsStore.get(dom);
+    if (existing) {
+      existing.is_verified = true;
+      existing.verified_at = new Date().toISOString();
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    ownerSessionsStore.set(sha256Hex(rawToken), {
+      token_hash: sha256Hex(rawToken),
+      domain: dom,
+      expires_at: Date.now() + 90 * 86400 * 1000,
+    });
+    const isSecure = resolveOrigin(req).startsWith('https://');
+    res.setHeader(
+      'Set-Cookie',
+      `komen_owner_session=${rawToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${90 * 86400}${isSecure ? '; Secure' : ''}`,
+    );
+    res.json({ success: true, domain: dom });
+  });
+
+  app.post('/api/owner/logout', (req, res) => {
+    const rawToken = getCookieValue(req, 'komen_owner_session');
+    if (rawToken) ownerSessionsStore.delete(sha256Hex(rawToken));
+    const isSecure = resolveOrigin(req).startsWith('https://');
+    res.setHeader(
+      'Set-Cookie',
+      `komen_owner_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isSecure ? '; Secure' : ''}`,
+    );
+    res.json({ success: true });
+  });
+
+  app.get('/api/owner/push/config', (_req, res) => {
+    const enabled = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+    res.json({ enabled, publicKey: enabled ? VAPID_PUBLIC_KEY : '' });
+  });
+
+  app.get('/api/owner/me', (req, res) => {
+    const sess = requireOwnerSession(req);
+    if (!sess) {
+      res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
+      return;
+    }
+    res.json({ domain: sess.domain });
+  });
+
+  app.get('/api/owner/comments', (req, res) => {
+    const sess = requireOwnerSession(req);
+    if (!sess) {
+      res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
+      return;
+    }
+    const list = commentsStore
+      .filter((c) => c.domain === sess.domain)
+      .sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'pending' ? -1 : 1;
+        return b.created_at.localeCompare(a.created_at);
+      })
+      .map(({ id, domain, page_slug, parent_id, author_name, content, is_admin, status, created_at }) => ({
+        id,
+        domain,
+        page_slug,
+        parent_id,
+        author_name,
+        content,
+        is_admin,
+        status,
+        created_at,
+      }));
+    res.json({ domain: sess.domain, comments: list });
+  });
+
+  app.post('/api/owner/action', async (req, res) => {
+    const sess = requireOwnerSession(req);
+    if (!sess) {
+      res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
+      return;
+    }
+    const commentId = Number(req.body?.id);
+    const existing = commentsStore.find((c) => c.id === commentId && c.domain === sess.domain);
+    if (!existing) {
+      res.status(404).json({ error: 'Komentar tidak ditemukan pada domain Anda.' });
+      return;
+    }
+    const result = await handleModerationAction(String(req.body?.action || ''), commentId, {
+      domain: sess.domain,
+      slug: existing.page_slug,
+      reply_content: req.body?.reply_content,
+    });
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json({ success: true });
+  });
+
+  app.post('/api/owner/push/subscribe', (req, res) => {
+    const sess = requireOwnerSession(req);
+    if (!sess) {
+      res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
+      return;
+    }
+    const endpoint = String(req.body?.endpoint || '').trim();
+    const p256dh = String(req.body?.p256dh || '').trim();
+    const auth = String(req.body?.auth || '').trim();
+    if (!endpoint.startsWith('https://') || !p256dh || !auth) {
+      res.status(400).json({ error: 'Data langganan push tidak valid.' });
+      return;
+    }
+    pushSubscriptionsStore.set(endpoint, { domain: sess.domain, endpoint, p256dh, auth });
+    res.status(201).json({ success: true, domain: sess.domain });
+  });
+
+  app.post('/api/owner/push/unsubscribe', (req, res) => {
+    const sess = requireOwnerSession(req);
+    if (!sess) {
+      res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
+      return;
+    }
+    const endpoint = String(req.body?.endpoint || '').trim();
+    const existing = pushSubscriptionsStore.get(endpoint);
+    if (existing && existing.domain === sess.domain) {
+      pushSubscriptionsStore.delete(endpoint);
+    }
+    res.json({ success: true });
+  });
+
+  app.post('/api/owner/push/test', async (req, res) => {
+    const sess = requireOwnerSession(req);
+    if (!sess) {
+      res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
+      return;
+    }
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+      res.status(400).json({ error: 'VAPID key belum dikonfigurasi di server.' });
+      return;
+    }
+    const result = await dispatchWebPush(resolveOrigin(req), {
+      domain: sess.domain,
+      slug: '/',
+      name: 'Tes Notifikasi',
+      content: `Notifikasi browser aktif untuk seluruh halaman ${sess.domain}.`,
+    });
+    res.json({ success: true, sent: result.sent, removed: result.removed });
   });
 
   // 6. Telegram Webhook (production secret route)

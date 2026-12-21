@@ -18,7 +18,26 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
   const [cacheStatus, setCacheStatus] = useState<string>('—');
   const [submittedAlert, setSubmittedAlert] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [verifyCode, setVerifyCode] = useState('');
   const mountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const clean = selectedDomain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/:\d+$/, '');
+    if (!clean || !clean.includes('.') || clean === 'localhost' || clean.endsWith('.local')) {
+      setVerifyCode('');
+      return;
+    }
+    let active = true;
+    fetch(`/api/owner/challenge?domain=${encodeURIComponent(clean)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { verifyCode?: string } | null) => {
+        if (active && data?.verifyCode) setVerifyCode(data.verifyCode);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [selectedDomain]);
 
   const clearKomenPageParam = () => {
     try {
@@ -78,7 +97,8 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
 
   const langAttr = lang === 'auto' ? '' : ` data-lang="${lang}"`;
   const perPageAttr = perPage !== 10 ? ` data-per-page="${perPage}"` : '';
-  const snippet = `<div id="komen-thread" data-domain="${selectedDomain}" data-slug="${slug}"${langAttr}${perPageAttr}></div>\n<script src="${apiBase}/embed.js" async></script>`;
+  const verifyAttr = verifyCode ? ` data-verify="${verifyCode}"` : '';
+  const snippet = `<div id="komen-thread" data-domain="${selectedDomain}" data-slug="${slug}"${langAttr}${perPageAttr}${verifyAttr}></div>\n<script src="${apiBase}/embed.js" async></script>`;
 
   const handleCopy = async () => {
     try {
@@ -264,7 +284,9 @@ export function WidgetPreview({ apiBase, domains, onGoToModeration, onNotify }: 
           <p className="mt-2.5 text-xs text-slate-500">
             On your own sites, you can omit <code className="rounded bg-slate-100 px-1">data-domain</code> and{' '}
             <code className="rounded bg-slate-100 px-1">data-slug</code> to detect them automatically from{' '}
-            <code className="rounded bg-slate-100 px-1">window.location</code>.
+            <code className="rounded bg-slate-100 px-1">window.location</code>. Keeping{' '}
+            <code className="rounded bg-slate-100 px-1">data-verify</code> lets you claim &amp; approve comments in{' '}
+            <code className="rounded bg-slate-100 px-1">/kelola</code> with no extra edit.
           </p>
         </div>
       </div>

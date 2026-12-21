@@ -192,13 +192,76 @@ export function getEmbedFrameTemplate(): string {
     .km-msg-err { color: var(--km-err); }
     .km-hint { font-size: 11.5px; color: var(--km-muted); margin-top: 8px; }
     .km-empty { font-size: 14px; color: var(--km-muted); padding: 10px 0; }
+    .km-pending-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 9px 13px;
+      border-radius: 9px;
+      border: 1px solid #f59e0b;
+      background: #fffbeb;
+      color: #92400e;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .km-pending-banner:hover {
+      background: #fef3c7;
+      border-color: #d97706;
+    }
+    html[data-theme="dark"] .km-pending-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+    html[data-theme="dark"] .km-pending-banner:hover {
+      background: rgba(245, 158, 11, 0.22);
+    }
+    .km-pending-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .km-pending-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: #d97706;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .km-pending-cta {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      text-decoration: underline;
+    }
     @media (max-width: 560px) {
       .km-row { flex-direction: column; }
+      .km-pending-banner { flex-direction: column; align-items: flex-start; gap: 4px; }
     }
   </style>
 </head>
 <body>
   <div id="km-root" class="km-root">
+    <a id="km-pending-banner" class="km-pending-banner" href="https://komen.web.id/kelola" target="_blank" rel="noopener noreferrer">
+      <span class="km-pending-left">
+        <span id="km-pending-badge" class="km-pending-badge">0</span>
+        <span id="km-pending-text"></span>
+      </span>
+      <span id="km-pending-cta" class="km-pending-cta"></span>
+    </a>
     <div id="komen-form-box" class="km-form">
       <div id="km-reply-indicator" class="km-reply-banner">
         <span><span id="km-reply-prefix"></span> <strong id="km-reply-target"></strong></span>
@@ -281,6 +344,9 @@ export function getEmbedFrameTemplate(): string {
           tsError: 'Verifikasi keamanan gagal dimuat. Coba muat ulang halaman.',
           tsPending: 'Menyelesaikan verifikasi keamanan...',
           pageLabel: 'Hal.',
+          pendingOne: 'komentar belum disetujui pemilik situs',
+          pendingMany: 'komentar belum disetujui pemilik situs',
+          pendingCta: 'Kelola & Setujui \u2192',
           dateLocale: 'id-ID'
         },
         en: {
@@ -290,7 +356,7 @@ export function getEmbedFrameTemplate(): string {
           emailPlaceholder: 'Contact optional (Email, WA, @IG, @TG, FB, X)',
           commentPlaceholder: 'Write your comment...',
           submitBtn: 'Post Comment',
-          approvalNote: 'New comments appear after approval by the site owner via Telegram. Contact stays private.',
+          approvalNote: 'New comments appear after approval by the site owner. Contact stays private.',
           submitting: 'Submitting...',
           loading: 'Loading comments...',
           empty: 'No comments yet. Be the first to comment!',
@@ -302,11 +368,18 @@ export function getEmbedFrameTemplate(): string {
           tsError: 'Security check failed to load. Please refresh the page.',
           tsPending: 'Completing security check...',
           pageLabel: 'Page',
+          pendingOne: 'comment awaiting site owner approval',
+          pendingMany: 'comments awaiting site owner approval',
+          pendingCta: 'Manage & Approve \u2192',
           dateLocale: 'en-US'
         }
       }[lang];
 
       var rootEl = document.getElementById('km-root');
+      var pendingBannerEl = document.getElementById('km-pending-banner');
+      var pendingBadgeEl = document.getElementById('km-pending-badge');
+      var pendingTextEl = document.getElementById('km-pending-text');
+      var pendingCtaEl = document.getElementById('km-pending-cta');
       var formBoxEl = document.getElementById('komen-form-box');
       var tsBoxEl = document.getElementById('komen-ts-box');
       var statusEl = document.getElementById('km-status');
@@ -329,7 +402,26 @@ export function getEmbedFrameTemplate(): string {
       contentEl.placeholder = i18n.commentPlaceholder;
       submitBtn.textContent = i18n.submitBtn;
       if (noteEl) noteEl.textContent = i18n.approvalNote;
+      if (pendingCtaEl) pendingCtaEl.textContent = i18n.pendingCta;
+      if (pendingBannerEl) {
+        pendingBannerEl.href = window.location.origin + '/kelola?domain=' + encodeURIComponent(domain) + '&slug=' + encodeURIComponent(slug);
+      }
       listEl.textContent = i18n.loading;
+
+      var pendingCount = 0;
+      function updatePendingBanner(count) {
+        var n = Math.max(0, parseInt(count, 10) || 0);
+        pendingCount = n;
+        if (!pendingBannerEl || !pendingBadgeEl || !pendingTextEl) return;
+        if (n <= 0) {
+          pendingBannerEl.style.display = 'none';
+        } else {
+          pendingBadgeEl.textContent = String(n);
+          pendingTextEl.textContent = n === 1 ? i18n.pendingOne : i18n.pendingMany;
+          pendingBannerEl.style.display = 'flex';
+        }
+        sendHeight();
+      }
 
       var tsToken = '';
       var tsWidgetId = null;
@@ -510,6 +602,9 @@ export function getEmbedFrameTemplate(): string {
             }
 
             var all = (result.data && result.data.comments) || [];
+            if (result.data && typeof result.data.pendingCount === 'number') {
+              updatePendingBanner(result.data.pendingCount);
+            }
             var pagination = (result.data && result.data.pagination) || {
               page: currentPage,
               limit: perPage,
@@ -643,6 +738,7 @@ export function getEmbedFrameTemplate(): string {
                   try { window.turnstile.reset(tsWidgetId); } catch (e) {}
                 }
                 postToParent({ type: 'submitted', domain: domain, slug: slug });
+                updatePendingBanner(pendingCount + 1);
               } else {
                 showStatus((result.data && result.data.error) || i18n.networkError, 'err');
               }

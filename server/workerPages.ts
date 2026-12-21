@@ -212,8 +212,15 @@ export function getWorkerLandingHTML(origin: string): string {
         <h2>Cara Pasang (Embed Snippet)</h2>
         <button type="button" class="btn" id="copy-btn">Salin Snippet</button>
       </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+        <input id="gen-domain" type="text" placeholder="Opsional: masukkan domain Anda (mis. blog.saya.com) agar data-verify otomatis terpasang" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;" />
+        <button type="button" class="btn btn-primary" id="gen-btn">Sertakan data-verify</button>
+      </div>
       <pre><code id="snippet-code">&lt;div id="komen-thread"&gt;&lt;/div&gt;
 &lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
+      <p id="gen-note" style="font-size:12px;color:var(--muted);margin:8px 0 0;">
+        Tips: isi domain di atas sebelum menyalin agar kode verifikasi kepemilikan (<code class="inline">data-verify</code>) langsung ikut terpasang — cukup tempel sekali saja di website Anda untuk bisa mengelola komentar di <a href="/kelola" style="color:var(--accent);text-decoration:none;font-weight:600;">/kelola</a>.
+      </p>
       <div class="grid">
         <div class="feat">
           <h3>Multi-Domain (1 Hostname Turnstile)</h3>
@@ -281,6 +288,29 @@ export function getWorkerLandingHTML(origin: string): string {
         </tbody>
       </table>
     </div>
+
+    <div class="card" id="cara-approve" style="scroll-margin-top:24px;">
+      <div class="card-head">
+        <h2>Cara Menyetujui Komentar yang Menunggu</h2>
+        <a class="btn btn-primary" href="/kelola">Buka /kelola (Pemilik Situs)</a>
+      </div>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">
+        Demi mencegah spam, semua komentar baru berstatus <strong>pending</strong> dan tidak langsung tampil ke publik. Hanya angka jumlah komentar pending yang ditampilkan di atas widget (isi dan kontak tamu tetap privat).
+      </p>
+      <div class="grid">
+        <div class="feat">
+          <h3>Opsi 1: /kelola (Tanpa Akun &amp; Tanpa Telegram)</h3>
+          <p>Klik banner angka kuning di atas widget atau buka <a href="/kelola" style="color:var(--accent);font-weight:600;text-decoration:none;">/kelola</a>. Tambahkan 1 atribut <code class="inline">data-verify</code> di widget Anda lalu klik <strong>Verifikasi</strong>. Browser otomatis diingat 90 hari dan Anda bisa mengaktifkan <strong>Notifikasi Browser (Web Push)</strong> per domain/subdomain secara opsional.</p>
+        </div>
+        <div class="feat">
+          <h3>Opsi 2: Telegram &amp; Dashboard /admin (Operator)</h3>
+          <p>Operator utama <code class="inline">komen.web.id</code> tetap dapat menyetujui komentar 1-klik melalui tombol <strong>Approve / Hapus</strong> di Telegram atau login ke <a href="/admin" style="color:var(--accent);font-weight:600;text-decoration:none;">/admin</a> menggunakan <code class="inline">ADMIN_SECRET</code>.</p>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:12px;">
+        Catatan keamanan: verifikasi <code class="inline">data-verify</code> hanya mengizinkan pemilik situs mengakses dan mengelola komentar pada domain/subdomain miliknya sendiri — bukan domain lain dan bukan halaman admin utama.
+      </p>
+    </div>
   </main>
 
   <footer>
@@ -290,6 +320,9 @@ export function getWorkerLandingHTML(origin: string): string {
   <script>
     var btn = document.getElementById('copy-btn');
     var code = document.getElementById('snippet-code');
+    var genDomain = document.getElementById('gen-domain');
+    var genBtn = document.getElementById('gen-btn');
+    var genNote = document.getElementById('gen-note');
     if (btn && code) {
       btn.addEventListener('click', function () {
         var text = code.textContent || '';
@@ -299,6 +332,38 @@ export function getWorkerLandingHTML(origin: string): string {
             setTimeout(function () { btn.textContent = 'Salin Snippet'; }, 1600);
           });
         }
+      });
+    }
+    if (genBtn && genDomain && code) {
+      var generate = function () {
+        var raw = String(genDomain.value || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
+        if (!raw || raw.indexOf('.') === -1) {
+          if (genNote) genNote.textContent = 'Masukkan nama domain yang valid (mis. blog.saya.com).';
+          return;
+        }
+        genBtn.disabled = true;
+        genBtn.textContent = 'Membuat...';
+        fetch('/api/owner/challenge?domain=' + encodeURIComponent(raw))
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              if (genNote) genNote.textContent = (res.data && res.data.error) || 'Gagal membuat kode verifikasi.';
+              return;
+            }
+            code.textContent = '<div id="komen-thread" data-domain="' + res.data.domain + '" data-verify="' + res.data.verifyCode + '"></div>\\n<script src="${safeOrigin}/embed.js" async><\\/script>';
+            if (genNote) genNote.innerHTML = 'Siap disalin! Atribut <code class="inline">data-verify="' + res.data.verifyCode + '"</code> sudah otomatis terpasang untuk <strong>' + res.data.domain + '</strong>. Cukup tempel 1 kali di situs Anda.';
+          })
+          .catch(function () {
+            if (genNote) genNote.textContent = 'Koneksi bermasalah. Coba lagi.';
+          })
+          .finally(function () {
+            genBtn.disabled = false;
+            genBtn.textContent = 'Sertakan data-verify';
+          });
+      };
+      genBtn.addEventListener('click', generate);
+      genDomain.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); generate(); }
       });
     }
   </script>
