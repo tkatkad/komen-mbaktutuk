@@ -5,7 +5,7 @@ export function getWorkerLandingHTML(origin: string): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>komen.web.id — Multi-Tenant Comment Engine</title>
+  <title>komen.web.id — Kolom Komentar Simpel untuk Website Anda</title>
   <style>
     :root {
       color-scheme: light;
@@ -13,11 +13,17 @@ export function getWorkerLandingHTML(origin: string): string {
       --surface: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
+      --body: #334155;
       --muted: #64748b;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
       --code-bg: #0f172a;
-      --code-text: #f1f5f9;
+      --code-text: #f8fafc;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,22 +31,27 @@ export function getWorkerLandingHTML(origin: string): string {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
     }
     header {
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
     .wrap {
-      max-width: 920px;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 22px;
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 64px;
+      height: 68px;
       gap: 12px;
     }
     .brand {
@@ -50,120 +61,309 @@ export function getWorkerLandingHTML(origin: string): string {
       text-decoration: none;
       color: var(--text);
       font-weight: 700;
-      font-size: 16px;
+      font-size: 17px;
+      letter-spacing: -0.01em;
     }
     .logo {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       background: var(--accent);
       color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 15px;
+      font-size: 16px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 15px;
-      border-radius: 8px;
-      font-size: 13px;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 14.5px;
       font-weight: 600;
       text-decoration: none;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
     .btn:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
     }
-    .btn-primary:hover { background: var(--accent-hover); }
-    main { padding: 48px 0 64px; }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-ghost {
+      padding: 9px 15px;
+      font-size: 13.5px;
+      background: var(--surface);
+    }
+    main { padding: 56px 0 64px; }
+
+    /* Hero */
+    .hero {
+      text-align: left;
+      margin-bottom: 44px;
+    }
     h1 {
-      font-size: 32px;
-      line-height: 1.2;
-      margin: 0 0 12px;
-      letter-spacing: -0.02em;
+      font-size: 40px;
+      line-height: 1.15;
+      margin: 0 0 16px;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      max-width: 620px;
     }
     .lead {
-      font-size: 16px;
-      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--body);
       margin: 0 0 28px;
-      max-width: 660px;
+      max-width: 600px;
     }
-    .status {
+    .hero-benefits {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 24px;
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .benefit {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .check-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
+      font-size: 12px;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #047857;
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 16px;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: #10b981;
+    .benefit strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 2px;
     }
+    .benefit span {
+      display: block;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Cards & Steps */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 20px;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 28px;
     }
-    .card-head {
+    .card-title {
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .card-sub {
+      font-size: 15px;
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+    .step {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 16px;
+      padding: 20px 0;
+      border-top: 1px solid #f1f5f9;
     }
-    .card h2 {
-      font-size: 16px;
-      margin: 0;
+    .step:first-of-type {
+      border-top: none;
+      padding-top: 4px;
+    }
+    .step:last-of-type {
+      padding-bottom: 0;
+    }
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-body { flex: 1; min-width: 0; }
+    .step-body h3 {
+      font-size: 17px;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+    .step-body p {
+      font-size: 14.5px;
+      color: var(--body);
+      margin: 0 0 12px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .input-domain {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    .input-domain:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
     pre {
       margin: 0;
       background: var(--code-bg);
       color: var(--code-text);
-      padding: 14px 16px;
-      border-radius: 8px;
+      padding: 16px 18px;
+      border-radius: 11px;
       overflow-x: auto;
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.6;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-top: 20px;
+    .copy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
     }
-    .feat h3 {
-      font-size: 14px;
-      margin: 0 0 4px;
-    }
-    .feat p {
-      font-size: 13px;
+    .gen-note {
+      font-size: 13.5px;
       color: var(--muted);
       margin: 0;
+      flex: 1;
+      min-width: 200px;
+    }
+    .gen-note.ready { color: var(--ok-text); font-weight: 500; }
+    .gen-note.error { color: #b91c1c; font-weight: 500; }
+
+    /* Help Accordion ("Untuk apa kode ini?") */
+    .help-details {
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .help-details summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .help-details summary::-webkit-details-marker { display: none; }
+    .help-details summary:hover { text-decoration: underline; }
+    .help-details p {
+      margin: 8px 0 0;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13.5px;
+      color: var(--body);
+      line-height: 1.55;
+    }
+
+    /* Owner Approval Card */
+    .approve-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 28px;
+    }
+    .approve-card p {
+      font-size: 15.5px;
+      color: var(--body);
+      margin: 0 0 22px;
+      max-width: 600px;
+    }
+    .approve-note {
+      font-size: 13.5px !important;
+      color: var(--muted) !important;
+      margin: 14px 0 0 !important;
+    }
+
+    /* Advanced Developer Accordion (Closed by default) */
+    .adv-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .adv-details summary {
+      padding: 16px 22px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--body);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .adv-details summary::-webkit-details-marker { display: none; }
+    .adv-details summary:hover { background: #f8fafc; color: var(--text); }
+    .adv-chevron {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+    }
+    .adv-details[open] .adv-chevron { transform: rotate(180deg); }
+    .adv-body {
+      padding: 4px 22px 22px;
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
+      margin-top: 12px;
     }
     th, td {
       text-align: left;
@@ -180,12 +380,41 @@ export function getWorkerLandingHTML(origin: string): string {
       font-size: 12px;
       color: #0f172a;
     }
+
     footer {
       border-top: 1px solid var(--border);
-      padding: 20px 0;
+      padding: 28px 0 36px;
       color: var(--muted);
+      font-size: 13px;
+    }
+    .foot-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+    }
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    footer a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .foot-op {
       font-size: 12px;
-      text-align: center;
+      color: #94a3b8;
+    }
+    .foot-op a { color: #64748b; }
+
+    @media (max-width: 600px) {
+      main { padding: 36px 0 48px; }
+      h1 { font-size: 30px; }
+      .lead { font-size: 16px; }
+      .hero-benefits { grid-template-columns: 1fr; }
+      .card, .approve-card { padding: 22px; }
+      .step { gap: 12px; }
     }
   </style>
 </head>
@@ -196,125 +425,182 @@ export function getWorkerLandingHTML(origin: string): string {
         <span class="logo">K</span>
         <span>komen.web.id</span>
       </a>
-      <a class="btn btn-primary" href="/admin">Admin Dashboard</a>
+      <a class="btn btn-ghost" href="/kelola">Kelola Komentar</a>
     </div>
   </header>
 
   <main class="wrap">
-    <div class="status"><span class="dot"></span> Comment Engine Active (ID / EN + Edge Cache)</div>
-    <h1>Mesin komentar terpusat untuk banyak domain.</h1>
-    <p class="lead">
-      Pasang 2 baris snippet di halaman artikel mana pun. Dukung balasan nested 1 level, deteksi bahasa otomatis (Indonesia / English), Cloudflare Turnstile, whitelist domain, dan moderasi 1-klik lewat Telegram atau dashboard admin.
-    </p>
+    <!-- 1. Hero (Human Language, No Jargon) -->
+    <section class="hero">
+      <h1>Kolom komentar simpel untuk website Anda.</h1>
+      <p class="lead">
+        Pasang di artikel atau halaman mana pun hanya dengan 2 baris kode. Tanpa bikin akun, tanpa atur database, dan langsung siap menerima komentar pembaca.
+      </p>
+      <a class="btn btn-primary" href="#cara-pasang">Pasang Sekarang</a>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>Cara Pasang (Embed Snippet)</h2>
-        <button type="button" class="btn" id="copy-btn">Salin Snippet</button>
+      <div class="hero-benefits">
+        <div class="benefit">
+          <span class="check-dot" aria-hidden="true">&#10003;</span>
+          <div>
+            <strong>Anti-spam otomatis</strong>
+            <span>Komentar baru ditahan dulu dan baru tayang setelah Anda setujui.</span>
+          </div>
+        </div>
+        <div class="benefit">
+          <span class="check-dot" aria-hidden="true">&#10003;</span>
+          <div>
+            <strong>Ringan &amp; cepat</strong>
+            <span>Tidak membuat halaman artikel Anda terasa berat saat dibuka.</span>
+          </div>
+        </div>
+        <div class="benefit">
+          <span class="check-dot" aria-hidden="true">&#10003;</span>
+          <div>
+            <strong>Indonesia &amp; Inggris</strong>
+            <span>Otomatis menyesuaikan bahasa pengunjung website Anda.</span>
+          </div>
+        </div>
+        <div class="benefit">
+          <span class="check-dot" aria-hidden="true">&#10003;</span>
+          <div>
+            <strong>Untuk banyak website sekaligus</strong>
+            <span>Cocok untuk blog pribadi, halaman panduan, maupun website usaha.</span>
+          </div>
+        </div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
-        <input id="gen-domain" type="text" placeholder="Opsional: masukkan domain Anda (mis. blog.saya.com) agar data-verify otomatis terpasang" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;" />
-        <button type="button" class="btn btn-primary" id="gen-btn">Sertakan data-verify</button>
+    </section>
+
+    <!-- 2. Progressive 3-Step Installation -->
+    <section class="card" id="cara-pasang" style="scroll-margin-top:88px;">
+      <h2 class="card-title">Cara Pasang dalam 3 Langkah</h2>
+      <p class="card-sub">Ikuti urutan di bawah ini — tidak perlu pengalaman coding.</p>
+
+      <div class="step">
+        <span class="step-num">1</span>
+        <div class="step-body">
+          <h3>Masukkan alamat website Anda</h3>
+          <p>Supaya kode yang Anda salin langsung terhubung ke website Anda.</p>
+          <div class="input-row">
+            <input id="gen-domain" class="input-domain" type="text" placeholder="Contoh: blogku.com" autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="gen-btn">Buat Kode</button>
+          </div>
+        </div>
       </div>
-      <pre><code id="snippet-code">&lt;div id="komen-thread"&gt;&lt;/div&gt;
+
+      <div class="step">
+        <span class="step-num">2</span>
+        <div class="step-body">
+          <h3>Salin 2 baris kode di bawah</h3>
+          <pre><code id="snippet-code">&lt;div id="komen-thread"&gt;&lt;/div&gt;
 &lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
-      <p id="gen-note" style="font-size:12px;color:var(--muted);margin:8px 0 0;">
-        Tips: isi domain di atas sebelum menyalin agar kode verifikasi kepemilikan (<code class="inline">data-verify</code>) langsung ikut terpasang — cukup tempel sekali saja di website Anda untuk bisa mengelola komentar di <a href="/kelola" style="color:var(--accent);text-decoration:none;font-weight:600;">/kelola</a>.
-      </p>
-      <div class="grid">
-        <div class="feat">
-          <h3>Multi-Domain (1 Hostname Turnstile)</h3>
-          <p>Widget berjalan via <code class="inline">iframe</code> di <code class="inline">/embed</code>, sehingga Turnstile cukup mengizinkan <strong>komen.web.id</strong> saja untuk ratusan domain.</p>
-        </div>
-        <div class="feat">
-          <h3>Bilingual ID &amp; EN</h3>
-          <p>Otomatis membaca <code class="inline">&lt;html lang="..."&gt;</code> atau override via <code class="inline">data-lang</code>.</p>
-        </div>
-        <div class="feat">
-          <h3>Edge Cache + Purge</h3>
-          <p>Komentar di-cache di edge dan otomatis diperbarui saat disetujui, dibalas, atau dihapus.</p>
+          <div class="copy-bar">
+            <button type="button" class="btn btn-primary" id="copy-btn">Salin Kode</button>
+            <p id="gen-note" class="gen-note">Isi alamat website di Langkah 1 agar kode khusus website Anda otomatis terpasang.</p>
+          </div>
+          <details class="help-details">
+            <summary>Untuk apa kode ini?</summary>
+            <p>
+              Dua baris kode di atas menampilkan kolom komentar di halaman artikel Anda. Saat Anda mengisi alamat website di Langkah 1, sistem diam-diam menyelipkan kode pengenal unik (<code class="inline">data-verify</code>) agar nanti hanya Anda — sebagai pemilik website tersebut — yang bisa menyetujui, membalas, atau menghapus komentar di halaman <strong>Kelola Komentar</strong>, tanpa perlu membuat akun atau password.
+            </p>
+          </details>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>Atribut Opsional</h2>
+      <div class="step">
+        <span class="step-num">3</span>
+        <div class="step-body">
+          <h3>Tempel di bagian bawah artikel website Anda</h3>
+          <p style="margin-bottom:0;">
+            Buka editor halaman atau template artikel Anda, lalu tempel kode tadi tepat di bawah tulisan. Simpan, dan kolom komentar langsung siap dipakai.
+          </p>
+        </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Atribut</th>
-            <th>Default</th>
-            <th>Keterangan</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code class="inline">data-domain</code></td>
-            <td><code class="inline">window.location.hostname</code></td>
-            <td>Identitas domain untuk mengelompokkan komentar.</td>
-          </tr>
-          <tr>
-            <td><code class="inline">data-slug</code></td>
-            <td><code class="inline">window.location.pathname</code></td>
-            <td>ID halaman/artikel agar komentar terpisah per URL.</td>
-          </tr>
-          <tr>
-            <td><code class="inline">data-lang</code></td>
-            <td><code class="inline">&lt;html lang&gt;</code></td>
-            <td>Gunakan <code class="inline">id</code> atau <code class="inline">en</code> untuk memaksa bahasa widget.</td>
-          </tr>
-          <tr>
-            <td><code class="inline">data-theme</code></td>
-            <td><code class="inline">light</code></td>
-            <td>Pilihan <code class="inline">light</code>, <code class="inline">dark</code>, atau <code class="inline">auto</code> (bisa juga override warna via <code class="inline">data-accent</code>, <code class="inline">data-bg</code>, <code class="inline">data-text</code>).</td>
-          </tr>
-          <tr>
-            <td><code class="inline">data-turnstile</code></td>
-            <td>otomatis</td>
-            <td>Otomatis dilewati di localhost/preview; isi <code class="inline">force</code> untuk memaksa.</td>
-          </tr>
-          <tr>
-            <td><code class="inline">data-per-page</code></td>
-            <td><code class="inline">10</code></td>
-            <td>Jumlah komentar utama per halaman (<code class="inline">1–50</code>; balasan tidak pernah terpisah). Menghasilkan tautan crawlable <code class="inline">?komen_page=N#komen-thread</code> dan <code class="inline">&lt;link rel="prev|next"&gt;</code> untuk Googlebot.</td>
-          </tr>
-          <tr>
-            <td><code class="inline">data-jsonld</code></td>
-            <td>aktif</td>
-            <td>Otomatis menyisipkan Schema.org JSON-LD (<code class="inline">CollectionPage</code> + <code class="inline">Comment</code>) ke halaman untuk Googlebot; isi <code class="inline">off</code> untuk menonaktifkan.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    </section>
 
-    <div class="card" id="cara-approve" style="scroll-margin-top:24px;">
-      <div class="card-head">
-        <h2>Cara Menyetujui Komentar yang Menunggu</h2>
-        <a class="btn btn-primary" href="/kelola">Buka /kelola (Pemilik Situs)</a>
-      </div>
-      <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">
-        Demi mencegah spam, semua komentar baru berstatus <strong>pending</strong> dan tidak langsung tampil ke publik. Hanya angka jumlah komentar pending yang ditampilkan di atas widget (isi dan kontak tamu tetap privat).
+    <!-- 3. Site Owner Comment Approval -->
+    <section class="approve-card" id="cara-approve" style="scroll-margin-top:88px;">
+      <h2 class="card-title">Cara Menyetujui Komentar</h2>
+      <p>
+        Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Anda bisa meninjau, menyetujui, membalas, atau menghapus komentar langsung lewat halaman <strong>Kelola Komentar</strong> — tanpa perlu bikin akun.
       </p>
-      <div class="grid">
-        <div class="feat">
-          <h3>Opsi 1: /kelola (Tanpa Akun &amp; Tanpa Telegram)</h3>
-          <p>Klik banner angka kuning di atas widget atau buka <a href="/kelola" style="color:var(--accent);font-weight:600;text-decoration:none;">/kelola</a>. Tambahkan 1 atribut <code class="inline">data-verify</code> di widget Anda lalu klik <strong>Verifikasi</strong>. Browser otomatis diingat 90 hari dan Anda bisa mengaktifkan <strong>Notifikasi Browser (Web Push)</strong> per domain/subdomain secara opsional.</p>
-        </div>
-        <div class="feat">
-          <h3>Opsi 2: Telegram &amp; Dashboard /admin (Operator)</h3>
-          <p>Operator utama <code class="inline">komen.web.id</code> tetap dapat menyetujui komentar 1-klik melalui tombol <strong>Approve / Hapus</strong> di Telegram atau login ke <a href="/admin" style="color:var(--accent);font-weight:600;text-decoration:none;">/admin</a> menggunakan <code class="inline">ADMIN_SECRET</code>.</p>
-        </div>
-      </div>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:12px;">
-        Catatan keamanan: verifikasi <code class="inline">data-verify</code> hanya mengizinkan pemilik situs mengakses dan mengelola komentar pada domain/subdomain miliknya sendiri — bukan domain lain dan bukan halaman admin utama.
+      <a class="btn btn-primary" href="/kelola">Buka Kelola Komentar</a>
+      <p class="approve-note">
+        Di sana Anda juga bisa mengaktifkan notifikasi browser (opsional) supaya langsung tahu begitu ada komentar baru masuk.
       </p>
-    </div>
+    </section>
+
+    <!-- 4. Advanced Developer Options (Closed by Default) -->
+    <details class="adv-details">
+      <summary>
+        <span>Pengaturan Lanjutan (Untuk Developer)</span>
+        <span class="adv-chevron" aria-hidden="true">&#9660;</span>
+      </summary>
+      <div class="adv-body">
+        <p style="font-size:13px;color:var(--muted);margin:14px 0 6px;">
+          Semua atribut di bawah ini bersifat opsional. Tambahkan pada elemen <code class="inline">&lt;div id="komen-thread"&gt;</code> jika ingin menyesuaikan perilaku widget:
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Atribut</th>
+              <th>Default</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline">data-domain</code></td>
+              <td><code class="inline">window.location.hostname</code></td>
+              <td>Identitas domain untuk mengelompokkan komentar.</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-slug</code></td>
+              <td><code class="inline">window.location.pathname</code></td>
+              <td>ID halaman/artikel agar komentar terpisah per URL.</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-verify</code></td>
+              <td>otomatis</td>
+              <td>Kode unik kepemilikan domain untuk akses <code class="inline">/kelola</code> (atau pakai <code class="inline">&lt;meta name="komen-verify"&gt;</code> di <code class="inline">&lt;head&gt;</code>).</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-lang</code></td>
+              <td><code class="inline">&lt;html lang&gt;</code></td>
+              <td>Gunakan <code class="inline">id</code> atau <code class="inline">en</code> untuk memaksa bahasa widget.</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-theme</code></td>
+              <td><code class="inline">light</code></td>
+              <td>Pilihan <code class="inline">light</code>, <code class="inline">dark</code>, atau <code class="inline">auto</code> (bisa juga override warna via <code class="inline">data-accent</code>, <code class="inline">data-bg</code>, <code class="inline">data-text</code>).</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-turnstile</code></td>
+              <td>otomatis</td>
+              <td>Otomatis dilewati di localhost/preview; isi <code class="inline">force</code> untuk memaksa.</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-per-page</code></td>
+              <td><code class="inline">10</code></td>
+              <td>Jumlah komentar utama per halaman (<code class="inline">1–50</code>; balasan tetap bersama induknya). Menghasilkan tautan crawlable <code class="inline">?komen_page=N#komen-thread</code> dan <code class="inline">&lt;link rel="prev|next"&gt;</code>.</td>
+            </tr>
+            <tr>
+              <td><code class="inline">data-jsonld</code></td>
+              <td>aktif</td>
+              <td>Menyisipkan Schema.org JSON-LD (<code class="inline">CollectionPage</code> + <code class="inline">Comment</code>) otomatis; isi <code class="inline">off</code> untuk menonaktifkan.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
   </main>
 
   <footer>
-    <div class="wrap">komen.web.id &bull; Cloudflare Workers + D1 &bull; <a href="/admin" style="color:var(--accent);text-decoration:none;">Admin</a></div>
+    <div class="wrap foot-row">
+      <span>komen.web.id &bull; <a href="/kelola">Kelola Komentar</a></span>
+      <span class="foot-op">
+        Operator utama: <a href="/admin">Dashboard Admin (/admin)</a> &bull; Moderasi via bot Telegram (memakai ADMIN_SECRET)
+      </span>
+    </div>
   </footer>
 
   <script>
@@ -328,8 +614,8 @@ export function getWorkerLandingHTML(origin: string): string {
         var text = code.textContent || '';
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(function () {
-            btn.textContent = 'Tersalin!';
-            setTimeout(function () { btn.textContent = 'Salin Snippet'; }, 1600);
+            btn.textContent = 'Kode Tersalin!';
+            setTimeout(function () { btn.textContent = 'Salin Kode'; }, 1800);
           });
         }
       });
@@ -338,7 +624,10 @@ export function getWorkerLandingHTML(origin: string): string {
       var generate = function () {
         var raw = String(genDomain.value || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
         if (!raw || raw.indexOf('.') === -1) {
-          if (genNote) genNote.textContent = 'Masukkan nama domain yang valid (mis. blog.saya.com).';
+          if (genNote) {
+            genNote.className = 'gen-note error';
+            genNote.textContent = 'Masukkan alamat website yang benar (contoh: blogku.com).';
+          }
           return;
         }
         genBtn.disabled = true;
@@ -347,18 +636,27 @@ export function getWorkerLandingHTML(origin: string): string {
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              if (genNote) genNote.textContent = (res.data && res.data.error) || 'Gagal membuat kode verifikasi.';
+              if (genNote) {
+                genNote.className = 'gen-note error';
+                genNote.textContent = (res.data && res.data.error) || 'Gagal membuat kode. Coba lagi.';
+              }
               return;
             }
             code.textContent = '<div id="komen-thread" data-domain="' + res.data.domain + '" data-verify="' + res.data.verifyCode + '"></div>\\n<script src="${safeOrigin}/embed.js" async><\\/script>';
-            if (genNote) genNote.innerHTML = 'Siap disalin! Atribut <code class="inline">data-verify="' + res.data.verifyCode + '"</code> sudah otomatis terpasang untuk <strong>' + res.data.domain + '</strong>. Cukup tempel 1 kali di situs Anda.';
+            if (genNote) {
+              genNote.className = 'gen-note ready';
+              genNote.textContent = 'Kode khusus untuk ' + res.data.domain + ' sudah siap! Tekan Salin Kode lalu tempel di website Anda.';
+            }
           })
           .catch(function () {
-            if (genNote) genNote.textContent = 'Koneksi bermasalah. Coba lagi.';
+            if (genNote) {
+              genNote.className = 'gen-note error';
+              genNote.textContent = 'Koneksi bermasalah. Silakan coba lagi.';
+            }
           })
           .finally(function () {
             genBtn.disabled = false;
-            genBtn.textContent = 'Sertakan data-verify';
+            genBtn.textContent = 'Buat Kode';
           });
       };
       genBtn.addEventListener('click', generate);
