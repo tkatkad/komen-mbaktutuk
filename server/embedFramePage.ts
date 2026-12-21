@@ -1,0 +1,661 @@
+export function getEmbedFrameTemplate(): string {
+  return `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>komen.web.id</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --km-bg: #ffffff;
+      --km-surface: #f8fafc;
+      --km-border: #e2e8f0;
+      --km-input-border: #cbd5e1;
+      --km-divider: #f1f5f9;
+      --km-text: #0f172a;
+      --km-body: #1e293b;
+      --km-muted: #64748b;
+      --km-accent: #2563eb;
+      --km-accent-hover: #1d4ed8;
+      --km-badge-bg: #dbeafe;
+      --km-badge-text: #1e40af;
+      --km-reply-bg: #eff6ff;
+      --km-reply-border: #bfdbfe;
+      --km-ok: #047857;
+      --km-err: #dc2626;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --km-bg: #0f172a;
+      --km-surface: #1e293b;
+      --km-border: #334155;
+      --km-input-border: #475569;
+      --km-divider: #1e293b;
+      --km-text: #f1f5f9;
+      --km-body: #e2e8f0;
+      --km-muted: #94a3b8;
+      --km-accent: #3b82f6;
+      --km-accent-hover: #2563eb;
+      --km-badge-bg: rgba(59, 130, 246, 0.2);
+      --km-badge-text: #93c5fd;
+      --km-reply-bg: rgba(59, 130, 246, 0.14);
+      --km-reply-border: rgba(59, 130, 246, 0.35);
+      --km-ok: #34d399;
+      --km-err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--km-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      overflow: hidden;
+    }
+    .km-root { padding: 2px; }
+    .km-form {
+      background: var(--km-surface);
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--km-border);
+      margin-bottom: 18px;
+    }
+    .km-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .km-input, .km-textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--km-input-border);
+      border-radius: 7px;
+      font-size: 14px;
+      background: var(--km-bg);
+      color: var(--km-text);
+      font-family: inherit;
+    }
+    .km-input::placeholder, .km-textarea::placeholder {
+      color: var(--km-muted);
+    }
+    .km-input:focus, .km-textarea:focus {
+      outline: none;
+      border-color: var(--km-accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+    .km-textarea {
+      min-height: 88px;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .km-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .km-btn {
+      background: var(--km-accent);
+      color: #ffffff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 7px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.15s ease;
+    }
+    .km-btn:hover { background: var(--km-accent-hover); }
+    .km-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .km-count { font-size: 12px; color: var(--km-muted); }
+    .km-reply-banner {
+      font-size: 13px;
+      background: var(--km-reply-bg);
+      color: var(--km-accent-hover);
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--km-reply-border);
+      margin-bottom: 10px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .km-cancel-btn {
+      background: none;
+      border: none;
+      color: var(--km-accent-hover);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+    }
+    .km-hp {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .km-ts-box { margin-bottom: 10px; min-height: 0; }
+    .km-item {
+      border-bottom: 1px solid var(--km-divider);
+      padding: 14px 0;
+    }
+    .km-item:last-child { border-bottom: none; }
+    .km-child {
+      margin-left: 26px;
+      padding-left: 14px;
+      border-left: 2px solid var(--km-border);
+      margin-top: 12px;
+    }
+    .km-meta {
+      font-size: 13px;
+      color: var(--km-muted);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .km-author { font-weight: 700; color: var(--km-text); }
+    .km-badge {
+      background: var(--km-badge-bg);
+      color: var(--km-badge-text);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .km-body {
+      font-size: 14px;
+      color: var(--km-body);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .km-reply-link {
+      font-size: 12px;
+      color: var(--km-accent);
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .km-reply-link:hover { text-decoration: underline; }
+    .km-msg { font-size: 13px; margin-top: 8px; }
+    .km-msg-ok { color: var(--km-ok); }
+    .km-msg-err { color: var(--km-err); }
+    .km-empty { font-size: 14px; color: var(--km-muted); padding: 10px 0; }
+    @media (max-width: 560px) {
+      .km-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div id="km-root" class="km-root">
+    <div id="komen-form-box" class="km-form">
+      <div id="km-reply-indicator" class="km-reply-banner">
+        <span><span id="km-reply-prefix"></span> <strong id="km-reply-target"></strong></span>
+        <button type="button" id="km-cancel-reply" class="km-cancel-btn"></button>
+      </div>
+      <div class="km-row">
+        <input id="km-name" class="km-input" type="text" maxlength="60" />
+        <input id="km-email" class="km-input" type="email" maxlength="120" />
+      </div>
+      <textarea id="km-content" class="km-textarea" maxlength="2000"></textarea>
+      <input id="km-hp" class="km-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <div id="komen-ts-box" class="km-ts-box"></div>
+      <div class="km-actions">
+        <button type="button" id="km-submit" class="km-btn"></button>
+        <span id="km-count" class="km-count"></span>
+      </div>
+      <div id="km-status" class="km-msg"></div>
+    </div>
+    <div id="km-list" class="km-empty"></div>
+  </div>
+
+  <script>
+    window.__KOMEN_CONFIG__ = __KOMEN_CONFIG_JSON__;
+  </script>
+  <script>
+    (function () {
+      var cfg = window.__KOMEN_CONFIG__ || {};
+      var domain = String(cfg.domain || '').trim().toLowerCase();
+      var slug = String(cfg.slug || '/').trim() || '/';
+      var lang = String(cfg.lang || 'id').toLowerCase().indexOf('en') === 0 ? 'en' : 'id';
+      var theme = String(cfg.theme || 'light').toLowerCase();
+      var siteKey = String(cfg.siteKey || '');
+      var forceTurnstile = !!cfg.forceTurnstile;
+      var colors = cfg.colors || {};
+
+      document.documentElement.lang = lang;
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else if (theme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+
+      var allowedColors = {
+        bg: '--km-bg',
+        surface: '--km-surface',
+        text: '--km-text',
+        body: '--km-body',
+        muted: '--km-muted',
+        border: '--km-border',
+        accent: '--km-accent',
+        accentHover: '--km-accent-hover'
+      };
+      Object.keys(allowedColors).forEach(function (key) {
+        var val = colors[key];
+        if (typeof val === 'string' && /^(#[0-9a-fA-F]{3,8}|rgb\\([0-9,\\s.]+\\)|rgba\\([0-9,\\s.]+\\)|hsl\\([0-9%,\\s.]+\\)|hsla\\([0-9%,\\s.]+\\))$/.test(val.trim())) {
+          document.documentElement.style.setProperty(allowedColors[key], val.trim());
+        }
+      });
+
+      var i18n = {
+        id: {
+          replyingTo: 'Membalas',
+          cancel: 'Batal',
+          namePlaceholder: 'Nama Anda *',
+          emailPlaceholder: 'Email (opsional)',
+          commentPlaceholder: 'Tulis komentar Anda...',
+          submitBtn: 'Kirim Komentar',
+          submitting: 'Mengirim...',
+          loading: 'Memuat komentar...',
+          empty: 'Belum ada komentar. Jadilah yang pertama!',
+          loadError: 'Gagal memuat komentar.',
+          replyBtn: 'Balas',
+          adminBadge: 'Admin',
+          requiredError: 'Nama dan komentar wajib diisi.',
+          networkError: 'Terjadi kesalahan jaringan.',
+          tsError: 'Verifikasi keamanan gagal dimuat. Coba muat ulang halaman.',
+          tsPending: 'Menyelesaikan verifikasi keamanan...',
+          dateLocale: 'id-ID'
+        },
+        en: {
+          replyingTo: 'Replying to',
+          cancel: 'Cancel',
+          namePlaceholder: 'Your Name *',
+          emailPlaceholder: 'Email (optional)',
+          commentPlaceholder: 'Write your comment...',
+          submitBtn: 'Post Comment',
+          submitting: 'Submitting...',
+          loading: 'Loading comments...',
+          empty: 'No comments yet. Be the first to comment!',
+          loadError: 'Failed to load comments.',
+          replyBtn: 'Reply',
+          adminBadge: 'Admin',
+          requiredError: 'Name and comment are required.',
+          networkError: 'Network error occurred.',
+          tsError: 'Security check failed to load. Please refresh the page.',
+          tsPending: 'Completing security check...',
+          dateLocale: 'en-US'
+        }
+      }[lang];
+
+      var rootEl = document.getElementById('km-root');
+      var formBoxEl = document.getElementById('komen-form-box');
+      var tsBoxEl = document.getElementById('komen-ts-box');
+      var statusEl = document.getElementById('km-status');
+      var listEl = document.getElementById('km-list');
+      var countEl = document.getElementById('km-count');
+      var submitBtn = document.getElementById('km-submit');
+      var cancelBtn = document.getElementById('km-cancel-reply');
+      var bannerEl = document.getElementById('km-reply-indicator');
+      var targetEl = document.getElementById('km-reply-target');
+      var nameEl = document.getElementById('km-name');
+      var emailEl = document.getElementById('km-email');
+      var contentEl = document.getElementById('km-content');
+      var hpEl = document.getElementById('km-hp');
+
+      document.getElementById('km-reply-prefix').textContent = i18n.replyingTo;
+      cancelBtn.textContent = i18n.cancel;
+      nameEl.placeholder = i18n.namePlaceholder;
+      emailEl.placeholder = i18n.emailPlaceholder;
+      contentEl.placeholder = i18n.commentPlaceholder;
+      submitBtn.textContent = i18n.submitBtn;
+      listEl.textContent = i18n.loading;
+
+      var tsToken = '';
+      var tsWidgetId = null;
+      var tsLoading = false;
+      var tsRendered = false;
+      var tsCallbacks = [];
+      var replyToId = null;
+
+      function postToParent(payload) {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(Object.assign({ source: 'komen-embed' }, payload), '*');
+          }
+        } catch (e) {}
+      }
+
+      var lastHeight = 0;
+      function sendHeight() {
+        if (!rootEl) return;
+        var h = Math.ceil(rootEl.getBoundingClientRect().height + 4);
+        if (h > 0 && h !== lastHeight) {
+          lastHeight = h;
+          postToParent({ type: 'resize', height: h });
+        }
+      }
+
+      if (typeof ResizeObserver === 'function' && rootEl) {
+        var ro = new ResizeObserver(function () { sendHeight(); });
+        ro.observe(rootEl);
+      }
+      window.addEventListener('load', sendHeight);
+      window.addEventListener('resize', sendHeight);
+
+      function isLocalOrPreviewHost() {
+        var host = (window.location.hostname || '').toLowerCase();
+        return (
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === '::1' ||
+          /\\.run\\.app$/.test(host) ||
+          /\\.local$/.test(host)
+        );
+      }
+
+      function shouldUseTurnstile() {
+        if (!siteKey) return false;
+        if (forceTurnstile) return true;
+        return !isLocalOrPreviewHost();
+      }
+
+      function escapeHTML(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (m) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+      }
+
+      function formatDate(raw) {
+        try {
+          var normalized = /Z$|[+-]\\d{2}:\\d{2}$/.test(raw) ? raw : String(raw).replace(' ', 'T') + 'Z';
+          return new Date(normalized).toLocaleDateString(i18n.dateLocale, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          });
+        } catch (e) {
+          return String(raw || '');
+        }
+      }
+
+      function showStatus(msg, kind) {
+        statusEl.className = 'km-msg' + (kind === 'ok' ? ' km-msg-ok' : kind === 'err' ? ' km-msg-err' : '');
+        statusEl.textContent = msg;
+        sendHeight();
+      }
+
+      function renderTurnstileWidget(done) {
+        if (!tsBoxEl || !window.turnstile || typeof window.turnstile.render !== 'function') {
+          if (done) done(false);
+          return;
+        }
+        if (tsRendered && tsWidgetId !== null) {
+          if (done) done(true);
+          return;
+        }
+        try {
+          tsBoxEl.innerHTML = '';
+          tsWidgetId = window.turnstile.render(tsBoxEl, {
+            sitekey: siteKey,
+            size: 'flexible',
+            theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+            appearance: 'interaction-only',
+            callback: function (token) {
+              tsToken = token || '';
+              sendHeight();
+            },
+            'expired-callback': function () {
+              tsToken = '';
+              sendHeight();
+            },
+            'error-callback': function (errorCode) {
+              tsToken = '';
+              var suffix = errorCode ? ' [' + errorCode + ']' : '';
+              showStatus(i18n.tsError + suffix, 'err');
+              return true;
+            }
+          });
+          tsRendered = true;
+          sendHeight();
+          if (done) done(true);
+        } catch (e) {
+          tsWidgetId = null;
+          tsRendered = false;
+          showStatus(i18n.tsError, 'err');
+          if (done) done(false);
+        }
+      }
+
+      function flushTsCallbacks(ok) {
+        tsLoading = false;
+        var q = tsCallbacks.slice();
+        tsCallbacks = [];
+        for (var i = 0; i < q.length; i++) {
+          try { q[i](ok); } catch (e) {}
+        }
+      }
+
+      function ensureTurnstileLoaded(cb) {
+        if (!shouldUseTurnstile()) {
+          if (cb) cb(true);
+          return;
+        }
+        if (window.turnstile && typeof window.turnstile.render === 'function') {
+          renderTurnstileWidget(cb);
+          return;
+        }
+        if (cb) tsCallbacks.push(cb);
+        if (tsLoading) return;
+        tsLoading = true;
+
+        var s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.defer = true;
+        s.crossOrigin = 'anonymous';
+        s.addEventListener('load', function () {
+          renderTurnstileWidget(function (ok) { flushTsCallbacks(ok); });
+        }, { once: true });
+        s.addEventListener('error', function () {
+          showStatus(i18n.tsError, 'err');
+          flushTsCallbacks(false);
+        }, { once: true });
+        document.head.appendChild(s);
+      }
+
+      formBoxEl.addEventListener('focusin', function () {
+        if (shouldUseTurnstile() && !tsRendered) {
+          ensureTurnstileLoaded();
+        }
+      }, { once: true });
+
+      function loadComments() {
+        var url = '/api/comments?domain=' + encodeURIComponent(domain) + '&slug=' + encodeURIComponent(slug);
+        fetch(url)
+          .then(function (res) {
+            var cacheStatus = res.headers.get('X-Cache-Status') || 'NONE';
+            return res.json().then(function (data) {
+              return { ok: res.ok, data: data, cacheStatus: cacheStatus };
+            });
+          })
+          .then(function (result) {
+            if (!result.ok) {
+              listEl.innerHTML = '<div class="km-msg km-msg-err">' + escapeHTML((result.data && result.data.error) || i18n.loadError) + '</div>';
+              sendHeight();
+              return;
+            }
+
+            postToParent({ type: 'loaded', cacheStatus: result.cacheStatus, domain: domain, slug: slug });
+            var all = (result.data && result.data.comments) || [];
+            countEl.textContent = all.length + ' ' + (lang === 'en' ? (all.length === 1 ? 'comment' : 'comments') : 'komentar');
+
+            if (!all.length) {
+              listEl.innerHTML = '<div class="km-empty">' + escapeHTML(i18n.empty) + '</div>';
+              sendHeight();
+              return;
+            }
+
+            var parents = all.filter(function (c) { return !c.parent_id; });
+            var children = all.filter(function (c) { return !!c.parent_id; });
+
+            listEl.innerHTML = parents.map(function (p) {
+              var replies = children.filter(function (c) { return String(c.parent_id) === String(p.id); });
+              var repliesHtml = replies.map(function (r) {
+                return '<div class="km-child">' +
+                  '<div class="km-meta">' +
+                    '<span class="km-author">' + escapeHTML(r.author_name) + '</span>' +
+                    (r.is_admin ? '<span class="badge km-badge">' + escapeHTML(i18n.adminBadge) + '</span>' : '') +
+                    '<span>&bull; ' + escapeHTML(formatDate(r.created_at)) + '</span>' +
+                  '</div>' +
+                  '<div class="km-body">' + escapeHTML(r.content) + '</div>' +
+                '</div>';
+              }).join('');
+
+              return '<div class="km-item">' +
+                '<div class="km-meta">' +
+                  '<span class="km-author">' + escapeHTML(p.author_name) + '</span>' +
+                  (p.is_admin ? '<span class="badge km-badge">' + escapeHTML(i18n.adminBadge) + '</span>' : '') +
+                  '<span>&bull; ' + escapeHTML(formatDate(p.created_at)) + '</span>' +
+                '</div>' +
+                '<div class="km-body">' + escapeHTML(p.content) + '</div>' +
+                '<button type="button" class="km-reply-link" data-id="' + escapeHTML(p.id) + '" data-name="' + escapeHTML(p.author_name) + '">' + escapeHTML(i18n.replyBtn) + '</button>' +
+                repliesHtml +
+              '</div>';
+            }).join('');
+
+            var buttons = listEl.querySelectorAll('.km-reply-link');
+            for (var i = 0; i < buttons.length; i++) {
+              (function (btn) {
+                btn.onclick = function () {
+                  replyToId = btn.dataset.id;
+                  targetEl.textContent = btn.dataset.name || '';
+                  bannerEl.style.display = 'flex';
+                  if (shouldUseTurnstile() && !tsRendered) {
+                    ensureTurnstileLoaded();
+                  }
+                  sendHeight();
+                  if (contentEl && contentEl.focus) contentEl.focus();
+                };
+              })(buttons[i]);
+            }
+            sendHeight();
+          })
+          .catch(function () {
+            listEl.innerHTML = '<div class="km-msg km-msg-err">' + escapeHTML(i18n.loadError) + '</div>';
+            sendHeight();
+          });
+      }
+
+      cancelBtn.onclick = function () {
+        replyToId = null;
+        bannerEl.style.display = 'none';
+        sendHeight();
+      };
+
+      submitBtn.onclick = function () {
+        var name = nameEl.value || '';
+        var email = emailEl.value || '';
+        var content = contentEl.value || '';
+        var honeypot = hpEl.value || '';
+
+        if (!name.trim() || !content.trim()) {
+          showStatus(i18n.requiredError, 'err');
+          return;
+        }
+
+        var sendComment = function () {
+          submitBtn.disabled = true;
+          showStatus(i18n.submitting, '');
+
+          fetch('/api/comments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              domain: domain,
+              slug: slug,
+              parent_id: replyToId ? Number(replyToId) : null,
+              name: name,
+              email: email,
+              content: content,
+              honeypot: honeypot,
+              turnstile_token: tsToken,
+              lang: lang
+            })
+          })
+            .then(function (res) {
+              return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+            })
+            .then(function (result) {
+              if (result.ok) {
+                showStatus(result.data.message || 'Submitted.', 'ok');
+                contentEl.value = '';
+                replyToId = null;
+                bannerEl.style.display = 'none';
+                tsToken = '';
+                if (tsWidgetId !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+                  try { window.turnstile.reset(tsWidgetId); } catch (e) {}
+                }
+                postToParent({ type: 'submitted', domain: domain, slug: slug });
+              } else {
+                showStatus((result.data && result.data.error) || i18n.networkError, 'err');
+              }
+            })
+            .catch(function () {
+              showStatus(i18n.networkError, 'err');
+            })
+            .finally(function () {
+              submitBtn.disabled = false;
+              sendHeight();
+            });
+        };
+
+        if (shouldUseTurnstile() && !tsRendered) {
+          submitBtn.disabled = true;
+          showStatus(i18n.tsPending, '');
+          ensureTurnstileLoaded(function (ok) {
+            submitBtn.disabled = false;
+            if (!ok) {
+              showStatus(i18n.tsError, 'err');
+              return;
+            }
+            sendComment();
+          });
+          return;
+        }
+
+        sendComment();
+      };
+
+      loadComments();
+      sendHeight();
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+export interface EmbedFrameConfig {
+  domain: string;
+  slug: string;
+  lang: 'id' | 'en';
+  theme: 'light' | 'dark' | 'auto';
+  siteKey: string;
+  forceTurnstile: boolean;
+  colors: Record<string, string>;
+}
+
+export function renderEmbedFrameHTML(config: EmbedFrameConfig): string {
+  const safeJson = JSON.stringify(config).replace(/</g, '\\u003c');
+  return getEmbedFrameTemplate().replace('__KOMEN_CONFIG_JSON__', safeJson);
+}

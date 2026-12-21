@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getEmbedScript } from './server/embedScript.ts';
+import { renderEmbedFrameHTML } from './server/embedFramePage.ts';
 import { getCloudflareWorkerSource } from './server/workerTemplate.ts';
 
 interface CommentRecord {
@@ -373,13 +374,38 @@ async function createApp(): Promise<void> {
     next();
   });
 
-  // 1. Embed Widget Script
+  // 1. Embed Widget Script (auto-resizing iframe loader)
   app.get('/embed.js', (req, res) => {
     const apiBase = resolveOrigin(req);
-    const script = getEmbedScript(apiBase, TURNSTILE_SITE_KEY);
+    const script = getEmbedScript(apiBase);
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'no-cache');
     res.send(script);
+  });
+
+  // 1b. Embed Iframe Page (keeps Turnstile on single hostname)
+  app.get('/embed', (req, res) => {
+    const rawLang = String(req.query.lang || 'id').toLowerCase();
+    const rawTheme = String(req.query.theme || 'light').toLowerCase();
+    const colors: Record<string, string> = {};
+    for (const key of ['bg', 'surface', 'text', 'body', 'muted', 'border', 'accent', 'accentHover']) {
+      if (typeof req.query[key] === 'string' && req.query[key]) {
+        colors[key] = String(req.query[key]);
+      }
+    }
+    const html = renderEmbedFrameHTML({
+      domain: normalizeDomain(String(req.query.domain || 'localhost')),
+      slug: String(req.query.slug || '/').trim() || '/',
+      lang: rawLang.startsWith('en') ? 'en' : 'id',
+      theme: rawTheme === 'dark' || rawTheme === 'auto' ? rawTheme : 'light',
+      siteKey: TURNSTILE_SITE_KEY,
+      forceTurnstile: req.query.turnstile === 'force',
+      colors,
+    });
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(html);
   });
 
   // 2. Downloadable Cloudflare Worker & D1 Schema

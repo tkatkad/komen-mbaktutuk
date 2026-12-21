@@ -1,8 +1,10 @@
 import { getEmbedScript } from './embedScript.ts';
+import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingHTML } from './workerPages.ts';
 
 export function getCloudflareWorkerSource(): string {
-  const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id', ''));
+  const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
+  const embedFrameTemplateLiteral = JSON.stringify(getEmbedFrameTemplate());
   const landingHtmlLiteral = JSON.stringify(getWorkerLandingHTML('https://komen.web.id'));
   const adminHtmlLiteral = JSON.stringify(getWorkerAdminHTML());
 
@@ -92,14 +94,40 @@ export default {
         return jsonResponse({ ok: true, service: "komen.web.id" }, 200, corsHeaders);
       }
 
-      // 1. Embed Widget JS
+      // 1. Embed Widget JS (auto-resizing iframe loader)
       if (path === "/embed.js" && request.method === "GET") {
-        const script = getEmbedScript(url.origin, env.TURNSTILE_SITE_KEY || "");
+        const script = getEmbedScript(url.origin);
         return new Response(script, {
           headers: {
             "Content-Type": "application/javascript; charset=utf-8",
             "Access-Control-Allow-Origin": "*",
             "Cache-Control": "public, max-age=3600",
+          },
+        });
+      }
+
+      // 1b. Embed Iframe Page (Turnstile executes on komen.web.id ONLY)
+      if ((path === "/embed" || path === "/embed/") && request.method === "GET") {
+        const rawLang = (url.searchParams.get("lang") || "id").toLowerCase();
+        const rawTheme = (url.searchParams.get("theme") || "light").toLowerCase();
+        const colors = {};
+        for (const key of ["bg", "surface", "text", "body", "muted", "border", "accent", "accentHover"]) {
+          const val = url.searchParams.get(key);
+          if (val) colors[key] = val;
+        }
+        const config = {
+          domain: normalizeDomain(url.searchParams.get("domain") || "localhost"),
+          slug: (url.searchParams.get("slug") || "/").trim() || "/",
+          lang: rawLang.startsWith("en") ? "en" : "id",
+          theme: rawTheme === "dark" || rawTheme === "auto" ? rawTheme : "light",
+          siteKey: env.TURNSTILE_SITE_KEY || "",
+          forceTurnstile: url.searchParams.get("turnstile") === "force",
+          colors,
+        };
+        return new Response(getEmbedFrameHTML(config), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
           },
         });
       }
@@ -443,10 +471,14 @@ async function sendResendAlert(env, comment) {
   });
 }
 
-function getEmbedScript(apiBase, turnstileSiteKey) {
+function getEmbedScript(apiBase) {
   return (${sampleEmbedLiteral})
-    .replace("https://komen.web.id", String(apiBase || "").replace(/\\/+$/, ""))
-    .replace("var siteKey = '';", "var siteKey = " + JSON.stringify(String(turnstileSiteKey || "")) + ";");
+    .replace("https://komen.web.id", String(apiBase || "").replace(/\\/+$/, ""));
+}
+
+function getEmbedFrameHTML(config) {
+  const safeJson = JSON.stringify(config).replace(/</g, "\\\\u003c");
+  return (${embedFrameTemplateLiteral}).replace("__KOMEN_CONFIG_JSON__", safeJson);
 }
 
 function getLandingHTML(origin) {
