@@ -128,6 +128,11 @@ export function ModerationPanel({
         </div>
       </div>
 
+      <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900">
+        <strong>Catatan Moderasi:</strong> Komentar baru berstatus <em>pending</em> dan baru tayang setelah disetujui.
+        Anda bisa menyetujui dari <strong>halaman ini</strong> (klik <em>Approve</em> atau <em>Reply as Admin</em>) maupun dari tombol <strong>Approve di Telegram</strong> — keduanya langsung menerbitkan komentar dan membersihkan cache.
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -226,7 +231,7 @@ export function ModerationPanel({
                           </span>
                         )}
                         <span className="text-xs text-slate-500">
-                          {c.author_email || 'no-email'} &bull; #{c.id}
+                          {c.author_email || 'no-contact'} &bull; #{c.id}
                         </span>
                       </div>
                     </div>

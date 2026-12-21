@@ -53,7 +53,7 @@ const RESEND_FROM_EMAIL = (process.env.RESEND_FROM_EMAIL || 'noreply@komen.web.i
 const NOTIFY_EMAIL = (process.env.NOTIFY_EMAIL || '').trim();
 
 // In-memory store replacing Cloudflare D1 & Edge Cache for local Node.js runtime
-let nextCommentId = 5;
+let nextCommentId = 9;
 let enforceWhitelist = false;
 
 const commentsStore: CommentRecord[] = [
@@ -67,7 +67,7 @@ const commentsStore: CommentRecord[] = [
     content: 'Ringkas banget arsitekturnya. Satu widget bisa dipakai di banyak domain sekaligus tanpa ribet deploy ulang.',
     is_admin: 0,
     status: 'approved',
-    created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+    created_at: new Date(Date.now() - 86400000 * 6).toISOString(),
   },
   {
     id: 2,
@@ -79,7 +79,7 @@ const commentsStore: CommentRecord[] = [
     content: 'Betul, cukup pasang 2 baris snippet dan semua moderasi masuk ke Telegram atau dashboard ini.',
     is_admin: 1,
     status: 'approved',
-    created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+    created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
   },
   {
     id: 3,
@@ -104,6 +104,54 @@ const commentsStore: CommentRecord[] = [
     is_admin: 0,
     status: 'pending',
     created_at: new Date(Date.now() - 3600000 * 1).toISOString(),
+  },
+  {
+    id: 5,
+    domain: 'blog.example.com',
+    page_slug: '/panduan-cloudflare-d1',
+    parent_id: null,
+    author_name: 'Dina Larasati',
+    author_email: 'ig:@dinalarasati',
+    content: 'Enak sekali karena pengunjung bisa isi nomor WA atau IG kalau lupa email.',
+    is_admin: 0,
+    status: 'approved',
+    created_at: new Date(Date.now() - 86400000 * 4).toISOString(),
+  },
+  {
+    id: 6,
+    domain: 'blog.example.com',
+    page_slug: '/panduan-cloudflare-d1',
+    parent_id: null,
+    author_name: 'Budi Santoso',
+    author_email: '081234567890',
+    content: 'Mode iframe bikin Turnstile cuma perlu 1 hostname komen.web.id untuk semua blog saya.',
+    is_admin: 0,
+    status: 'approved',
+    created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
+  },
+  {
+    id: 7,
+    domain: 'blog.example.com',
+    page_slug: '/panduan-cloudflare-d1',
+    parent_id: 6,
+    author_name: 'Admin',
+    author_email: '',
+    content: 'Terima kasih! Dengan paginasi per komentar utama, balasan tidak akan pernah terpotong ke halaman berikutnya.',
+    is_admin: 1,
+    status: 'approved',
+    created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
+  },
+  {
+    id: 8,
+    domain: 'blog.example.com',
+    page_slug: '/panduan-cloudflare-d1',
+    parent_id: null,
+    author_name: 'Fajar Nugroho',
+    author_email: '@fajarnugroho',
+    content: 'Paginasi crawlable dengan rel=prev/next dan JSON-LD ini sangat membantu indeksasi artikel panjang.',
+    is_admin: 0,
+    status: 'approved',
+    created_at: new Date(Date.now() - 86400000 * 1).toISOString(),
   },
 ];
 
@@ -148,12 +196,35 @@ const notificationsStore: NotificationLog[] = [
 // In-memory Edge Cache simulation
 const edgeCache = new Map<string, { payload: string; cachedAt: string }>();
 
-function getCacheKey(domain: string, slug: string): string {
-  return `${domain.trim().toLowerCase()}::${slug.trim()}`;
+interface PaginationMeta {
+  page: number;
+  limit: number;
+  totalRoots: number;
+  totalComments: number;
+  totalPages: number;
+  hasPrev: boolean;
+  hasNext: boolean;
+}
+
+function parsePaginationParams(rawPage: unknown, rawLimit: unknown): { page: number; limit: number } {
+  const pageNum = Number.parseInt(String(rawPage ?? '1'), 10);
+  const limitNum = Number.parseInt(String(rawLimit ?? '10'), 10);
+  const page = Number.isFinite(pageNum) && pageNum > 0 ? pageNum : 1;
+  const limit = Number.isFinite(limitNum) ? Math.min(50, Math.max(1, limitNum)) : 10;
+  return { page, limit };
+}
+
+function getCacheKey(domain: string, slug: string, page: number, limit: number): string {
+  return `${domain.trim().toLowerCase()}::${slug.trim()}::${page}::${limit}`;
 }
 
 function purgeCommentCache(domain: string, slug: string): void {
-  edgeCache.delete(getCacheKey(domain, slug));
+  const prefix = `${domain.trim().toLowerCase()}::${slug.trim()}::`;
+  for (const key of edgeCache.keys()) {
+    if (key.startsWith(prefix)) {
+      edgeCache.delete(key);
+    }
+  }
 }
 
 function isDomainAllowed(domain: string): boolean {
@@ -197,8 +268,93 @@ function requireAdmin(req: express.Request, res: express.Response, next: express
   next();
 }
 
+function detectContactLabel(raw: string): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  const lower = val.toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return 'Email';
+  if (lower.startsWith('wa:') || lower.startsWith('whatsapp:') || (/^[\d+\-\s().]{8,20}$/.test(val) && val.replace(/\D/g, '').length >= 8)) return 'WA';
+  if (lower.includes('instagram.com/') || lower.startsWith('ig:') || lower.startsWith('instagram:')) return 'IG';
+  if (lower.includes('t.me/') || lower.startsWith('tg:') || lower.startsWith('telegram:')) return 'TG';
+  if (lower.includes('facebook.com/') || lower.includes('fb.com/') || lower.startsWith('fb:') || lower.startsWith('facebook:')) return 'FB';
+  if (lower.includes('x.com/') || lower.includes('twitter.com/') || lower.startsWith('x:') || lower.startsWith('twitter:')) return 'X';
+  if (val.startsWith('@')) return '@Handle';
+  return 'Kontak';
+}
+
+function buildPaginationLinkHeader(
+  origin: string,
+  domain: string,
+  slug: string,
+  pagination: PaginationMeta,
+): string {
+  const links: string[] = [];
+  const makeUrl = (p: number) =>
+    `${origin}/api/comments?domain=${encodeURIComponent(domain)}&slug=${encodeURIComponent(slug)}&page=${p}&limit=${pagination.limit}`;
+  if (pagination.hasPrev) {
+    links.push(`<${makeUrl(Math.min(pagination.page - 1, pagination.totalPages))}>; rel="prev"`);
+  }
+  if (pagination.hasNext) {
+    links.push(`<${makeUrl(pagination.page + 1)}>; rel="next"`);
+  }
+  return links.join(', ');
+}
+
+function buildCommentsJsonLd(
+  domain: string,
+  slug: string,
+  comments: Array<{ id: number; parent_id: number | null; author_name: string; content: string; is_admin: number; created_at: string }>,
+  pagination: PaginationMeta,
+) {
+  const pageUrl = `https://${domain}${slug.startsWith('/') ? slug : `/${slug}`}`;
+  const currentCollectionUrl = pagination.page > 1 ? `${pageUrl}?komen_page=${pagination.page}` : pageUrl;
+  const parents = comments.filter((c) => !c.parent_id);
+  const children = comments.filter((c) => Boolean(c.parent_id));
+
+  const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${currentCollectionUrl}#komen-page`,
+      url: currentCollectionUrl,
+      numberOfItems: pagination.totalRoots,
+      mainEntityOfPage: pageUrl,
+    },
+    ...parents.map((p) => {
+      const replies = children.filter((r) => r.parent_id === p.id);
+      return {
+        '@type': 'Comment',
+        '@id': `${pageUrl}#komen-${p.id}`,
+        url: `${pageUrl}#komen-${p.id}`,
+        text: p.content,
+        datePublished: p.created_at,
+        author: { '@type': 'Person', name: p.author_name },
+        about: { '@type': 'WebPage', '@id': pageUrl },
+        ...(replies.length
+          ? {
+              comment: replies.map((r) => ({
+                '@type': 'Comment',
+                '@id': `${pageUrl}#komen-${r.id}`,
+                url: `${pageUrl}#komen-${r.id}`,
+                text: r.content,
+                datePublished: r.created_at,
+                author: { '@type': 'Person', name: r.author_name },
+              })),
+            }
+          : {}),
+      };
+    }),
+  ];
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}
+
 async function dispatchAlerts(comment: CommentRecord, lang: 'ID' | 'EN'): Promise<void> {
-  const text = `💬 Komentar Baru (#${comment.id}) [${lang}]\n🌐 Domain: ${comment.domain}\n📄 Halaman: ${comment.page_slug}\n👤 Nama: ${comment.author_name}\n\n"${comment.content}"`;
+  const contactTag = detectContactLabel(comment.author_email);
+  const contactLine = comment.author_email ? `\n📇 Kontak: ${comment.author_email} (${contactTag})` : '';
+  const text = `💬 Komentar Baru (#${comment.id}) [${lang}]\n🌐 Domain: ${comment.domain}\n📄 Halaman: ${comment.page_slug}\n👤 Nama: ${comment.author_name}${contactLine}\n\n"${comment.content}"\n\n⏳ Status: Menunggu persetujuan Anda via Telegram.`;
 
   // Telegram Bot API (real if configured, simulated preview otherwise)
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
@@ -366,7 +522,7 @@ async function createApp(): Promise<void> {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.setHeader('Access-Control-Expose-Headers', 'X-Cache-Status');
+    res.setHeader('Access-Control-Expose-Headers', 'X-Cache-Status, Link');
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
@@ -388,6 +544,7 @@ async function createApp(): Promise<void> {
   app.get('/embed', (req, res) => {
     const rawLang = String(req.query.lang || 'id').toLowerCase();
     const rawTheme = String(req.query.theme || 'light').toLowerCase();
+    const { page, limit } = parsePaginationParams(req.query.page, req.query.limit);
     const colors: Record<string, string> = {};
     for (const key of ['bg', 'surface', 'text', 'body', 'muted', 'border', 'accent', 'accentHover']) {
       if (typeof req.query[key] === 'string' && req.query[key]) {
@@ -401,6 +558,8 @@ async function createApp(): Promise<void> {
       theme: rawTheme === 'dark' || rawTheme === 'auto' ? rawTheme : 'light',
       siteKey: TURNSTILE_SITE_KEY,
       forceTurnstile: req.query.turnstile === 'force',
+      page,
+      limit,
       colors,
     });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -408,10 +567,78 @@ async function createApp(): Promise<void> {
     res.send(html);
   });
 
+  // Baseline SHA-256 prefix of schema.sql matching the previous worker.js release
+  const PREVIOUS_WORKER_SCHEMA_HASH = 'cda83e10';
+  const WORKER_SOURCE_FILES = [
+    'server/workerTemplate.ts',
+    'server/embedScript.ts',
+    'server/embedFramePage.ts',
+    'server/workerPages.ts',
+  ];
+
+  async function getWorkerMeta() {
+    const source = getCloudflareWorkerSource();
+    const lines = source.split('\n').length;
+    const bytes = Buffer.byteLength(source, 'utf-8');
+
+    let latestWorkerMtimeMs = 0;
+    for (const rel of WORKER_SOURCE_FILES) {
+      try {
+        const st = await fs.stat(path.resolve(process.cwd(), rel));
+        if (st.mtimeMs > latestWorkerMtimeMs) latestWorkerMtimeMs = st.mtimeMs;
+      } catch {
+        // Ignore missing optional file
+      }
+    }
+
+    const schemaPath = path.resolve(process.cwd(), 'schema.sql');
+    let schemaUpdatedAt = '';
+    let schemaHash = PREVIOUS_WORKER_SCHEMA_HASH;
+    try {
+      const [schemaSql, schemaStat] = await Promise.all([
+        fs.readFile(schemaPath, 'utf-8'),
+        fs.stat(schemaPath),
+      ]);
+      schemaUpdatedAt = schemaStat.mtime.toISOString();
+      schemaHash = crypto.createHash('sha256').update(schemaSql.trim()).digest('hex').slice(0, 8);
+    } catch {
+      // Fallback to baseline if unreadable
+    }
+
+    return {
+      source,
+      updatedAt: latestWorkerMtimeMs ? new Date(latestWorkerMtimeMs).toISOString() : new Date().toISOString(),
+      lines,
+      bytes,
+      schemaUpdatedAt,
+      schemaHash,
+      schemaChanged: schemaHash !== PREVIOUS_WORKER_SCHEMA_HASH,
+    };
+  }
+
   // 2. Downloadable Cloudflare Worker & D1 Schema
-  app.get('/worker.js', (_req, res) => {
+  app.get('/api/worker-meta', async (_req, res) => {
+    const meta = await getWorkerMeta();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      updatedAt: meta.updatedAt,
+      lines: meta.lines,
+      bytes: meta.bytes,
+      schemaUpdatedAt: meta.schemaUpdatedAt,
+      schemaHash: meta.schemaHash,
+      schemaChanged: meta.schemaChanged,
+    });
+  });
+
+  app.get('/worker.js', async (_req, res) => {
+    const meta = await getWorkerMeta();
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.send(getCloudflareWorkerSource());
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Worker-Updated-At', meta.updatedAt);
+    res.setHeader('X-Worker-Lines', String(meta.lines));
+    res.setHeader('X-Schema-Hash', meta.schemaHash);
+    res.setHeader('X-Schema-Changed', meta.schemaChanged ? '1' : '0');
+    res.send(meta.source);
   });
 
   app.get('/schema.sql', async (_req, res) => {
@@ -436,7 +663,7 @@ async function createApp(): Promise<void> {
     });
   });
 
-  // 4. GET /api/comments?domain=...&slug=... (with Edge Cache simulation)
+  // 4. GET /api/comments?domain=...&slug=...&page=1&limit=10 (parent-aware pagination + Edge Cache)
   app.get('/api/comments', (req, res) => {
     const domain = normalizeDomain(String(req.query.domain || ''));
     const slug = String(req.query.slug || '').trim();
@@ -452,17 +679,43 @@ async function createApp(): Promise<void> {
       return;
     }
 
-    const key = getCacheKey(domain, slug);
+    const origin = resolveOrigin(req);
+    const { page, limit } = parsePaginationParams(req.query.page, req.query.limit);
+    const key = getCacheKey(domain, slug, page, limit);
+    const wantsJsonLd = String(req.query.format || '').toLowerCase() === 'jsonld';
     const cached = edgeCache.get(key);
     if (cached) {
-      res.setHeader('Content-Type', 'application/json');
+      const parsed = JSON.parse(cached.payload) as {
+        comments: Array<{ id: number; parent_id: number | null; author_name: string; content: string; is_admin: number; created_at: string }>;
+        pagination: PaginationMeta;
+      };
+      const linkHeader = buildPaginationLinkHeader(origin, domain, slug, parsed.pagination);
+      if (linkHeader) res.setHeader('Link', linkHeader);
       res.setHeader('X-Cache-Status', 'HIT');
+      if (wantsJsonLd) {
+        res.setHeader('Content-Type', 'application/ld+json; charset=utf-8');
+        res.send(JSON.stringify(buildCommentsJsonLd(domain, slug, parsed.comments, parsed.pagination)));
+        return;
+      }
+      res.setHeader('Content-Type', 'application/json');
       res.send(cached.payload);
       return;
     }
 
-    const approved = commentsStore
+    const allApproved = commentsStore
       .filter((c) => c.domain === domain && c.page_slug === slug && c.status === 'approved')
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+
+    const allRoots = allApproved.filter((c) => c.parent_id === null);
+    const totalRoots = allRoots.length;
+    const totalComments = allApproved.length;
+    const totalPages = Math.max(1, Math.ceil(totalRoots / limit));
+    const offset = (page - 1) * limit;
+    const pageRoots = allRoots.slice(offset, offset + limit);
+    const rootIdSet = new Set(pageRoots.map((r) => r.id));
+    const pageReplies = allApproved.filter((c) => c.parent_id !== null && rootIdSet.has(c.parent_id));
+
+    const pageComments = [...pageRoots, ...pageReplies]
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map(({ id, parent_id, author_name, content, is_admin, created_at }) => ({
         id,
@@ -473,11 +726,29 @@ async function createApp(): Promise<void> {
         created_at,
       }));
 
-    const payload = JSON.stringify({ comments: approved });
+    const pagination: PaginationMeta = {
+      page,
+      limit,
+      totalRoots,
+      totalComments,
+      totalPages,
+      hasPrev: totalRoots > 0 && page > 1,
+      hasNext: page < totalPages,
+    };
+
+    const payload = JSON.stringify({ comments: pageComments, pagination });
     edgeCache.set(key, { payload, cachedAt: new Date().toISOString() });
 
-    res.setHeader('Content-Type', 'application/json');
+    const linkHeader = buildPaginationLinkHeader(origin, domain, slug, pagination);
+    if (linkHeader) res.setHeader('Link', linkHeader);
+    res.setHeader('Cache-Control', 'public, max-age=300');
     res.setHeader('X-Cache-Status', 'MISS');
+    if (wantsJsonLd) {
+      res.setHeader('Content-Type', 'application/ld+json; charset=utf-8');
+      res.send(JSON.stringify(buildCommentsJsonLd(domain, slug, pageComments, pagination)));
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json');
     res.send(payload);
   });
 
@@ -579,8 +850,8 @@ async function createApp(): Promise<void> {
       success: true,
       id: record.id,
       message: isEn
-        ? 'Comment submitted and awaiting moderation.'
-        : 'Komentar terkirim dan menunggu moderasi.',
+        ? 'Comment submitted and awaiting approval by the site owner via Telegram.'
+        : 'Komentar terkirim dan menunggu persetujuan pemilik situs via Telegram.',
     });
   });
 

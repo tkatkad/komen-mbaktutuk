@@ -190,6 +190,7 @@ export function getEmbedFrameTemplate(): string {
     .km-msg { font-size: 13px; margin-top: 8px; }
     .km-msg-ok { color: var(--km-ok); }
     .km-msg-err { color: var(--km-err); }
+    .km-hint { font-size: 11.5px; color: var(--km-muted); margin-top: 8px; }
     .km-empty { font-size: 14px; color: var(--km-muted); padding: 10px 0; }
     @media (max-width: 560px) {
       .km-row { flex-direction: column; }
@@ -204,8 +205,8 @@ export function getEmbedFrameTemplate(): string {
         <button type="button" id="km-cancel-reply" class="km-cancel-btn"></button>
       </div>
       <div class="km-row">
-        <input id="km-name" class="km-input" type="text" maxlength="60" />
-        <input id="km-email" class="km-input" type="email" maxlength="120" />
+        <input id="km-name" class="km-input" type="text" maxlength="60" autocomplete="name" />
+        <input id="km-email" class="km-input" type="text" maxlength="120" autocomplete="off" />
       </div>
       <textarea id="km-content" class="km-textarea" maxlength="2000"></textarea>
       <input id="km-hp" class="km-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -214,6 +215,7 @@ export function getEmbedFrameTemplate(): string {
         <button type="button" id="km-submit" class="km-btn"></button>
         <span id="km-count" class="km-count"></span>
       </div>
+      <div id="km-note" class="km-hint"></div>
       <div id="km-status" class="km-msg"></div>
     </div>
     <div id="km-list" class="km-empty"></div>
@@ -231,6 +233,8 @@ export function getEmbedFrameTemplate(): string {
       var theme = String(cfg.theme || 'light').toLowerCase();
       var siteKey = String(cfg.siteKey || '');
       var forceTurnstile = !!cfg.forceTurnstile;
+      var currentPage = Math.max(1, parseInt(cfg.page, 10) || 1);
+      var perPage = Math.min(50, Math.max(1, parseInt(cfg.limit, 10) || 10));
       var colors = cfg.colors || {};
 
       document.documentElement.lang = lang;
@@ -262,9 +266,10 @@ export function getEmbedFrameTemplate(): string {
           replyingTo: 'Membalas',
           cancel: 'Batal',
           namePlaceholder: 'Nama Anda *',
-          emailPlaceholder: 'Email (opsional)',
+          emailPlaceholder: 'Kontak opsional (Email, WA, @IG, @TG, FB, X)',
           commentPlaceholder: 'Tulis komentar Anda...',
           submitBtn: 'Kirim Komentar',
+          approvalNote: 'Komentar baru tampil setelah disetujui pemilik situs via Telegram. Kontak bersifat privat.',
           submitting: 'Mengirim...',
           loading: 'Memuat komentar...',
           empty: 'Belum ada komentar. Jadilah yang pertama!',
@@ -275,15 +280,17 @@ export function getEmbedFrameTemplate(): string {
           networkError: 'Terjadi kesalahan jaringan.',
           tsError: 'Verifikasi keamanan gagal dimuat. Coba muat ulang halaman.',
           tsPending: 'Menyelesaikan verifikasi keamanan...',
+          pageLabel: 'Hal.',
           dateLocale: 'id-ID'
         },
         en: {
           replyingTo: 'Replying to',
           cancel: 'Cancel',
           namePlaceholder: 'Your Name *',
-          emailPlaceholder: 'Email (optional)',
+          emailPlaceholder: 'Contact optional (Email, WA, @IG, @TG, FB, X)',
           commentPlaceholder: 'Write your comment...',
           submitBtn: 'Post Comment',
+          approvalNote: 'New comments appear after approval by the site owner via Telegram. Contact stays private.',
           submitting: 'Submitting...',
           loading: 'Loading comments...',
           empty: 'No comments yet. Be the first to comment!',
@@ -294,6 +301,7 @@ export function getEmbedFrameTemplate(): string {
           networkError: 'Network error occurred.',
           tsError: 'Security check failed to load. Please refresh the page.',
           tsPending: 'Completing security check...',
+          pageLabel: 'Page',
           dateLocale: 'en-US'
         }
       }[lang];
@@ -302,6 +310,7 @@ export function getEmbedFrameTemplate(): string {
       var formBoxEl = document.getElementById('komen-form-box');
       var tsBoxEl = document.getElementById('komen-ts-box');
       var statusEl = document.getElementById('km-status');
+      var noteEl = document.getElementById('km-note');
       var listEl = document.getElementById('km-list');
       var countEl = document.getElementById('km-count');
       var submitBtn = document.getElementById('km-submit');
@@ -319,6 +328,7 @@ export function getEmbedFrameTemplate(): string {
       emailEl.placeholder = i18n.emailPlaceholder;
       contentEl.placeholder = i18n.commentPlaceholder;
       submitBtn.textContent = i18n.submitBtn;
+      if (noteEl) noteEl.textContent = i18n.approvalNote;
       listEl.textContent = i18n.loading;
 
       var tsToken = '';
@@ -481,7 +491,10 @@ export function getEmbedFrameTemplate(): string {
       }, { once: true });
 
       function loadComments() {
-        var url = '/api/comments?domain=' + encodeURIComponent(domain) + '&slug=' + encodeURIComponent(slug);
+        var url = '/api/comments?domain=' + encodeURIComponent(domain) +
+          '&slug=' + encodeURIComponent(slug) +
+          '&page=' + encodeURIComponent(currentPage) +
+          '&limit=' + encodeURIComponent(perPage);
         fetch(url)
           .then(function (res) {
             var cacheStatus = res.headers.get('X-Cache-Status') || 'NONE';
@@ -496,9 +509,32 @@ export function getEmbedFrameTemplate(): string {
               return;
             }
 
-            postToParent({ type: 'loaded', cacheStatus: result.cacheStatus, domain: domain, slug: slug });
             var all = (result.data && result.data.comments) || [];
-            countEl.textContent = all.length + ' ' + (lang === 'en' ? (all.length === 1 ? 'comment' : 'comments') : 'komentar');
+            var pagination = (result.data && result.data.pagination) || {
+              page: currentPage,
+              limit: perPage,
+              totalRoots: all.filter(function (c) { return !c.parent_id; }).length,
+              totalComments: all.length,
+              totalPages: 1,
+              hasPrev: false,
+              hasNext: false
+            };
+
+            postToParent({
+              type: 'loaded',
+              cacheStatus: result.cacheStatus,
+              domain: domain,
+              slug: slug,
+              comments: all,
+              pagination: pagination
+            });
+
+            var totalCount = typeof pagination.totalComments === 'number' ? pagination.totalComments : all.length;
+            var countLabel = totalCount + ' ' + (lang === 'en' ? (totalCount === 1 ? 'comment' : 'comments') : 'komentar');
+            if (pagination.totalPages > 1) {
+              countLabel += ' \u2022 ' + i18n.pageLabel + ' ' + pagination.page + '/' + pagination.totalPages;
+            }
+            countEl.textContent = countLabel;
 
             if (!all.length) {
               listEl.innerHTML = '<div class="km-empty">' + escapeHTML(i18n.empty) + '</div>';
@@ -637,6 +673,22 @@ export function getEmbedFrameTemplate(): string {
         sendComment();
       };
 
+      window.addEventListener('message', function (event) {
+        if (!event || !event.data || event.data.source !== 'komen-host') return;
+        if (event.source !== window.parent) return;
+        if (event.data.type === 'set-page') {
+          var nextPage = parseInt(event.data.page, 10);
+          if (nextPage > 0 && nextPage !== currentPage) {
+            currentPage = nextPage;
+            replyToId = null;
+            bannerEl.style.display = 'none';
+            listEl.textContent = i18n.loading;
+            loadComments();
+            sendHeight();
+          }
+        }
+      });
+
       loadComments();
       sendHeight();
     })();
@@ -652,6 +704,8 @@ export interface EmbedFrameConfig {
   theme: 'light' | 'dark' | 'auto';
   siteKey: string;
   forceTurnstile: boolean;
+  page: number;
+  limit: number;
   colors: Record<string, string>;
 }
 
