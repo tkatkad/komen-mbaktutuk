@@ -216,8 +216,8 @@ export function getWorkerLandingHTML(origin: string): string {
 &lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
       <div class="grid">
         <div class="feat">
-          <h3>Multi-Domain</h3>
-          <p>Satu backend Workers + D1 melayani ratusan domain dengan opsional whitelist ketat.</p>
+          <h3>Multi-Domain (1 Hostname Turnstile)</h3>
+          <p>Widget berjalan via <code class="inline">iframe</code> di <code class="inline">/embed</code>, sehingga Turnstile cukup mengizinkan <strong>komen.web.id</strong> saja untuk ratusan domain.</p>
         </div>
         <div class="feat">
           <h3>Bilingual ID &amp; EN</h3>
@@ -257,6 +257,11 @@ export function getWorkerLandingHTML(origin: string): string {
             <td><code class="inline">data-lang</code></td>
             <td><code class="inline">&lt;html lang&gt;</code></td>
             <td>Gunakan <code class="inline">id</code> atau <code class="inline">en</code> untuk memaksa bahasa widget.</td>
+          </tr>
+          <tr>
+            <td><code class="inline">data-theme</code></td>
+            <td><code class="inline">light</code></td>
+            <td>Pilihan <code class="inline">light</code>, <code class="inline">dark</code>, atau <code class="inline">auto</code> (bisa juga override warna via <code class="inline">data-accent</code>, <code class="inline">data-bg</code>, <code class="inline">data-text</code>).</td>
           </tr>
           <tr>
             <td><code class="inline">data-turnstile</code></td>
