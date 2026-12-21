@@ -1,12 +1,17 @@
 import { getEmbedScript } from './embedScript.ts';
 import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingHTML } from './workerPages.ts';
+import { getOwnerManageHTML } from './ownerPage.ts';
+import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
   const embedFrameTemplateLiteral = JSON.stringify(getEmbedFrameTemplate());
   const landingHtmlLiteral = JSON.stringify(getWorkerLandingHTML('https://komen.web.id'));
   const adminHtmlLiteral = JSON.stringify(getWorkerAdminHTML());
+  const ownerHtmlLiteral = JSON.stringify(getOwnerManageHTML());
+  const swScriptLiteral = JSON.stringify(getServiceWorkerScript());
+  const webPushRuntime = getWebPushRuntimeSnippet();
 
   return `// komen.web.id — Production Cloudflare Worker + D1
 // Includes:
@@ -41,14 +46,45 @@ async function ensureSchema(env) {
       label TEXT DEFAULT '',
       default_lang TEXT DEFAULT 'auto',
       is_active INTEGER DEFAULT 1,
+      verify_code TEXT DEFAULT '',
+      is_verified INTEGER DEFAULT 0,
+      verified_at DATETIME DEFAULT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )\`),
+    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS owner_sessions (
+      token_hash TEXT PRIMARY KEY,
+      domain TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      expires_at DATETIME NOT NULL
+    )\`),
+    env.DB.prepare(\`CREATE INDEX IF NOT EXISTS idx_owner_sessions_domain ON owner_sessions(domain)\`),
+    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      domain TEXT NOT NULL,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )\`),
+    env.DB.prepare(\`CREATE INDEX IF NOT EXISTS idx_push_subs_domain ON push_subscriptions(domain)\`),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )\`),
     env.DB.prepare(\`INSERT OR IGNORE INTO settings (key, value) VALUES ('enforce_whitelist', '0')\`)
   ]);
+  // Safe auto-migration for existing D1 databases created before owner verification
+  for (const sql of [
+    "ALTER TABLE domains ADD COLUMN verify_code TEXT DEFAULT ''",
+    "ALTER TABLE domains ADD COLUMN is_verified INTEGER DEFAULT 0",
+    "ALTER TABLE domains ADD COLUMN verified_at DATETIME DEFAULT NULL"
+  ]) {
+    try {
+      await env.DB.prepare(sql).run();
+    } catch (_e) {
+      // Column already exists
+    }
+  }
   schemaReady = true;
 }
 
@@ -156,6 +192,27 @@ export default {
         });
       }
 
+      // 3b. Self-service Owner Moderation Page (/kelola) & Service Worker (/sw.js)
+      if ((path === "/kelola" || path === "/kelola/") && request.method === "GET") {
+        return new Response(getOwnerHTML(), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Frame-Options": "DENY",
+          },
+        });
+      }
+
+      if (path === "/sw.js" && request.method === "GET") {
+        return new Response(getServiceWorkerJS(), {
+          headers: {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Cache-Control": "no-cache",
+            "Service-Worker-Allowed": "/",
+          },
+        });
+      }
+
       await ensureSchema(env);
 
       // 4. Get Approved Comments (parent-aware pagination + Edge Cache)
@@ -205,14 +262,16 @@ export default {
         }
 
         const countsRow = await env.DB.prepare(
-          \`SELECT COUNT(*) AS totalComments,
-                  SUM(CASE WHEN parent_id IS NULL THEN 1 ELSE 0 END) AS totalRoots
+          \`SELECT SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS totalComments,
+                  SUM(CASE WHEN status = 'approved' AND parent_id IS NULL THEN 1 ELSE 0 END) AS totalRoots,
+                  SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pendingCount
            FROM comments
-           WHERE domain = ? AND page_slug = ? AND status = 'approved'\`
+           WHERE domain = ? AND page_slug = ?\`
         ).bind(domain, slug).first();
 
         const totalComments = Number((countsRow && countsRow.totalComments) || 0);
         const totalRoots = Number((countsRow && countsRow.totalRoots) || 0);
+        const pendingCount = Number((countsRow && countsRow.pendingCount) || 0);
         const totalPages = Math.max(1, Math.ceil(totalRoots / limit));
         const offset = (page - 1) * limit;
 
@@ -252,7 +311,7 @@ export default {
         };
         const linkHeader = buildPaginationLinkHeader(url.origin, domain, slug, pagination);
 
-        const res = new Response(JSON.stringify({ comments: results, pagination }), {
+        const res = new Response(JSON.stringify({ comments: results, pagination, pendingCount }), {
           status: 200,
           headers: {
             "Content-Type": "application/json",
@@ -342,8 +401,10 @@ export default {
         const alertPayload = { id: newId, domain: cleanDomain, slug: cleanSlug, name: cleanName, contact: cleanEmail.slice(0, 120), content: cleanContent, lang: isEn ? "EN" : "ID" };
 
         ctx.waitUntil(Promise.all([
+          purgeCommentCache(url.origin, cleanDomain, cleanSlug),
           sendTelegramAlert(env, alertPayload),
-          sendResendAlert(env, alertPayload)
+          sendResendAlert(env, alertPayload),
+          sendWebPushAlerts(env, url.origin, alertPayload)
         ]));
 
         return jsonResponse({
@@ -377,6 +438,169 @@ export default {
           }
         }
         return new Response("OK");
+      }
+
+      // 6b. Self-service Website Owner API (/api/owner/*)
+      if (path.startsWith("/api/owner/")) {
+        if (path === "/api/owner/challenge" && request.method === "GET") {
+          const dom = normalizeDomain(url.searchParams.get("domain"));
+          if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
+            return jsonResponse({ error: "Domain tidak valid." }, 400, corsHeaders);
+          }
+          const verifyCode = await ensureVerifyCode(env, dom);
+          return jsonResponse({ domain: dom, verifyCode }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/verify" && request.method === "POST") {
+          const body = await request.json();
+          const dom = normalizeDomain(body.domain);
+          const rawUrl = String(body.url || "").trim();
+          if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
+            return jsonResponse({ error: "Domain tidak valid." }, 400, corsHeaders);
+          }
+          let parsedUrl;
+          try {
+            parsedUrl = new URL(rawUrl);
+          } catch (_e) {
+            return jsonResponse({ error: "URL halaman tidak valid." }, 400, corsHeaders);
+          }
+          if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+            return jsonResponse({ error: "URL harus memakai https:// atau http://." }, 400, corsHeaders);
+          }
+          if (normalizeDomain(parsedUrl.hostname) !== dom) {
+            return jsonResponse({ error: "URL harus berada pada domain/subdomain " + dom + "." }, 400, corsHeaders);
+          }
+
+          const verifyCode = await ensureVerifyCode(env, dom);
+          const check = await fetchAndVerifyPage(parsedUrl.toString(), verifyCode);
+          if (!check.ok) {
+            return jsonResponse({ error: check.error }, 400, corsHeaders);
+          }
+
+          await env.DB.prepare(
+            "UPDATE domains SET is_verified = 1, verified_at = CURRENT_TIMESTAMP WHERE domain = ?"
+          ).bind(dom).run();
+
+          const rawToken = randomTokenHex(32);
+          const tokenHash = await sha256Hex(rawToken);
+          const expiresAt = new Date(Date.now() + 90 * 86400 * 1000).toISOString();
+          await env.DB.prepare(
+            "INSERT INTO owner_sessions (token_hash, domain, expires_at) VALUES (?, ?, ?)"
+          ).bind(tokenHash, dom, expiresAt).run();
+
+          const isSecure = url.protocol === "https:";
+          const cookie = "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400) + (isSecure ? "; Secure" : "");
+          return new Response(JSON.stringify({ success: true, domain: dom }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
+          });
+        }
+
+        if (path === "/api/owner/logout" && request.method === "POST") {
+          const rawToken = getCookieValue(request, "komen_owner_session");
+          if (rawToken) {
+            const tokenHash = await sha256Hex(rawToken);
+            await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(tokenHash).run();
+          }
+          const isSecure = url.protocol === "https:";
+          const cookie = "komen_owner_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (isSecure ? "; Secure" : "");
+          return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
+          });
+        }
+
+        if (path === "/api/owner/push/config" && request.method === "GET") {
+          const enabled = !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+          return jsonResponse({ enabled, publicKey: enabled ? env.VAPID_PUBLIC_KEY : "" }, 200, corsHeaders);
+        }
+
+        const ownerSession = await requireOwnerSession(request, env);
+        if (!ownerSession) {
+          return jsonResponse({ error: "Sesi pemilik situs tidak aktif. Silakan verifikasi ulang." }, 401, corsHeaders);
+        }
+
+        if (path === "/api/owner/me" && request.method === "GET") {
+          return jsonResponse({ domain: ownerSession.domain }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/comments" && request.method === "GET") {
+          const { results } = await env.DB.prepare(
+            \`SELECT id, domain, page_slug, parent_id, author_name, content, is_admin, status, created_at
+             FROM comments
+             WHERE domain = ?
+             ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC
+             LIMIT 200\`
+          ).bind(ownerSession.domain).all();
+          return jsonResponse({ domain: ownerSession.domain, comments: results || [] }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/action" && request.method === "POST") {
+          const { action, id, reply_content } = await request.json();
+          const commentId = Number(id);
+          const existing = await env.DB.prepare(
+            "SELECT id, domain, page_slug, parent_id FROM comments WHERE id = ? AND domain = ?"
+          ).bind(commentId, ownerSession.domain).first();
+          if (!existing) {
+            return jsonResponse({ error: "Komentar tidak ditemukan pada domain Anda." }, 404, corsHeaders);
+          }
+
+          if (action === "approve") {
+            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ? AND domain = ?").bind(commentId, ownerSession.domain).run();
+          } else if (action === "delete") {
+            await env.DB.prepare("DELETE FROM comments WHERE domain = ? AND (id = ? OR parent_id = ?)").bind(ownerSession.domain, commentId, commentId).run();
+          } else if (action === "reply") {
+            const text = String(reply_content || "").trim();
+            if (!text) return jsonResponse({ error: "Balasan wajib diisi." }, 400, corsHeaders);
+            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ? AND domain = ?").bind(commentId, ownerSession.domain).run();
+            const targetParent = existing.parent_id ? existing.parent_id : existing.id;
+            await env.DB.prepare(
+              \`INSERT INTO comments (domain, page_slug, parent_id, author_name, content, is_admin, status)
+               VALUES (?, ?, ?, 'Admin', ?, 1, 'approved')\`
+            ).bind(ownerSession.domain, existing.page_slug, targetParent, text).run();
+          } else {
+            return jsonResponse({ error: "Aksi tidak dikenal." }, 400, corsHeaders);
+          }
+
+          ctx.waitUntil(purgeCommentCache(url.origin, ownerSession.domain, existing.page_slug));
+          return jsonResponse({ success: true }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/push/subscribe" && request.method === "POST") {
+          const { endpoint, p256dh, auth } = await request.json();
+          const ep = String(endpoint || "").trim();
+          const kP = String(p256dh || "").trim();
+          const kA = String(auth || "").trim();
+          if (!ep.startsWith("https://") || !kP || !kA) {
+            return jsonResponse({ error: "Data langganan push tidak valid." }, 400, corsHeaders);
+          }
+          await env.DB.prepare(
+            "INSERT OR REPLACE INTO push_subscriptions (domain, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)"
+          ).bind(ownerSession.domain, ep, kP, kA).run();
+          return jsonResponse({ success: true, domain: ownerSession.domain }, 201, corsHeaders);
+        }
+
+        if (path === "/api/owner/push/unsubscribe" && request.method === "POST") {
+          const { endpoint } = await request.json();
+          const ep = String(endpoint || "").trim();
+          if (ep) {
+            await env.DB.prepare("DELETE FROM push_subscriptions WHERE domain = ? AND endpoint = ?").bind(ownerSession.domain, ep).run();
+          }
+          return jsonResponse({ success: true }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/push/test" && request.method === "POST") {
+          if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+            return jsonResponse({ error: "VAPID key belum dikonfigurasi di server." }, 400, corsHeaders);
+          }
+          const result = await sendWebPushAlerts(env, url.origin, {
+            domain: ownerSession.domain,
+            slug: "/",
+            name: "Tes Notifikasi",
+            content: "Notifikasi browser aktif untuk seluruh halaman " + ownerSession.domain + ".",
+          });
+          return jsonResponse({ success: true, sent: result.sent, removed: result.removed }, 200, corsHeaders);
+        }
       }
 
       // 7. Admin API (Protected by ADMIN_SECRET Bearer Token)
@@ -649,6 +873,141 @@ async function sendResendAlert(env, comment) {
   });
 }
 
+${webPushRuntime}
+
+function randomTokenHex(byteCount) {
+  const bytes = crypto.getRandomValues(new Uint8Array(byteCount));
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256Hex(str) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(str || "")));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function getCookieValue(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  const parts = header.split(";");
+  for (const part of parts) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) return decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return "";
+}
+
+function isBlockedVerifyHost(host) {
+  const h = String(host || "").toLowerCase();
+  return (
+    h === "localhost" ||
+    h === "::1" ||
+    /^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(h) ||
+    h.endsWith(".local") ||
+    h.endsWith(".internal")
+  );
+}
+
+async function ensureVerifyCode(env, domain) {
+  const existing = await env.DB.prepare("SELECT verify_code FROM domains WHERE domain = ?").bind(domain).first();
+  if (existing && existing.verify_code) return existing.verify_code;
+  const code = "km-" + randomTokenHex(6);
+  if (existing) {
+    await env.DB.prepare("UPDATE domains SET verify_code = ? WHERE domain = ?").bind(code, domain).run();
+  } else {
+    await env.DB.prepare(
+      "INSERT INTO domains (domain, label, default_lang, is_active, verify_code, is_verified) VALUES (?, '', 'auto', 0, ?, 0)"
+    ).bind(domain, code).run();
+  }
+  return code;
+}
+
+async function fetchAndVerifyPage(targetUrl, verifyCode) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(targetUrl, {
+      method: "GET",
+      redirect: "follow",
+      signal: controller.signal,
+      headers: { "User-Agent": "komen.web.id-verifier/1.0" },
+    });
+    if (!res.ok) {
+      return { ok: false, error: "Halaman merespons HTTP " + res.status + ". Pastikan URL dapat diakses publik." };
+    }
+    const text = (await res.text()).slice(0, 524288);
+    const escaped = verifyCode.replace(/[-/\\\\^$*+?.()|[\\]{}]/g, "\\\\$&");
+    const attrRe = new RegExp("data-verify\\\\s*=\\\\s*[\\"']?" + escaped + "[\\"']?", "i");
+    const metaRe = new RegExp("<meta[^>]*komen-verify[^>]*content\\\\s*=\\\\s*[\\"']?" + escaped + "[\\"']?[^>]*>", "i");
+    const metaRevRe = new RegExp("<meta[^>]*content\\\\s*=\\\\s*[\\"']?" + escaped + "[\\"']?[^>]*komen-verify[^>]*>", "i");
+    if (attrRe.test(text) || metaRe.test(text) || metaRevRe.test(text)) {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      error: "Kode verifikasi " + verifyCode + " belum ditemukan di HTML halaman tersebut. Pastikan sudah disimpan & dipublikasikan.",
+    };
+  } catch (_e) {
+    return { ok: false, error: "Halaman gagal dijangkau. Periksa kembali alamat URL Anda." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function requireOwnerSession(request, env) {
+  const rawToken = getCookieValue(request, "komen_owner_session");
+  if (!rawToken) return null;
+  const tokenHash = await sha256Hex(rawToken);
+  const row = await env.DB.prepare(
+    "SELECT domain, expires_at FROM owner_sessions WHERE token_hash = ?"
+  ).bind(tokenHash).first();
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(tokenHash).run();
+    return null;
+  }
+  return { domain: row.domain };
+}
+
+async function sendWebPushAlerts(env, origin, comment) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return { sent: 0, removed: 0 };
+  const { results } = await env.DB.prepare(
+    "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE domain = ?"
+  ).bind(comment.domain).all();
+  const subs = results || [];
+  if (!subs.length) return { sent: 0, removed: 0 };
+
+  const vapid = {
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+    subject: env.VAPID_SUBJECT || "mailto:admin@komen.web.id",
+  };
+  const payload = {
+    title: "Komentar baru di " + comment.domain,
+    body: String(comment.name || "Tamu") + ": " + String(comment.content || "").slice(0, 120),
+    domain: comment.domain,
+    tag: "komen-" + comment.domain,
+    url: origin + "/kelola?domain=" + encodeURIComponent(comment.domain) + "&slug=" + encodeURIComponent(comment.slug || "/"),
+  };
+
+  let sent = 0;
+  let removed = 0;
+  await Promise.all(subs.map(async (sub) => {
+    try {
+      const res = await sendSingleWebPush(sub, payload, vapid);
+      if (res.status === 404 || res.status === 410) {
+        removed++;
+        await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(sub.endpoint).run();
+      } else if (res.ok) {
+        sent++;
+      }
+    } catch (_e) {
+      // Ignore single-device push error
+    }
+  }));
+  return { sent, removed };
+}
+
 function getEmbedScript(apiBase) {
   return (${sampleEmbedLiteral})
     .replace("https://komen.web.id", String(apiBase || "").replace(/\\/+$/, ""));
@@ -665,6 +1024,14 @@ function getLandingHTML(origin) {
 
 function getAdminHTML() {
   return ${adminHtmlLiteral};
+}
+
+function getOwnerHTML() {
+  return ${ownerHtmlLiteral};
+}
+
+function getServiceWorkerJS() {
+  return ${swScriptLiteral};
 }
 `;
 }

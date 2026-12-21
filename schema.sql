@@ -1,6 +1,6 @@
 -- Cloudflare D1 Schema for komen.web.id
 -- Run this in Cloudflare Dashboard > D1 > komen-db > Console,
--- or let the Worker auto-bootstrap on first request.
+-- or let the Worker auto-bootstrap / auto-migrate on first request.
 
 CREATE TABLE IF NOT EXISTS comments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,8 +24,33 @@ CREATE TABLE IF NOT EXISTS domains (
     label TEXT DEFAULT '',
     default_lang TEXT DEFAULT 'auto', -- 'auto', 'id', or 'en'
     is_active INTEGER DEFAULT 1,
+    verify_code TEXT DEFAULT '',
+    is_verified INTEGER DEFAULT 0,
+    verified_at DATETIME DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS owner_sessions (
+    token_hash TEXT PRIMARY KEY,
+    domain TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_owner_sessions_domain
+  ON owner_sessions(domain);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain TEXT NOT NULL,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subs_domain
+  ON push_subscriptions(domain);
 
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, Download } from 'lucide-react';
+import { Check, Copy, Download, KeyRound } from 'lucide-react';
 
 interface SetupGuidePanelProps {
   onNotify: (msg: string, tone?: 'ok' | 'err') => void;
@@ -37,6 +37,27 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
   const [workerJs, setWorkerJs] = useState('Loading worker.js...');
   const [workerMeta, setWorkerMeta] = useState<WorkerMeta | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [vapidKeys, setVapidKeys] = useState<{ publicKey: string; privateKey: string } | null>(null);
+
+  const generateVapidKeys = async () => {
+    try {
+      const pair = await window.crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        true,
+        ['sign', 'verify'],
+      );
+      const rawPub = new Uint8Array(await window.crypto.subtle.exportKey('raw', pair.publicKey));
+      const jwkPriv = await window.crypto.subtle.exportKey('jwk', pair.privateKey);
+      let bin = '';
+      for (let i = 0; i < rawPub.length; i++) bin += String.fromCharCode(rawPub[i]);
+      const pubB64u = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      if (!jwkPriv.d) throw new Error('Missing private key');
+      setVapidKeys({ publicKey: pubB64u, privateKey: jwkPriv.d });
+      onNotify('VAPID keys generated locally.');
+    } catch {
+      onNotify('Failed to generate VAPID keys in this browser.', 'err');
+    }
+  };
 
   useEffect(() => {
     fetch('/schema.sql')
@@ -87,6 +108,9 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
     ['TURNSTILE_SECRET_KEY', 'Secret key from Cloudflare Turnstile'],
     ['RESEND_API_KEY', 'Optional Resend API key for email moderation fallback'],
     ['NOTIFY_EMAIL', 'Optional destination email address for Resend alerts'],
+    ['VAPID_PUBLIC_KEY', 'Optional Web Push public key (subdomain/domain-wide browser notifications on /kelola)'],
+    ['VAPID_PRIVATE_KEY', 'Optional Web Push private key (generate 1-click below — no CLI needed)'],
+    ['VAPID_SUBJECT', 'Optional mailto: contact for Web Push VAPID (default: mailto:admin@komen.web.id)'],
   ];
 
   return (
@@ -139,6 +163,52 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
               >
                 {copiedId === 'webhook' ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
               </button>
+            </div>
+          </li>
+          <li>
+            <span className="font-semibold text-slate-900">5. Optional Web Push Keys (No CLI):</span> Generate a pair of
+            VAPID keys right in your browser for domain/subdomain-wide push notifications on{' '}
+            <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">/kelola</code>, then paste both into Cloudflare
+            Worker Secrets.
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => void generateVapidKeys()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                {vapidKeys ? 'Regenerate VAPID Keys' : 'Generate VAPID Keys'}
+              </button>
+              {vapidKeys && (
+                <div className="mt-2.5 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="w-32 shrink-0 font-mono font-semibold text-slate-700">VAPID_PUBLIC_KEY</span>
+                    <code className="flex-1 truncate rounded bg-white px-2 py-1 text-[11px] text-slate-800 border border-slate-200">
+                      {vapidKeys.publicKey}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copyText('vapid-pub', vapidKeys.publicKey, 'VAPID_PUBLIC_KEY')}
+                      className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100"
+                    >
+                      {copiedId === 'vapid-pub' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-32 shrink-0 font-mono font-semibold text-slate-700">VAPID_PRIVATE_KEY</span>
+                    <code className="flex-1 truncate rounded bg-white px-2 py-1 text-[11px] text-slate-800 border border-slate-200">
+                      {vapidKeys.privateKey}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copyText('vapid-priv', vapidKeys.privateKey, 'VAPID_PRIVATE_KEY')}
+                      className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100"
+                    >
+                      {copiedId === 'vapid-priv' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </li>
         </ol>
