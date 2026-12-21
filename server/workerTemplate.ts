@@ -1,19 +1,18 @@
 import { getEmbedScript } from './embedScript.ts';
+import { getWorkerAdminHTML, getWorkerLandingHTML } from './workerPages.ts';
 
 export function getCloudflareWorkerSource(): string {
-  const sampleEmbedBody = getEmbedScript('https://komen.web.id', '');
-  const escapedEmbed = sampleEmbedBody
-    .replace(/\\/g, '\\\\')
-    .replace(/`/g, '\\`')
-    .replace(/\$\{/g, '\\${');
+  const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id', ''));
+  const landingHtmlLiteral = JSON.stringify(getWorkerLandingHTML('https://komen.web.id'));
+  const adminHtmlLiteral = JSON.stringify(getWorkerAdminHTML());
 
   return `// komen.web.id — Production Cloudflare Worker + D1
-// Features:
+// Includes:
+// - Landing page at GET /
+// - Protected Admin Dashboard at GET /admin (Moderation + Domain Whitelist GUI)
 // - Auto-bootstraps D1 schema (comments, domains, settings)
-// - Multi-tenant domain whitelist toggle
-// - Bilingual ID/EN embed widget (/embed.js) with 1-level nested replies
+// - Bilingual ID/EN embed widget (/embed.js) with lazy Turnstile & SPA cleanup
 // - Edge Cache + instant cache purge on Approve / Delete / Reply
-// - Cloudflare Turnstile (interaction-only) + Honeypot
 // - Telegram Bot 1-click inline moderation + Resend email fallback
 
 let schemaReady = false;
@@ -51,6 +50,26 @@ async function ensureSchema(env) {
   schemaReady = true;
 }
 
+function safeEqual(a, b) {
+  const strA = String(a || "");
+  const strB = String(b || "");
+  if (strA.length !== strB.length) return false;
+  let diff = 0;
+  for (let i = 0; i < strA.length; i++) {
+    diff |= strA.charCodeAt(i) ^ strB.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function normalizeDomain(input) {
+  return String(input || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\\/\\//, "")
+    .replace(/\\/.*$/, "")
+    .replace(/:\\d+$/, "");
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -60,14 +79,18 @@ export default {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Expose-Headers": "X-Cache-Status",
     };
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
+      return new Response(null, { status: 204, headers: corsHeaders });
     }
 
     try {
-      await ensureSchema(env);
+      // 0. Health check
+      if (path === "/health" && request.method === "GET") {
+        return jsonResponse({ ok: true, service: "komen.web.id" }, 200, corsHeaders);
+      }
 
       // 1. Embed Widget JS
       if (path === "/embed.js" && request.method === "GET") {
@@ -81,9 +104,32 @@ export default {
         });
       }
 
-      // 2. Get Approved Comments (with Edge Cache)
+      // 2. Public Landing Page (/)
+      if ((path === "/" || path === "/index.html") && request.method === "GET") {
+        return new Response(getLandingHTML(url.origin), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+
+      // 3. Built-in Admin Dashboard (/admin)
+      if ((path === "/admin" || path === "/admin/") && request.method === "GET") {
+        return new Response(getAdminHTML(), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Frame-Options": "DENY",
+          },
+        });
+      }
+
+      await ensureSchema(env);
+
+      // 4. Get Approved Comments (with Edge Cache)
       if (path === "/api/comments" && request.method === "GET") {
-        const domain = (url.searchParams.get("domain") || "").trim().toLowerCase();
+        const domain = normalizeDomain(url.searchParams.get("domain"));
         const slug = (url.searchParams.get("slug") || "").trim();
         if (!domain || !slug) {
           return jsonResponse({ error: "Missing domain or slug" }, 400, corsHeaders);
@@ -125,7 +171,7 @@ export default {
         return new Response(res.body, { status: 200, headers: finalHeaders });
       }
 
-      // 3. Submit Comment
+      // 5. Submit Comment
       if (path === "/api/comments" && request.method === "POST") {
         const body = await request.json();
         const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang } = body;
@@ -135,7 +181,7 @@ export default {
           return jsonResponse({ success: true, message: isEn ? "Moderated" : "Terkirim." }, 200, corsHeaders);
         }
 
-        const cleanDomain = String(domain || "").trim().toLowerCase();
+        const cleanDomain = normalizeDomain(domain);
         const cleanSlug = String(slug || "").trim();
         const cleanName = String(name || "").trim();
         const cleanEmail = String(email || "").trim();
@@ -173,7 +219,6 @@ export default {
           }
         }
 
-        // Enforce 1-level nesting
         let finalParentId = null;
         if (parent_id) {
           const parentRow = await env.DB.prepare("SELECT id, parent_id FROM comments WHERE id = ?").bind(parent_id).first();
@@ -201,8 +246,12 @@ export default {
         }, 201, corsHeaders);
       }
 
-      // 4. Telegram Webhook (1-Click Approve / Delete)
-      if (env.ADMIN_SECRET && path === \`/api/telegram-webhook/\${env.ADMIN_SECRET}\` && request.method === "POST") {
+      // 6. Telegram Webhook (1-Click Approve / Delete)
+      if (env.ADMIN_SECRET && path.startsWith("/api/telegram-webhook/") && request.method === "POST") {
+        const providedSecret = path.slice("/api/telegram-webhook/".length);
+        if (!safeEqual(providedSecret, env.ADMIN_SECRET)) {
+          return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
+        }
         const update = await request.json();
         if (update.callback_query) {
           const cb = update.callback_query;
@@ -222,10 +271,11 @@ export default {
         return new Response("OK");
       }
 
-      // 5. Admin API
+      // 7. Admin API (Protected by ADMIN_SECRET Bearer Token)
       if (path.startsWith("/api/admin")) {
-        const auth = request.headers.get("Authorization");
-        if (!env.ADMIN_SECRET || auth !== \`Bearer \${env.ADMIN_SECRET}\`) {
+        const auth = request.headers.get("Authorization") || "";
+        const expected = env.ADMIN_SECRET ? \`Bearer \${env.ADMIN_SECRET}\` : "";
+        if (!env.ADMIN_SECRET || !safeEqual(auth, expected)) {
           return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
         }
 
@@ -233,7 +283,8 @@ export default {
           const { results } = await env.DB.prepare(
             "SELECT * FROM comments ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 200"
           ).all();
-          return jsonResponse({ comments: results }, 200, corsHeaders);
+          const enforceWhitelist = await getWhitelistFlag(env);
+          return jsonResponse({ comments: results, enforceWhitelist }, 200, corsHeaders);
         }
 
         if (path === "/api/admin/action" && request.method === "POST") {
@@ -261,38 +312,64 @@ export default {
           return jsonResponse({ success: true }, 200, corsHeaders);
         }
 
+        if (path === "/api/admin/settings" && request.method === "PATCH") {
+          const { enforceWhitelist } = await request.json();
+          const next = enforceWhitelist ? "1" : "0";
+          await env.DB.prepare(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('enforce_whitelist', ?)"
+          ).bind(next).run();
+          return jsonResponse({ success: true, enforceWhitelist: next === "1" }, 200, corsHeaders);
+        }
+
         if (path === "/api/admin/domains" && request.method === "GET") {
           const { results } = await env.DB.prepare("SELECT * FROM domains ORDER BY created_at DESC").all();
-          return jsonResponse({ domains: results }, 200, corsHeaders);
+          const enforceWhitelist = await getWhitelistFlag(env);
+          return jsonResponse({ domains: results, enforceWhitelist }, 200, corsHeaders);
         }
 
         if (path === "/api/admin/domains" && request.method === "POST") {
           const { domain, label, default_lang } = await request.json();
-          const clean = String(domain || "").trim().toLowerCase().replace(/^https?:\\/\\//, "").replace(/\\/.*$/, "");
-          if (!clean) return jsonResponse({ error: "Invalid domain" }, 400, corsHeaders);
+          const clean = normalizeDomain(domain);
+          if (!clean || !clean.includes(".")) return jsonResponse({ error: "Invalid domain" }, 400, corsHeaders);
           await env.DB.prepare(
             "INSERT OR REPLACE INTO domains (domain, label, default_lang, is_active) VALUES (?, ?, ?, 1)"
-          ).bind(clean, String(label || ""), default_lang || "auto").run();
+          ).bind(clean, String(label || "").trim(), default_lang === "id" || default_lang === "en" ? default_lang : "auto").run();
           return jsonResponse({ success: true, domain: clean }, 201, corsHeaders);
         }
 
+        if (path.startsWith("/api/admin/domains/") && request.method === "PATCH") {
+          const dom = normalizeDomain(decodeURIComponent(path.replace("/api/admin/domains/", "")));
+          const body = await request.json();
+          if (typeof body.is_active === "boolean") {
+            await env.DB.prepare("UPDATE domains SET is_active = ? WHERE domain = ?").bind(body.is_active ? 1 : 0, dom).run();
+          }
+          if (typeof body.label === "string") {
+            await env.DB.prepare("UPDATE domains SET label = ? WHERE domain = ?").bind(body.label.trim(), dom).run();
+          }
+          return jsonResponse({ success: true }, 200, corsHeaders);
+        }
+
         if (path.startsWith("/api/admin/domains/") && request.method === "DELETE") {
-          const dom = decodeURIComponent(path.replace("/api/admin/domains/", "")).toLowerCase();
+          const dom = normalizeDomain(decodeURIComponent(path.replace("/api/admin/domains/", "")));
           await env.DB.prepare("DELETE FROM domains WHERE domain = ?").bind(dom).run();
           return jsonResponse({ success: true }, 200, corsHeaders);
         }
       }
 
-      return new Response("komen.web.id Comment Engine Active (ID/EN + Edge Cache)", { status: 200 });
+      return new Response("Not Found", { status: 404 });
     } catch (err) {
       return jsonResponse({ error: err.message }, 500, corsHeaders);
     }
   }
 };
 
-async function isDomainAllowed(env, domain) {
+async function getWhitelistFlag(env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'enforce_whitelist'").first();
-  if (!row || row.value !== "1") return true;
+  return !!(row && row.value === "1");
+}
+
+async function isDomainAllowed(env, domain) {
+  if (!(await getWhitelistFlag(env))) return true;
   const match = await env.DB.prepare("SELECT is_active FROM domains WHERE domain = ? AND is_active = 1").bind(domain).first();
   return !!match;
 }
@@ -367,9 +444,17 @@ async function sendResendAlert(env, comment) {
 }
 
 function getEmbedScript(apiBase, turnstileSiteKey) {
-  return \`${escapedEmbed}\`
-    .replace("https://komen.web.id", apiBase)
-    .replace("var siteKey = '';", \`var siteKey = '\${turnstileSiteKey || ""}';\`);
+  return (${sampleEmbedLiteral})
+    .replace("https://komen.web.id", String(apiBase || "").replace(/\\/+$/, ""))
+    .replace("var siteKey = '';", "var siteKey = " + JSON.stringify(String(turnstileSiteKey || "")) + ";");
+}
+
+function getLandingHTML(origin) {
+  return (${landingHtmlLiteral}).split("https://komen.web.id").join(String(origin || "").replace(/\\/+$/, ""));
+}
+
+function getAdminHTML() {
+  return ${adminHtmlLiteral};
 }
 `;
 }
