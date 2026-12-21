@@ -694,12 +694,14 @@ async function createApp(): Promise<void> {
 
   // Frontend serving (Vite middleware in dev, dist/ in production)
   const isProd = process.env.NODE_ENV === 'production';
+  let viteClose: (() => Promise<void>) | null = null;
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, host: HOST, port: PORT, allowedHosts: true },
+      server: { middlewareMode: true, host: HOST, port: PORT, allowedHosts: true, hmr: false },
       appType: 'spa',
     });
+    viteClose = () => vite.close();
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
@@ -709,8 +711,20 @@ async function createApp(): Promise<void> {
     });
   }
 
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`komen.web.id server running on http://${HOST}:${PORT}`);
+  });
+
+  const shutdown = async () => {
+    server.close();
+    if (viteClose) await viteClose().catch(() => undefined);
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => {
+    void shutdown();
+  });
+  process.on('SIGINT', () => {
+    void shutdown();
   });
 }
 

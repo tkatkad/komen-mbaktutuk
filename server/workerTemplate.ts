@@ -75,6 +75,7 @@ export default {
         return new Response(script, {
           headers: {
             "Content-Type": "application/javascript; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
             "Cache-Control": "public, max-age=3600",
           },
         });
