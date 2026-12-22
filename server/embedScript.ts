@@ -1,6 +1,9 @@
-export function getEmbedScript(apiBase: string): string {
-  const safeBase = apiBase.replace(/\/+$/, '');
+import { createRequire } from 'node:module';
 
+const require = createRequire(import.meta.url);
+let cachedMinifiedTemplate: string | null = null;
+
+function getRawEmbedScriptTemplate(): string {
   return `(function () {
   if (typeof window.__komenCleanup === 'function') {
     try { window.__komenCleanup(); } catch (e) {}
@@ -9,7 +12,7 @@ export function getEmbedScript(apiBase: string): string {
   var container = document.getElementById('komen-thread');
   if (!container) return;
 
-  var API_BASE = '${safeBase}';
+  var API_BASE = '__KOMEN_API_BASE__';
   var domain = (container.dataset.domain || window.location.hostname || 'localhost').trim().toLowerCase();
   var slug = (container.dataset.slug || window.location.pathname || '/').trim();
   var rawLang = (container.dataset.lang || document.documentElement.lang || 'id').toLowerCase();
@@ -424,6 +427,7 @@ export function getEmbedScript(apiBase: string): string {
     removeElById(LINK_PREV_ID);
     removeElById(LINK_NEXT_ID);
     removeElById(NAV_ID);
+    removeElById(CREDIT_ID);
     removeElById(STYLE_ID);
     if (mountObserver) {
       try { mountObserver.disconnect(); } catch (e) {}
@@ -442,4 +446,31 @@ export function getEmbedScript(apiBase: string): string {
   }
 })();
 `;
+}
+
+function getMinifiedEmbedScriptTemplate(): string {
+  if (cachedMinifiedTemplate !== null) return cachedMinifiedTemplate;
+  const raw = getRawEmbedScriptTemplate();
+  try {
+    const esbuild = require('esbuild') as {
+      transformSync: (code: string, options: Record<string, unknown>) => { code: string };
+    };
+    const result = esbuild.transformSync(raw, {
+      minify: true,
+      target: 'es2015',
+      loader: 'js',
+      legalComments: 'none',
+    });
+    cachedMinifiedTemplate = result.code.trim();
+  } catch {
+    cachedMinifiedTemplate = raw;
+  }
+  return cachedMinifiedTemplate;
+}
+
+export function getEmbedScript(apiBase: string): string {
+  const safeBase = String(apiBase || '')
+    .replace(/\/+$/, '')
+    .replace(/['"\\<>\n\r]/g, '');
+  return getMinifiedEmbedScriptTemplate().replace('__KOMEN_API_BASE__', safeBase);
 }
