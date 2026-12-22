@@ -306,6 +306,130 @@ export function getWorkerLandingHTML(origin: string): string {
       line-height: 1.55;
     }
 
+    /* Step 3 Install Method Tabs (Manual / AI Prompt / Popular CMS / Custom CMS) */
+    .install-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .install-tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--body);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .install-tab:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .install-tab.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .install-panel {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .install-panel.active {
+      display: block;
+    }
+    .install-panel p {
+      font-size: 14px;
+      color: var(--body);
+      margin: 0 0 10px;
+      line-height: 1.6;
+    }
+    .install-panel p:last-child {
+      margin-bottom: 0;
+    }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 6px;
+    }
+    .select-field {
+      width: 100%;
+      max-width: 340px;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      margin-bottom: 12px;
+    }
+    .prompt-pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .cms-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 4px 0 12px;
+    }
+    .cms-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--body);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .cms-pill:hover { background: #f1f5f9; }
+    .cms-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .cms-guide {
+      display: none;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .cms-guide.active { display: block; }
+    .cms-guide ol {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--body);
+      line-height: 1.6;
+    }
+    .cms-guide li { margin-bottom: 4px; }
+    .mini-note {
+      font-size: 13px !important;
+      color: var(--muted) !important;
+      margin-top: 10px !important;
+    }
+
     /* Owner Approval Card */
     .approve-card {
       background: var(--surface);
@@ -510,9 +634,109 @@ export function getWorkerLandingHTML(origin: string): string {
         <span class="step-num">3</span>
         <div class="step-body">
           <h3>Tempel di bagian bawah artikel website Anda</h3>
-          <p style="margin-bottom:0;">
-            Buka editor halaman atau template artikel Anda, lalu tempel kode tadi tepat di bawah tulisan. Simpan, dan kolom komentar langsung siap dipakai.
-          </p>
+          <p style="margin-bottom:4px;">Pilih cara yang paling nyaman sesuai cara Anda mengelola website:</p>
+
+          <div class="install-tabs" role="tablist" aria-label="Pilih metode pemasangan">
+            <button type="button" class="install-tab active" data-install-tab="manual" role="tab" aria-selected="true">Manual / HTML</button>
+            <button type="button" class="install-tab" data-install-tab="ai" role="tab" aria-selected="false">Pakai Prompt AI</button>
+            <button type="button" class="install-tab" data-install-tab="cms" role="tab" aria-selected="false">CMS Populer</button>
+            <button type="button" class="install-tab" data-install-tab="custom" role="tab" aria-selected="false">CMS Custom</button>
+          </div>
+
+          <div class="install-panel active" id="panel-manual">
+            <p>
+              Buka editor halaman atau template artikel Anda, lalu tempel 2 baris kode di Langkah 2 tepat di bawah tulisan. Simpan, dan kolom komentar langsung siap dipakai.
+            </p>
+          </div>
+
+          <div class="install-panel" id="panel-ai">
+            <p>
+              Tidak mengedit kode sendiri? Salin prompt siap pakai di bawah lalu tempel ke AI pembuat website Anda (ChatGPT, Claude, Gemini, Cursor, Bolt, Lovable, v0, dan lainnya).
+            </p>
+            <label class="field-label" for="ai-stack">Website Anda dibuat dengan apa?</label>
+            <select id="ai-stack" class="select-field">
+              <option value="auto">Otomatis / Tidak tahu</option>
+              <option value="html">HTML biasa / Template statis</option>
+              <option value="react">React / Next.js / Astro / Vite</option>
+              <option value="php">PHP / Laravel / CodeIgniter</option>
+              <option value="cms">WordPress / Blogger / Ghost / Webflow</option>
+            </select>
+            <pre class="prompt-pre"><code id="ai-prompt-code"></code></pre>
+            <div class="copy-bar">
+              <button type="button" class="btn btn-primary" id="copy-ai-btn">Salin Prompt AI</button>
+              <p class="gen-note" id="ai-note">Kode website dari Langkah 2 otomatis dimasukkan ke dalam prompt ini.</p>
+            </div>
+          </div>
+
+          <div class="install-panel" id="panel-cms">
+            <p style="margin-bottom:8px;">Pilih platform CMS yang Anda pakai:</p>
+            <div class="cms-pills" role="tablist" aria-label="Pilih platform CMS">
+              <button type="button" class="cms-pill active" data-cms="wordpress">WordPress</button>
+              <button type="button" class="cms-pill" data-cms="blogger">Blogger</button>
+              <button type="button" class="cms-pill" data-cms="ghost">Ghost</button>
+              <button type="button" class="cms-pill" data-cms="webflow">Webflow</button>
+              <button type="button" class="cms-pill" data-cms="other">Shopify / Wix / Squarespace</button>
+            </div>
+
+            <div class="cms-guide active" id="cms-wordpress">
+              <strong>WordPress</strong>
+              <ol>
+                <li>Buka editor halaman/artikel (atau template <em>single.php</em> bila ingin tampil otomatis di semua artikel).</li>
+                <li>Tambahkan blok <strong>Custom HTML</strong> tepat di bawah isi tulisan (atau pakai plugin seperti <strong>WPCode</strong> di lokasi <em>After Content</em>).</li>
+                <li>Tempel 2 baris kode dari Langkah 2, lalu simpan/terbitkan.</li>
+              </ol>
+            </div>
+
+            <div class="cms-guide" id="cms-blogger">
+              <strong>Blogger (Blogspot)</strong>
+              <ol>
+                <li>Buka menu <strong>Tema</strong> &rarr; klik panah di samping Sesuaikan &rarr; <strong>Edit HTML</strong>.</li>
+                <li>Cari baris <code class="inline">&lt;data:post.body/&gt;</code> di bagian template postingan artikel.</li>
+                <li>Tempel 2 baris kode dari Langkah 2 tepat di bawahnya, lalu klik <strong>Simpan</strong>.</li>
+              </ol>
+            </div>
+
+            <div class="cms-guide" id="cms-ghost">
+              <strong>Ghost</strong>
+              <ol>
+                <li>Unduh tema Anda dari menu <strong>Settings &rarr; Design &rarr; Change theme</strong>, lalu buka file <code class="inline">post.hbs</code>.</li>
+                <li>Tempel 2 baris kode dari Langkah 2 tepat di bawah <code class="inline">{{content}}</code>.</li>
+                <li>Unggah kembali tema tersebut dan aktifkan.</li>
+              </ol>
+            </div>
+
+            <div class="cms-guide" id="cms-webflow">
+              <strong>Webflow</strong>
+              <ol>
+                <li>Buka halaman template <strong>CMS Collection Page</strong> artikel Anda di Designer.</li>
+                <li>Tambahkan komponen <strong>Embed</strong> (Custom Code) di bawah blok isi artikel.</li>
+                <li>Tempel 2 baris kode dari Langkah 2, simpan, lalu <strong>Publish</strong>.</li>
+              </ol>
+            </div>
+
+            <div class="cms-guide" id="cms-other">
+              <strong>Shopify / Wix / Squarespace</strong>
+              <ol>
+                <li>Buka halaman template artikel/blog di editor platform Anda.</li>
+                <li>Tambahkan blok <strong>Custom Liquid</strong> (Shopify), <strong>Embed HTML</strong> (Wix), atau <strong>Code Block</strong> (Squarespace) di bawah konten.</li>
+                <li>Tempel 2 baris kode dari Langkah 2, lalu simpan dan publikasikan.</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="install-panel" id="panel-custom">
+            <p>
+              Untuk CMS buatan sendiri (Laravel, Django, Rails, Express, Go, PHP native, atau headless CMS), cukup tempel 2 baris kode di template detail artikel Anda. Widget otomatis memisahkan komentar per URL halaman.
+            </p>
+            <p class="mini-note" style="margin-top:0 !important;margin-bottom:10px !important;">
+              Jika URL artikel bisa berubah atau memakai ID tertentu, tambahkan <code class="inline">data-slug="/artikel-anda"</code> pada elemen <code class="inline">&lt;div&gt;</code> agar komentar tetap menempel pada artikel yang sama.
+            </p>
+            <pre class="prompt-pre"><code id="custom-ai-prompt-code"></code></pre>
+            <div class="copy-bar">
+              <button type="button" class="btn btn-primary" id="copy-custom-ai-btn">Salin Prompt untuk CMS Custom</button>
+              <p class="gen-note">Bisa langsung diberikan ke developer atau AI coding Anda.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -609,17 +833,128 @@ export function getWorkerLandingHTML(origin: string): string {
     var genDomain = document.getElementById('gen-domain');
     var genBtn = document.getElementById('gen-btn');
     var genNote = document.getElementById('gen-note');
-    if (btn && code) {
-      btn.addEventListener('click', function () {
-        var text = code.textContent || '';
+    var aiStack = document.getElementById('ai-stack');
+    var aiPromptCode = document.getElementById('ai-prompt-code');
+    var copyAiBtn = document.getElementById('copy-ai-btn');
+    var aiNote = document.getElementById('ai-note');
+    var customAiPromptCode = document.getElementById('custom-ai-prompt-code');
+    var copyCustomAiBtn = document.getElementById('copy-custom-ai-btn');
+
+    var currentDomain = '';
+    var currentVerify = '';
+
+    function getCurrentSnippet() {
+      return (code && code.textContent ? code.textContent.trim() : '') ||
+        '<div id="komen-thread"></div>\\n<script src="${safeOrigin}/embed.js" async><\\/script>';
+    }
+
+    function updateAiPrompts() {
+      var snippet = getCurrentSnippet();
+      var stack = aiStack ? aiStack.value : 'auto';
+      var stackHint = '';
+      if (stack === 'html') {
+        stackHint = 'Taruh langsung di file HTML halaman/template artikel (bukan disuntikkan belakangan lewat JavaScript).';
+      } else if (stack === 'react') {
+        stackHint = 'Letakkan elemen <div id="komen-thread" ...> dan tag script langsung pada template SSR/layout halaman artikel agar terbaca di HTML awal dan tidak memicu error hidrasi.';
+      } else if (stack === 'php') {
+        stackHint = 'Masukkan langsung ke file template view artikel (Blade/PHP/Twig) tepat di bawah isi konten artikel.';
+      } else if (stack === 'cms') {
+        stackHint = 'Pasang melalui blok Custom HTML atau template artikel CMS tepat di bawah isi tulisan (jangan diubah menjadi shortcode atau iframe lain).';
+      } else {
+        stackHint = 'Sesuaikan dengan struktur proyek website saya dan taruh langsung di HTML awal halaman/template artikel (jangan disuntikkan lewat fungsi JS terpisah bila tidak perlu).';
+      }
+
+      var domainLine = currentDomain
+        ? 'Domain website saya adalah ' + currentDomain + '. '
+        : '';
+
+      var aiPrompt =
+        'Tolong pasangkan kolom komentar komen.web.id di bagian bawah setiap halaman artikel/tulisan pada website saya.\\n\\n' +
+        domainLine + 'Gunakan persis 2 baris kode berikut tanpa menghapus atau mengubah atributnya:\\n\\n' +
+        snippet + '\\n\\n' +
+        'Catatan penting:\\n' +
+        '- ' + stackHint + '\\n' +
+        '- Pertahankan atribut data-domain dan data-verify apa adanya agar saya bisa mengelola komentar di ${safeOrigin}/kelola.\\n' +
+        '- Jangan membungkusnya dengan overflow:hidden atau tinggi tetap karena tinggi kolom komentar menyesuaikan otomatis.\\n' +
+        '- Jika sudah selesai, beri tahu saya file mana yang diubah dan satu contoh URL artikel tempat widget tampil.';
+
+      if (aiPromptCode) aiPromptCode.textContent = aiPrompt;
+
+      var customPrompt =
+        'Tolong integrasikan kolom komentar komen.web.id ke CMS buatan sendiri (custom) pada proyek ini.\\n\\n' +
+        domainLine + 'Tempel persis kode berikut di template detail artikel (output HTML server/SSR) tepat di bawah isi artikel:\\n\\n' +
+        snippet + '\\n\\n' +
+        'Kebutuhan integrasi:\\n' +
+        '- Pertahankan data-domain dan data-verify persis seperti di atas agar verifikasi kepemilikan di ${safeOrigin}/kelola langsung lolos.\\n' +
+        '- Jika URL artikel bisa berubah, tambahkan atribut data-slug dinamis (misal path permanen atau slug unik artikel) agar riwayat komentar tetap menempel pada artikel yang sama.\\n' +
+        '- Opsional: gunakan data-lang="id" atau data-lang="en", data-theme="light|dark|auto", dan data-per-page="10" bila diperlukan.\\n' +
+        '- Pastikan tinggi container fleksibel dan tidak memotong iframe komentar.\\n' +
+        '- Setelah selesai, tunjukkan file template yang diubah dan cara menguji 1 URL artikel.';
+
+      if (customAiPromptCode) customAiPromptCode.textContent = customPrompt;
+
+      if (aiNote) {
+        if (currentDomain && currentVerify) {
+          aiNote.className = 'gen-note ready';
+          aiNote.textContent = 'Prompt sudah menyertakan kode khusus untuk ' + currentDomain + '.';
+        } else {
+          aiNote.className = 'gen-note';
+          aiNote.textContent = 'Tips: isi alamat website di Langkah 1 dulu supaya kode khusus website Anda ikut masuk ke prompt.';
+        }
+      }
+    }
+
+    function bindCopy(targetBtn, getText, defaultLabel, doneLabel) {
+      if (!targetBtn) return;
+      targetBtn.addEventListener('click', function () {
+        var text = getText();
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(function () {
-            btn.textContent = 'Kode Tersalin!';
-            setTimeout(function () { btn.textContent = 'Salin Kode'; }, 1800);
+            targetBtn.textContent = doneLabel;
+            setTimeout(function () { targetBtn.textContent = defaultLabel; }, 1800);
           });
         }
       });
     }
+
+    bindCopy(btn, function () { return code ? (code.textContent || '') : ''; }, 'Salin Kode', 'Kode Tersalin!');
+    bindCopy(copyAiBtn, function () { return aiPromptCode ? (aiPromptCode.textContent || '') : ''; }, 'Salin Prompt AI', 'Prompt Tersalin!');
+    bindCopy(copyCustomAiBtn, function () { return customAiPromptCode ? (customAiPromptCode.textContent || '') : ''; }, 'Salin Prompt untuk CMS Custom', 'Prompt Tersalin!');
+
+    if (aiStack) aiStack.addEventListener('change', updateAiPrompts);
+
+    var installTabs = document.querySelectorAll('.install-tab');
+    var installPanels = document.querySelectorAll('.install-panel');
+    for (var i = 0; i < installTabs.length; i++) {
+      installTabs[i].addEventListener('click', function () {
+        var target = this.getAttribute('data-install-tab');
+        for (var j = 0; j < installTabs.length; j++) {
+          var isActive = installTabs[j] === this;
+          installTabs[j].classList.toggle('active', isActive);
+          installTabs[j].setAttribute('aria-selected', isActive ? 'true' : 'false');
+        }
+        for (var k = 0; k < installPanels.length; k++) {
+          installPanels[k].classList.toggle('active', installPanels[k].id === 'panel-' + target);
+        }
+      });
+    }
+
+    var cmsPills = document.querySelectorAll('.cms-pill');
+    var cmsGuides = document.querySelectorAll('.cms-guide');
+    for (var m = 0; m < cmsPills.length; m++) {
+      cmsPills[m].addEventListener('click', function () {
+        var targetCms = this.getAttribute('data-cms');
+        for (var n = 0; n < cmsPills.length; n++) {
+          cmsPills[n].classList.toggle('active', cmsPills[n] === this);
+        }
+        for (var p = 0; p < cmsGuides.length; p++) {
+          cmsGuides[p].classList.toggle('active', cmsGuides[p].id === 'cms-' + targetCms);
+        }
+      });
+    }
+
+    updateAiPrompts();
+
     if (genBtn && genDomain && code) {
       var generate = function () {
         var raw = String(genDomain.value || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
@@ -642,10 +977,13 @@ export function getWorkerLandingHTML(origin: string): string {
               }
               return;
             }
+            currentDomain = res.data.domain || '';
+            currentVerify = res.data.verifyCode || '';
             code.textContent = '<div id="komen-thread" data-domain="' + res.data.domain + '" data-verify="' + res.data.verifyCode + '"></div>\\n<script src="${safeOrigin}/embed.js" async><\\/script>';
+            updateAiPrompts();
             if (genNote) {
               genNote.className = 'gen-note ready';
-              genNote.textContent = 'Kode khusus untuk ' + res.data.domain + ' sudah siap! Tekan Salin Kode lalu tempel di website Anda.';
+              genNote.textContent = 'Kode khusus untuk ' + res.data.domain + ' sudah siap! Tekan Salin Kode atau buka tab Pakai Prompt AI di Langkah 3.';
             }
           })
           .catch(function () {
