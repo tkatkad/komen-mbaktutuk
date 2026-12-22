@@ -267,7 +267,12 @@ export default {
           const pagination = data.pagination || fallbackPagination;
           const linkHeader = buildPaginationLinkHeader(url.origin, domain, slug, pagination);
           if (wantsJsonLd) {
-            const ldHeaders = { ...corsHeaders, "Content-Type": "application/ld+json; charset=utf-8", "X-Cache-Status": "HIT" };
+            const ldHeaders = {
+              ...corsHeaders,
+              "Content-Type": "application/ld+json; charset=utf-8",
+              "Cache-Control": "no-cache, max-age=0, must-revalidate",
+              "X-Cache-Status": "HIT",
+            };
             if (linkHeader) ldHeaders["Link"] = linkHeader;
             return new Response(JSON.stringify(buildCommentsJsonLd(domain, slug, data.comments || [], pagination)), {
               status: 200,
@@ -276,6 +281,7 @@ export default {
           }
           const headers = new Headers(cached.headers);
           Object.entries(corsHeaders).forEach(([k, v]) => headers.set(k, v));
+          headers.set("Cache-Control", "no-cache, max-age=0, must-revalidate");
           if (linkHeader) headers.set("Link", linkHeader);
           headers.set("X-Cache-Status", "HIT");
           return new Response(cached.body, { status: 200, headers });
@@ -331,17 +337,22 @@ export default {
         };
         const linkHeader = buildPaginationLinkHeader(url.origin, domain, slug, pagination);
 
-        const res = new Response(JSON.stringify({ comments: results, pagination, pendingCount }), {
+        const edgeRes = new Response(JSON.stringify({ comments: results, pagination, pendingCount }), {
           status: 200,
           headers: {
             "Content-Type": "application/json",
             "Cache-Control": "public, max-age=300",
           },
         });
-        ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        ctx.waitUntil(cache.put(cacheKey, edgeRes.clone()));
 
         if (wantsJsonLd) {
-          const ldHeaders = { ...corsHeaders, "Content-Type": "application/ld+json; charset=utf-8", "X-Cache-Status": "MISS" };
+          const ldHeaders = {
+            ...corsHeaders,
+            "Content-Type": "application/ld+json; charset=utf-8",
+            "Cache-Control": "no-cache, max-age=0, must-revalidate",
+            "X-Cache-Status": "MISS",
+          };
           if (linkHeader) ldHeaders["Link"] = linkHeader;
           return new Response(JSON.stringify(buildCommentsJsonLd(domain, slug, results, pagination)), {
             status: 200,
@@ -349,11 +360,12 @@ export default {
           });
         }
 
-        const finalHeaders = new Headers(res.headers);
+        const finalHeaders = new Headers(edgeRes.headers);
         Object.entries(corsHeaders).forEach(([k, v]) => finalHeaders.set(k, v));
+        finalHeaders.set("Cache-Control", "no-cache, max-age=0, must-revalidate");
         if (linkHeader) finalHeaders.set("Link", linkHeader);
         finalHeaders.set("X-Cache-Status", "MISS");
-        return new Response(res.body, { status: 200, headers: finalHeaders });
+        return new Response(edgeRes.body, { status: 200, headers: finalHeaders });
       }
 
       // 5. Submit Comment
@@ -776,6 +788,12 @@ async function purgeCommentCache(origin, domain, slug) {
   const keys = [legacyKey];
   for (let p = 1; p <= 5; p++) {
     keys.push(getCacheKey(origin, domain, slug, p, 10));
+  }
+  const customLimits = [5, 15, 20, 25, 50];
+  for (const lim of customLimits) {
+    for (let p = 1; p <= 3; p++) {
+      keys.push(getCacheKey(origin, domain, slug, p, lim));
+    }
   }
   await Promise.all(keys.map((k) => caches.default.delete(k)));
 }
