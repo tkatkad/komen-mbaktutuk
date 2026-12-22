@@ -6,6 +6,7 @@ import { getEmbedScript } from './server/embedScript.ts';
 import { renderEmbedFrameHTML } from './server/embedFramePage.ts';
 import { getCloudflareWorkerSource } from './server/workerTemplate.ts';
 import { getOwnerManageHTML } from './server/ownerPage.ts';
+import { getPublicUsersHTML } from './server/workerPages.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
 
 interface CommentRecord {
@@ -17,6 +18,7 @@ interface CommentRecord {
   author_email: string;
   content: string;
   is_admin: number;
+  likes_count?: number;
   status: 'pending' | 'approved';
   created_at: string;
 }
@@ -29,6 +31,10 @@ interface DomainRecord {
   verify_code?: string;
   is_verified?: boolean;
   verified_at?: string | null;
+  last_seen_at?: string | null;
+  last_slug?: string;
+  show_public?: boolean;
+  hit_count?: number;
   created_at: string;
 }
 
@@ -177,6 +183,8 @@ const domainsStore = new Map<string, DomainRecord>([
       label: 'Blog Utama (ID)',
       default_lang: 'id',
       is_active: true,
+      show_public: false,
+      hit_count: 0,
       created_at: new Date(Date.now() - 86400000 * 7).toISOString(),
     },
   ],
@@ -187,11 +195,48 @@ const domainsStore = new Map<string, DomainRecord>([
       label: 'Engineering Notes (EN)',
       default_lang: 'en',
       is_active: true,
+      show_public: false,
+      hit_count: 0,
       created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
     },
   ],
 ]);
 
+function isTrackableDomain(domain: string): boolean {
+  const d = String(domain || '').trim().toLowerCase();
+  if (!d || d.length > 253 || !d.includes('.') || d.startsWith('.') || d.endsWith('.') || d.includes('..')) {
+    return false;
+  }
+  if (!/^[a-z0-9.-]+$/.test(d)) return false;
+  return !isBlockedVerifyHost(d);
+}
+
+function recordDomainSeen(domain: string, slug: string): void {
+  const clean = normalizeDomain(domain);
+  if (!isTrackableDomain(clean)) return;
+  const cleanSlug = String(slug || '/').trim().slice(0, 200) || '/';
+  const now = new Date().toISOString();
+  const existing = domainsStore.get(clean);
+  if (existing) {
+    existing.last_seen_at = now;
+    existing.last_slug = cleanSlug;
+    existing.hit_count = (existing.hit_count || 0) + 1;
+  } else {
+    domainsStore.set(clean, {
+      domain: clean,
+      label: '',
+      default_lang: 'auto',
+      is_active: !enforceWhitelist,
+      show_public: false,
+      last_seen_at: now,
+      last_slug: cleanSlug,
+      hit_count: 1,
+      created_at: now,
+    });
+  }
+}
+
+const commentLikesStore = new Set<string>();
 const ownerSessionsStore = new Map<string, OwnerSessionRecord>();
 const pushSubscriptionsStore = new Map<string, { domain: string } & PushSubscriptionInput>();
 
@@ -693,9 +738,12 @@ async function createApp(): Promise<void> {
         colors[key] = String(req.query[key]);
       }
     }
+    const embedDomain = normalizeDomain(String(req.query.domain || 'localhost'));
+    const embedSlug = String(req.query.slug || '/').trim() || '/';
+    recordDomainSeen(embedDomain, embedSlug);
     const html = renderEmbedFrameHTML({
-      domain: normalizeDomain(String(req.query.domain || 'localhost')),
-      slug: String(req.query.slug || '/').trim() || '/',
+      domain: embedDomain,
+      slug: embedSlug,
       lang: rawLang.startsWith('en') ? 'en' : 'id',
       theme: rawTheme === 'dark' || rawTheme === 'auto' ? rawTheme : 'light',
       siteKey: TURNSTILE_SITE_KEY,
@@ -709,7 +757,18 @@ async function createApp(): Promise<void> {
     res.send(html);
   });
 
-  // 1c. Self-service Owner Moderation Page (/kelola) & Service Worker (/sw.js)
+  // 1c. Public Opt-In Directory (/pengguna), Owner Moderation Page (/kelola) & Service Worker (/sw.js)
+  app.get(['/pengguna', '/pengguna/'], (req, res) => {
+    const approved = Array.from(domainsStore.values())
+      .filter((d) => d.show_public && d.is_active && isTrackableDomain(d.domain))
+      .sort((a, b) => String(b.last_seen_at || b.created_at).localeCompare(String(a.last_seen_at || a.created_at)))
+      .slice(0, 200)
+      .map((d) => ({ domain: d.domain, label: d.label }));
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=120');
+    res.send(getPublicUsersHTML(resolveOrigin(req), approved));
+  });
+
   app.get(['/kelola', '/kelola/'], (_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -881,12 +940,13 @@ async function createApp(): Promise<void> {
 
     const pageComments = [...pageRoots, ...pageReplies]
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map(({ id, parent_id, author_name, content, is_admin, created_at }) => ({
+      .map(({ id, parent_id, author_name, content, is_admin, likes_count, created_at }) => ({
         id,
         parent_id,
         author_name,
         content,
         is_admin,
+        likes_count: likes_count || 0,
         created_at,
       }));
 
@@ -914,6 +974,35 @@ async function createApp(): Promise<void> {
     }
     res.setHeader('Content-Type', 'application/json');
     res.send(payload);
+  });
+
+  // 4b. POST /api/comments/:id/like (toggle love icon with hashed voter fingerprint)
+  app.post('/api/comments/:id/like', (req, res) => {
+    const cid = parseInt(String(req.params.id || ''), 10);
+    if (!Number.isFinite(cid) || cid <= 0) {
+      res.status(400).json({ error: 'Invalid comment id' });
+      return;
+    }
+    const target = commentsStore.find((c) => c.id === cid && c.status === 'approved');
+    if (!target) {
+      res.status(404).json({ error: 'Comment not found' });
+      return;
+    }
+    const rawIp = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.ip || 'anon');
+    const voterHash = sha256Hex(rawIp.split(',')[0].trim() + ':komen-like:' + cid);
+    const key = `${cid}:${voterHash}`;
+    let liked = false;
+    if (commentLikesStore.has(key)) {
+      commentLikesStore.delete(key);
+      target.likes_count = Math.max(0, (target.likes_count || 0) - 1);
+      liked = false;
+    } else {
+      commentLikesStore.add(key);
+      target.likes_count = (target.likes_count || 0) + 1;
+      liked = true;
+    }
+    purgeCommentCache(target.domain, target.page_slug);
+    res.json({ liked, likes_count: target.likes_count || 0 });
   });
 
   // 5. POST /api/comments
@@ -1407,11 +1496,13 @@ async function createApp(): Promise<void> {
   });
 
   app.get('/api/admin/domains', requireAdmin, (_req, res) => {
-    const list = Array.from(domainsStore.values()).map((d) => ({
-      ...d,
-      commentCount: commentsStore.filter((c) => c.domain === d.domain).length,
-      pendingCount: commentsStore.filter((c) => c.domain === d.domain && c.status === 'pending').length,
-    }));
+    const list = Array.from(domainsStore.values())
+      .sort((a, b) => String(b.last_seen_at || b.created_at).localeCompare(String(a.last_seen_at || a.created_at)))
+      .map((d) => ({
+        ...d,
+        commentCount: commentsStore.filter((c) => c.domain === d.domain).length,
+        pendingCount: commentsStore.filter((c) => c.domain === d.domain && c.status === 'pending').length,
+      }));
     res.json({ domains: list, enforceWhitelist });
   });
 
@@ -1423,13 +1514,23 @@ async function createApp(): Promise<void> {
       return;
     }
     const langVal = default_lang === 'id' || default_lang === 'en' ? default_lang : 'auto';
-    const record: DomainRecord = {
-      domain: clean,
-      label: String(label || '').trim(),
-      default_lang: langVal,
-      is_active: true,
-      created_at: new Date().toISOString(),
-    };
+    const existing = domainsStore.get(clean);
+    const record: DomainRecord = existing
+      ? {
+          ...existing,
+          label: String(label || '').trim(),
+          default_lang: langVal,
+          is_active: true,
+        }
+      : {
+          domain: clean,
+          label: String(label || '').trim(),
+          default_lang: langVal,
+          is_active: true,
+          show_public: false,
+          hit_count: 0,
+          created_at: new Date().toISOString(),
+        };
     domainsStore.set(clean, record);
     res.status(201).json({ success: true, domain: record });
   });
@@ -1443,6 +1544,9 @@ async function createApp(): Promise<void> {
     }
     if (typeof req.body?.is_active === 'boolean') {
       existing.is_active = req.body.is_active;
+    }
+    if (typeof req.body?.show_public === 'boolean') {
+      existing.show_public = req.body.show_public;
     }
     if (typeof req.body?.label === 'string') {
       existing.label = req.body.label.trim();
