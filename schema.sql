@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS comments (
     author_email TEXT DEFAULT '',
     content TEXT NOT NULL,
     is_admin INTEGER DEFAULT 0,
+    likes_count INTEGER DEFAULT 0,
     status TEXT DEFAULT 'pending', -- 'pending' or 'approved'
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
@@ -18,6 +19,14 @@ CREATE TABLE IF NOT EXISTS comments (
 
 CREATE INDEX IF NOT EXISTS idx_domain_slug_status
   ON comments(domain, page_slug, status);
+
+CREATE TABLE IF NOT EXISTS comment_likes (
+    comment_id INTEGER NOT NULL,
+    voter_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (comment_id, voter_hash),
+    FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+);
 
 CREATE TABLE IF NOT EXISTS domains (
     domain TEXT PRIMARY KEY,
@@ -27,6 +36,10 @@ CREATE TABLE IF NOT EXISTS domains (
     verify_code TEXT DEFAULT '',
     is_verified INTEGER DEFAULT 0,
     verified_at DATETIME DEFAULT NULL,
+    last_seen_at DATETIME DEFAULT NULL,
+    last_slug TEXT DEFAULT '',
+    show_public INTEGER DEFAULT 0,
+    hit_count INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

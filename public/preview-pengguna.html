@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Situs Pengguna — komen.web.id</title>
+  <meta name="description" content="Daftar situs yang menggunakan widget komentar komen.web.id dan memilih tampil di direktori publik." />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.7;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 0 clamp(24px, 5vw, 96px);
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 76px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand span { color: var(--accent); }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    main { padding: 44px 0 64px; }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 3.6vw, 44px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: clamp(18px, 1.5vw, 21px);
+      line-height: 1.65;
+      max-width: 1080px;
+    }
+    .site-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .site-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease;
+    }
+    .site-card:hover { border-color: #93c5fd; }
+    .site-link {
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--accent);
+      word-break: break-word;
+    }
+    .site-label {
+      font-size: 16.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .note {
+      margin-top: 28px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 38px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      body { font-size: 17px; }
+      main { padding: 28px 0 48px; }
+      .site-grid { grid-template-columns: 1fr; }
+      .site-card { padding: 18px 20px; }
+    }
+  </style>
+</head>
+<body>
+<div style="background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:15px;padding:10px clamp(24px,5vw,96px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-bottom:1px solid #334155;">
+  <span><strong>PREVIEW DATA CONTOH</strong> &mdash; Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+    <a href="./preview-front.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Front Page (/)</a>
+    <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;">Direktori (/pengguna)</a>
+    <a href="./preview-admin.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Admin Internal (/admin)</a>
+  </div>
+</div>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="./preview-front.html">komen<span>.web.id</span></a>
+      <nav class="nav-links">
+        <a href="./preview-front.html">Beranda</a>
+        <a href="/kelola">Kelola Komentar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Situs Pengguna</h1>
+    <p class="lead">
+      Daftar situs yang memakai widget komentar komen.web.id dan disetujui tampil di direktori publik.
+      Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.
+    </p>
+    <ul class="site-grid"><li class="site-card"><a class="site-link" href="https://blog-teknologi.example" target="_blank" rel="nofollow noreferrer">blog-teknologi.example</a><span class="site-label">Tutorial Web &amp; Linux Bahasa Indonesia</span></li><li class="site-card"><a class="site-link" href="https://catatan-kuliner.example" target="_blank" rel="nofollow noreferrer">catatan-kuliner.example</a><span class="site-label">Resep Rumahan &amp; Ulasan Warung Nusantara</span></li><li class="site-card"><a class="site-link" href="https://jurnal-coding.example" target="_blank" rel="nofollow noreferrer">jurnal-coding.example</a><span class="site-label">Catatan Belajar JavaScript &amp; Go</span></li></ul>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <span>komen.web.id &bull; <a href="./preview-front.html">Pasang Widget</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
+      <span><a href="./preview-admin.html">Dashboard Admin</a></span>
+    </div>
+  </footer>
+</body>
+</html>

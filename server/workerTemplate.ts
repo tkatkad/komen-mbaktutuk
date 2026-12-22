@@ -1,13 +1,14 @@
 import { getEmbedScript } from './embedScript.ts';
 import { getEmbedFrameTemplate } from './embedFramePage.ts';
-import { getWorkerAdminHTML, getWorkerLandingHTML } from './workerPages.ts';
+import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } from './workerPages.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
   const embedFrameTemplateLiteral = JSON.stringify(getEmbedFrameTemplate());
-  const landingHtmlLiteral = JSON.stringify(getWorkerLandingHTML('https://komen.web.id'));
+  const landingHtmlLiteral = JSON.stringify(getWorkerLandingTemplate('https://komen.web.id'));
+  const publicUsersTemplateLiteral = JSON.stringify(getPublicUsersTemplate());
   const adminHtmlLiteral = JSON.stringify(getWorkerAdminHTML());
   const ownerHtmlLiteral = JSON.stringify(getOwnerManageHTML());
   const swScriptLiteral = JSON.stringify(getServiceWorkerScript());
@@ -36,11 +37,19 @@ async function ensureSchema(env) {
       author_email TEXT DEFAULT '',
       content TEXT NOT NULL,
       is_admin INTEGER DEFAULT 0,
+      likes_count INTEGER DEFAULT 0,
       status TEXT DEFAULT 'pending',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
     )\`),
     env.DB.prepare(\`CREATE INDEX IF NOT EXISTS idx_domain_slug_status ON comments(domain, page_slug, status)\`),
+    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comment_likes (
+      comment_id INTEGER NOT NULL,
+      voter_hash TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (comment_id, voter_hash),
+      FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+    )\`),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS domains (
       domain TEXT PRIMARY KEY,
       label TEXT DEFAULT '',
@@ -49,6 +58,10 @@ async function ensureSchema(env) {
       verify_code TEXT DEFAULT '',
       is_verified INTEGER DEFAULT 0,
       verified_at DATETIME DEFAULT NULL,
+      last_seen_at DATETIME DEFAULT NULL,
+      last_slug TEXT DEFAULT '',
+      show_public INTEGER DEFAULT 0,
+      hit_count INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )\`),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS owner_sessions (
@@ -73,11 +86,16 @@ async function ensureSchema(env) {
     )\`),
     env.DB.prepare(\`INSERT OR IGNORE INTO settings (key, value) VALUES ('enforce_whitelist', '0')\`)
   ]);
-  // Safe auto-migration for existing D1 databases created before owner verification
+  // Safe auto-migration for existing D1 databases created before owner verification, tracking & likes
   for (const sql of [
+    "ALTER TABLE comments ADD COLUMN likes_count INTEGER DEFAULT 0",
     "ALTER TABLE domains ADD COLUMN verify_code TEXT DEFAULT ''",
     "ALTER TABLE domains ADD COLUMN is_verified INTEGER DEFAULT 0",
-    "ALTER TABLE domains ADD COLUMN verified_at DATETIME DEFAULT NULL"
+    "ALTER TABLE domains ADD COLUMN verified_at DATETIME DEFAULT NULL",
+    "ALTER TABLE domains ADD COLUMN last_seen_at DATETIME DEFAULT NULL",
+    "ALTER TABLE domains ADD COLUMN last_slug TEXT DEFAULT ''",
+    "ALTER TABLE domains ADD COLUMN show_public INTEGER DEFAULT 0",
+    "ALTER TABLE domains ADD COLUMN hit_count INTEGER DEFAULT 0"
   ]) {
     try {
       await env.DB.prepare(sql).run();
@@ -86,6 +104,41 @@ async function ensureSchema(env) {
     }
   }
   schemaReady = true;
+}
+
+const lastSeenThrottleMap = new Map();
+const SEEN_THROTTLE_MS = 10 * 60 * 1000;
+
+function isTrackableDomain(domain) {
+  const d = String(domain || "").trim().toLowerCase();
+  if (!d || d.length > 253 || !d.includes(".") || d.startsWith(".") || d.endsWith(".") || d.includes("..")) {
+    return false;
+  }
+  if (!/^[a-z0-9.-]+$/.test(d)) return false;
+  return !isBlockedVerifyHost(d);
+}
+
+async function recordDomainSeen(env, domain, slug) {
+  try {
+    const clean = normalizeDomain(domain);
+    if (!isTrackableDomain(clean)) return;
+    const now = Date.now();
+    const prev = lastSeenThrottleMap.get(clean) || 0;
+    if (now - prev < SEEN_THROTTLE_MS) return;
+    if (lastSeenThrottleMap.size > 2000) lastSeenThrottleMap.clear();
+    lastSeenThrottleMap.set(clean, now);
+
+    await ensureSchema(env);
+    const wlOn = await getWhitelistFlag(env);
+    const cleanSlug = String(slug || "/").trim().slice(0, 200) || "/";
+    await env.DB.prepare(
+      "INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_seen_at, last_slug, hit_count) " +
+      "VALUES (?, '', 'auto', ?, 0, CURRENT_TIMESTAMP, ?, 1) " +
+      "ON CONFLICT(domain) DO UPDATE SET last_seen_at = CURRENT_TIMESTAMP, last_slug = excluded.last_slug, hit_count = COALESCE(hit_count, 0) + 1"
+    ).bind(clean, wlOn ? 0 : 1, cleanSlug).run();
+  } catch (_e) {
+    // Non-fatal: never break widget rendering on tracking failure
+  }
 }
 
 function safeEqual(a, b) {
@@ -183,6 +236,9 @@ export default {
           limit,
           colors,
         };
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(recordDomainSeen(env, config.domain, config.slug));
+        }
         return new Response(getEmbedFrameHTML(config), {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
@@ -191,12 +247,85 @@ export default {
         });
       }
 
-      // 2. Public Landing Page (/)
+      // 2. Public Landing Page (/) with paginated TOP 100 URL + 5 best/latest comments & TOP DOMAIN
       if ((path === "/" || path === "/index.html") && request.method === "GET") {
-        return new Response(getLandingHTML(url.origin), {
+        const rawTopPage = parseInt(String(url.searchParams.get("top_page") || "1"), 10);
+        const perPage = 10;
+        const reqPage = Number.isFinite(rawTopPage) && rawTopPage > 0 ? Math.min(10, rawTopPage) : 1;
+        let topUrls = [];
+        let topDomains = [];
+        let totalUrls = 0;
+        let maxCount = 1;
+        let activePage = reqPage;
+        try {
+          await ensureSchema(env);
+          const [metaRes, domRes] = await Promise.all([
+            env.DB.prepare(
+              "SELECT COUNT(*) AS total_urls, COALESCE(MAX(cnt), 1) AS max_cnt FROM (" +
+              "  SELECT COUNT(*) AS cnt FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
+              "  WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
+              "  GROUP BY c.domain, c.page_slug ORDER BY cnt DESC LIMIT 100" +
+              ")"
+            ).first(),
+            env.DB.prepare(
+              "SELECT c.domain, COALESCE(d.label, '') AS label, COUNT(*) AS comment_count, COUNT(DISTINCT c.page_slug) AS page_count " +
+              "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
+              "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
+              "GROUP BY c.domain " +
+              "ORDER BY comment_count DESC, page_count DESC LIMIT 6"
+            ).all(),
+          ]);
+          totalUrls = Math.min(100, Number((metaRes && metaRes.total_urls) || 0));
+          maxCount = Math.max(1, Number((metaRes && metaRes.max_cnt) || 1));
+          const totalPages = Math.max(1, Math.ceil(totalUrls / perPage));
+          activePage = Math.max(1, Math.min(totalPages, reqPage));
+          const offset = (activePage - 1) * perPage;
+
+          const urlRes = await env.DB.prepare(
+            "SELECT c.domain, c.page_slug, COUNT(*) AS comment_count, MAX(c.created_at) AS last_comment_at " +
+            "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
+            "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
+            "GROUP BY c.domain, c.page_slug " +
+            "ORDER BY comment_count DESC, last_comment_at DESC LIMIT ? OFFSET ?"
+          ).bind(perPage, offset).all();
+
+          const rawUrls = (urlRes && urlRes.results ? urlRes.results : []).filter((u) => isTrackableDomain(u.domain));
+          topUrls = await Promise.all(rawUrls.map(async (u) => {
+            try {
+              const cRes = await env.DB.prepare(
+                "SELECT id, author_name, content, COALESCE(likes_count, 0) AS likes_count, is_admin, created_at " +
+                "FROM comments WHERE domain = ? AND page_slug = ? AND status = 'approved' " +
+                "ORDER BY COALESCE(likes_count, 0) DESC, created_at DESC LIMIT 5"
+              ).bind(u.domain, u.page_slug).all();
+              return { ...u, top_comments: cRes && cRes.results ? cRes.results : [] };
+            } catch (_ce) {
+              return { ...u, top_comments: [] };
+            }
+          }));
+          topDomains = (domRes && domRes.results ? domRes.results : []).filter((d) => isTrackableDomain(d.domain));
+        } catch (_e) {
+          topUrls = [];
+          topDomains = [];
+        }
+        return new Response(getLandingHTML(url.origin, { topUrls, topDomains, page: activePage, perPage, totalUrls, maxCount }), {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=300",
+            "Cache-Control": "public, max-age=120",
+          },
+        });
+      }
+
+      // 2b. Public Opt-In Directory (/pengguna)
+      if ((path === "/pengguna" || path === "/pengguna/") && request.method === "GET") {
+        await ensureSchema(env);
+        const { results } = await env.DB.prepare(
+          "SELECT domain, label FROM domains WHERE show_public = 1 AND is_active = 1 ORDER BY COALESCE(last_seen_at, created_at) DESC LIMIT 200"
+        ).all();
+        const safeRows = (results || []).filter((r) => isTrackableDomain(r.domain));
+        return new Response(getPublicUsersHTML(safeRows), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=120",
           },
         });
       }
@@ -302,7 +431,7 @@ export default {
         const offset = (page - 1) * limit;
 
         const rootsRes = await env.DB.prepare(
-          \`SELECT id, parent_id, author_name, content, is_admin, created_at
+          \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, created_at
            FROM comments
            WHERE domain = ? AND page_slug = ? AND status = 'approved' AND parent_id IS NULL
            ORDER BY created_at ASC
@@ -315,7 +444,7 @@ export default {
           const placeholders = pageRoots.map(() => "?").join(", ");
           const rootIds = pageRoots.map((r) => r.id);
           const repliesRes = await env.DB.prepare(
-            \`SELECT id, parent_id, author_name, content, is_admin, created_at
+            \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, created_at
              FROM comments
              WHERE domain = ? AND page_slug = ? AND status = 'approved' AND parent_id IN (\${placeholders})
              ORDER BY created_at ASC\`
@@ -366,6 +495,46 @@ export default {
         if (linkHeader) finalHeaders.set("Link", linkHeader);
         finalHeaders.set("X-Cache-Status", "MISS");
         return new Response(edgeRes.body, { status: 200, headers: finalHeaders });
+      }
+
+      // 4b. Toggle Love/Like on an approved comment (hashed voter dedup, no raw IP stored)
+      if (/^\\/api\\/comments\\/\\d+\\/like$/.test(path) && request.method === "POST") {
+        const cid = parseInt(path.split("/")[3], 10);
+        if (!Number.isFinite(cid) || cid <= 0) {
+          return jsonResponse({ error: "Invalid comment id" }, 400, corsHeaders);
+        }
+        const row = await env.DB.prepare(
+          "SELECT id, domain, page_slug, COALESCE(likes_count, 0) AS likes_count FROM comments WHERE id = ? AND status = 'approved'"
+        ).bind(cid).first();
+        if (!row) {
+          return jsonResponse({ error: "Comment not found" }, 404, corsHeaders);
+        }
+        const rawIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "anon";
+        const voterHash = await sha256Hex(rawIp.split(",")[0].trim() + ":komen-like:" + cid);
+        const existingLike = await env.DB.prepare(
+          "SELECT 1 AS ok FROM comment_likes WHERE comment_id = ? AND voter_hash = ?"
+        ).bind(cid, voterHash).first();
+        let liked = false;
+        if (existingLike) {
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND voter_hash = ?").bind(cid, voterHash),
+            env.DB.prepare("UPDATE comments SET likes_count = MAX(0, COALESCE(likes_count, 0) - 1) WHERE id = ?").bind(cid),
+          ]);
+          liked = false;
+        } else {
+          await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO comment_likes (comment_id, voter_hash) VALUES (?, ?)").bind(cid, voterHash),
+            env.DB.prepare("UPDATE comments SET likes_count = COALESCE(likes_count, 0) + 1 WHERE id = ?").bind(cid),
+          ]);
+          liked = true;
+        }
+        const updated = await env.DB.prepare(
+          "SELECT COALESCE(likes_count, 0) AS likes_count FROM comments WHERE id = ?"
+        ).bind(cid).first();
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(purgeCommentCache(url.origin, row.domain, row.page_slug));
+        }
+        return jsonResponse({ liked, likes_count: Number((updated && updated.likes_count) || 0) }, 200, corsHeaders);
       }
 
       // 5. Submit Comment
@@ -716,7 +885,9 @@ export default {
         }
 
         if (path === "/api/admin/domains" && request.method === "GET") {
-          const { results } = await env.DB.prepare("SELECT * FROM domains ORDER BY created_at DESC").all();
+          const { results } = await env.DB.prepare(
+            "SELECT * FROM domains ORDER BY COALESCE(last_seen_at, created_at) DESC"
+          ).all();
           const enforceWhitelist = await getWhitelistFlag(env);
           return jsonResponse({ domains: results, enforceWhitelist }, 200, corsHeaders);
         }
@@ -725,9 +896,11 @@ export default {
           const { domain, label, default_lang } = await request.json();
           const clean = normalizeDomain(domain);
           if (!clean || !clean.includes(".")) return jsonResponse({ error: "Invalid domain" }, 400, corsHeaders);
+          const langVal = default_lang === "id" || default_lang === "en" ? default_lang : "auto";
           await env.DB.prepare(
-            "INSERT OR REPLACE INTO domains (domain, label, default_lang, is_active) VALUES (?, ?, ?, 1)"
-          ).bind(clean, String(label || "").trim(), default_lang === "id" || default_lang === "en" ? default_lang : "auto").run();
+            "INSERT INTO domains (domain, label, default_lang, is_active, show_public) VALUES (?, ?, ?, 1, 0) " +
+            "ON CONFLICT(domain) DO UPDATE SET label = excluded.label, default_lang = excluded.default_lang, is_active = 1"
+          ).bind(clean, String(label || "").trim(), langVal).run();
           return jsonResponse({ success: true, domain: clean }, 201, corsHeaders);
         }
 
@@ -736,6 +909,9 @@ export default {
           const body = await request.json();
           if (typeof body.is_active === "boolean") {
             await env.DB.prepare("UPDATE domains SET is_active = ? WHERE domain = ?").bind(body.is_active ? 1 : 0, dom).run();
+          }
+          if (typeof body.show_public === "boolean") {
+            await env.DB.prepare("UPDATE domains SET show_public = ? WHERE domain = ?").bind(body.show_public ? 1 : 0, dom).run();
           }
           if (typeof body.label === "string") {
             await env.DB.prepare("UPDATE domains SET label = ? WHERE domain = ?").bind(body.label.trim(), dom).run();
@@ -1144,8 +1320,164 @@ function getEmbedFrameHTML(config) {
   return (${embedFrameTemplateLiteral}).replace("__KOMEN_CONFIG_JSON__", safeJson);
 }
 
-function getLandingHTML(origin) {
-  return (${landingHtmlLiteral}).split("https://komen.web.id").join(String(origin || "").replace(/\\/+$/, ""));
+function escapeHtml(str) {
+  return String(str == null ? "" : str).replace(/[&<>"']/g, function (m) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
+  });
+}
+
+function sanitizeSafeSlug(rawSlug) {
+  const cleaned = String(rawSlug || "/").replace(/[\\r\\n\\t]+/g, "").trim();
+  if (!cleaned) return "/";
+  const withSlash = cleaned.startsWith("/") ? cleaned : "/" + cleaned;
+  return withSlash.replace(/^\\/{2,}/, "/").slice(0, 300);
+}
+
+function formatPreviewShortDate(raw) {
+  if (!raw) return "";
+  try {
+    const s = String(raw);
+    const iso = /Z$|[+-]\\d{2}:\\d{2}$/.test(s) ? s : s.replace(" ", "T") + "Z";
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return "";
+    return dt.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  } catch (_e) {
+    return "";
+  }
+}
+
+function renderLeaderboardHTML(board) {
+  const data = board || {};
+  const perPage = Math.max(1, Math.min(20, Number(data.perPage) || 10));
+  const totalUrls = Math.min(100, Number(data.totalUrls != null ? data.totalUrls : (data.topUrls || []).length) || 0);
+  const totalPages = Math.max(1, Math.ceil(totalUrls / perPage));
+  const page = Math.max(1, Math.min(totalPages, Number(data.page) || 1));
+  const startRank = (page - 1) * perPage;
+
+  const safeUrls = (data.topUrls || []).filter((u) => isTrackableDomain(u.domain) && Number(u.comment_count) > 0).slice(0, perPage);
+  const safeDoms = (data.topDomains || []).filter((d) => isTrackableDomain(d.domain) && Number(d.comment_count) > 0).slice(0, 6);
+  const maxUrl = Math.max(1, Number(data.maxCount) || safeUrls.reduce((m, u) => Math.max(m, Number(u.comment_count) || 0), 1));
+  const maxDom = safeDoms.reduce((m, d) => Math.max(m, Number(d.comment_count) || 0), 1);
+
+  const pagerHtml = totalPages > 1
+    ? '<nav class="top-pager" id="top-url-pagination" aria-label="Paginasi TOP URL">' +
+        '<div class="pager-row">' +
+          '<a class="pager-btn' + (page <= 1 ? ' disabled' : '') + '" href="/?top_page=' + Math.max(1, page - 1) + '#top-url">&larr; Sebelumnya</a>' +
+          Array.from({ length: totalPages }, (_, i) => i + 1).map((p) =>
+            '<a class="pager-btn' + (p === page ? ' active' : '') + '" href="/?top_page=' + p + '#top-url"' + (p === page ? ' aria-current="page"' : '') + '>' + p + '</a>'
+          ).join("") +
+          '<a class="pager-btn' + (page >= totalPages ? ' disabled' : '') + '" href="/?top_page=' + Math.min(totalPages, page + 1) + '#top-url">Berikutnya &rarr;</a>' +
+        '</div>' +
+        '<div class="pager-meta">Halaman ' + page + ' dari ' + totalPages + ' &bull; Menampilkan ' + (startRank + 1) + '&ndash;' + Math.min(totalUrls, startRank + safeUrls.length) + ' dari ' + totalUrls + ' URL teratas (maks. 100)</div>' +
+      '</nav>'
+    : totalUrls > 0
+      ? '<div class="pager-meta" style="margin:12px 0 26px;">Menampilkan ' + safeUrls.length + ' dari ' + totalUrls + ' URL teratas (maks. 100)</div>'
+      : '';
+
+  const urlBlock = safeUrls.length
+    ? '<ul class="url-cards">' + safeUrls.map((u, idx) => {
+        const rank = startRank + idx + 1;
+        const dom = escapeHtml(normalizeDomain(u.domain));
+        const slug = sanitizeSafeSlug(u.page_slug);
+        const safeSlug = escapeHtml(slug);
+        const count = Number(u.comment_count) || 0;
+        const pct = Math.max(6, Math.round((count / maxUrl) * 100));
+        const rankCls = rank === 1 ? "top1" : rank === 2 ? "top2" : rank === 3 ? "top3" : "";
+
+        const comments = (u.top_comments || []).slice(0, 5);
+        const hasLoved = comments.some((c) => (Number(c.likes_count) || 0) > 0);
+        const snipTitle = hasLoved ? "5 Komentar Terbaik" : "5 Komentar Terkini";
+        const snipSub = hasLoved ? "Diurutkan dari love terbanyak" : "Terbaru disetujui";
+
+        const snipsHtml = comments.length
+          ? '<div class="url-snippets">' +
+              '<div class="snip-head"><span>' + snipTitle + '</span><span style="font-weight:500;text-transform:none;letter-spacing:0;">' + snipSub + '</span></div>' +
+              '<ul class="snip-list">' + comments.map((c) => {
+                const author = escapeHtml(String(c.author_name || "Tamu").trim() || "Tamu");
+                const rawTxt = String(c.content || "").replace(/\\s+/g, " ").trim();
+                const shortTxt = rawTxt.length > 180 ? rawTxt.slice(0, 180) + "…" : rawTxt;
+                const safeTxt = escapeHtml(shortTxt);
+                const likes = Math.max(0, Number(c.likes_count) || 0);
+                const rightBadge = likes > 0
+                  ? '<span class="snip-love" title="' + likes + ' love">&hearts; ' + likes.toLocaleString("id-ID") + '</span>'
+                  : '<span class="snip-date">' + escapeHtml(formatPreviewShortDate(c.created_at)) + '</span>';
+                return '<li class="snip-item">' +
+                  '<div class="snip-meta">' +
+                    '<span class="snip-author-wrap"><span class="snip-author">' + author + '</span>' + (c.is_admin ? '<span class="snip-admin">Admin</span>' : '') + '</span>' +
+                    rightBadge +
+                  '</div>' +
+                  '<div class="snip-text">' + safeTxt + '</div>' +
+                '</li>';
+              }).join("") + '</ul>' +
+            '</div>'
+          : '';
+
+        return '<li class="url-card">' +
+          '<a class="url-row" href="https://' + dom + safeSlug + '" target="_blank" rel="nofollow noreferrer">' +
+            '<span class="rank-num ' + rankCls + '">' + rank + '</span>' +
+            '<div class="url-info">' +
+              '<div class="url-domain">' + dom + '</div>' +
+              '<div class="url-path" title="' + dom + safeSlug + '">' + safeSlug + '</div>' +
+              '<div class="url-bar-track"><div class="url-bar-fill" style="width:' + pct + '%"></div></div>' +
+            '</div>' +
+            '<div class="url-stat"><div class="url-count">' + count.toLocaleString("id-ID") + '</div><div class="url-count-label">komentar</div></div>' +
+          '</a>' +
+          snipsHtml +
+        '</li>';
+      }).join("") + '</ul>' + pagerHtml
+    : '<div class="board-empty" style="margin-bottom:24px;">Belum ada artikel publik yang memiliki komentar disetujui. Pasang widget di bawah untuk mulai masuk peringkat.</div>';
+
+  const domBlock = safeDoms.length
+    ? '<ul class="dom-grid">' + safeDoms.map((d, idx) => {
+        const dom = escapeHtml(normalizeDomain(d.domain));
+        const lbl = d.label ? escapeHtml(String(d.label).trim()) : "Situs pengguna aktif komen.web.id";
+        const count = Number(d.comment_count) || 0;
+        const pages = Number(d.page_count) || 0;
+        const pct = Math.max(10, Math.round((count / maxDom) * 100));
+        const rankCls = idx === 0 ? "top1" : idx === 1 ? "top2" : idx === 2 ? "top3" : "";
+        const pageMeta = pages > 0 ? pages.toLocaleString("id-ID") + " halaman aktif" : "Aktif";
+        return '<li><a class="dom-card" href="https://' + dom + '" target="_blank" rel="nofollow noreferrer">' +
+          '<div class="dom-top">' +
+            '<span class="rank-num ' + rankCls + '">' + (idx + 1) + '</span>' +
+            '<div class="dom-total">' + count.toLocaleString("id-ID") + ' <span>komentar</span></div>' +
+          '</div>' +
+          '<div class="dom-name" title="' + dom + '">' + dom + '</div>' +
+          '<div class="dom-label">' + lbl + '</div>' +
+          '<div class="url-bar-track" style="margin-top:2px;"><div class="url-bar-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="dom-meta"><span>' + pageMeta + '</span><span>Kunjungi &rarr;</span></div>' +
+        '</a></li>';
+      }).join("") + '</ul>'
+    : '<div class="board-empty">Belum ada domain publik pada agregat komentar saat ini.</div>';
+
+  return '<section class="board-section" id="top-url" style="scroll-margin-top:82px;" aria-label="Peringkat Diskusi Teramai">' +
+    '<div class="board-head">' +
+      '<div><h2>TOP 100 URL Paling Ramai Dikomentari</h2><p>Halaman artikel dengan komentar disetujui terbanyak beserta 5 komentar terbaik (love terbanyak) atau 5 terkini.</p></div>' +
+      '<a class="board-link" href="/pengguna">Semua situs pengguna &rarr;</a>' +
+    '</div>' +
+    urlBlock +
+    '<div class="board-head" style="margin-top:6px;">' +
+      '<div><h2>TOP Domain</h2><p>Akumulasi komentar disetujui terbesar dari seluruh halaman di masing-masing domain.</p></div>' +
+    '</div>' +
+    domBlock +
+    '<p class="board-note">Hanya menampilkan domain aktif yang disetujui tampil publik oleh admin.</p>' +
+  '</section>';
+}
+
+function getLandingHTML(origin, board) {
+  const base = (${landingHtmlLiteral}).split("https://komen.web.id").join(String(origin || "").replace(/\\/+$/, ""));
+  return base.replace("__KOMEN_LEADERBOARD__", renderLeaderboardHTML(board));
+}
+
+function getPublicUsersHTML(sites) {
+  const safeSites = (sites || []).filter((s) => isTrackableDomain(s.domain));
+  const body = safeSites.length
+    ? '<ul class="site-grid">' + safeSites.map((s) => {
+        const dom = escapeHtml(normalizeDomain(s.domain));
+        const lbl = s.label ? '<span class="site-label">' + escapeHtml(String(s.label).trim()) + '</span>' : '';
+        return '<li class="site-card"><a class="site-link" href="https://' + dom + '" target="_blank" rel="nofollow noreferrer">' + dom + '</a>' + lbl + '</li>';
+      }).join('') + '</ul>'
+    : '<div class="empty-state">Belum ada situs yang ditampilkan di direktori publik saat ini.</div>';
+  return (${publicUsersTemplateLiteral}).replace("__KOMEN_SITE_LIST__", body);
 }
 
 function getAdminHTML() {

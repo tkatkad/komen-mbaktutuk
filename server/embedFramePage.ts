@@ -176,6 +176,13 @@ export function getEmbedFrameTemplate(): string {
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .km-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
     .km-reply-link {
       font-size: 12px;
       color: var(--km-accent);
@@ -183,10 +190,39 @@ export function getEmbedFrameTemplate(): string {
       border: none;
       padding: 0;
       cursor: pointer;
-      margin-top: 6px;
       font-weight: 600;
     }
     .km-reply-link:hover { text-decoration: underline; }
+    .km-like-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--km-muted);
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 2px 7px;
+      margin-left: -7px;
+      cursor: pointer;
+      transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .km-like-btn:hover {
+      color: #e11d48;
+      background: rgba(225, 29, 72, 0.08);
+    }
+    .km-like-btn.liked {
+      color: #e11d48;
+      background: rgba(225, 29, 72, 0.1);
+      border-color: rgba(225, 29, 72, 0.25);
+    }
+    .km-like-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+    .km-like-btn:disabled { opacity: 0.6; cursor: wait; }
     .km-msg { font-size: 13px; margin-top: 8px; }
     .km-msg-ok { color: var(--km-ok); }
     .km-msg-err { color: var(--km-err); }
@@ -338,6 +374,7 @@ export function getEmbedFrameTemplate(): string {
           empty: 'Belum ada komentar. Jadilah yang pertama!',
           loadError: 'Gagal memuat komentar.',
           replyBtn: 'Balas',
+          likeLabel: 'Suka komentar ini',
           adminBadge: 'Admin',
           requiredError: 'Nama dan komentar wajib diisi.',
           networkError: 'Terjadi kesalahan jaringan.',
@@ -362,6 +399,7 @@ export function getEmbedFrameTemplate(): string {
           empty: 'No comments yet. Be the first to comment!',
           loadError: 'Failed to load comments.',
           replyBtn: 'Reply',
+          likeLabel: 'Love this comment',
           adminBadge: 'Admin',
           requiredError: 'Name and comment are required.',
           networkError: 'Network error occurred.',
@@ -640,6 +678,26 @@ export function getEmbedFrameTemplate(): string {
             var parents = all.filter(function (c) { return !c.parent_id; });
             var children = all.filter(function (c) { return !!c.parent_id; });
 
+            var likedKey = 'komen_liked_ids';
+            var likedMap = {};
+            try {
+              var rawLiked = localStorage.getItem(likedKey);
+              if (rawLiked) likedMap = JSON.parse(rawLiked) || {};
+            } catch (_e) {}
+
+            function renderHeartBtn(item) {
+              var cid = String(item.id);
+              var isLiked = !!likedMap[cid];
+              var likes = Math.max(0, parseInt(item.likes_count, 10) || 0);
+              var fill = isLiked ? 'currentColor' : 'none';
+              return '<button type="button" class="km-like-btn' + (isLiked ? ' liked' : '') + '" data-like-id="' + escapeHTML(cid) + '" data-likes="' + escapeHTML(likes) + '" aria-pressed="' + (isLiked ? 'true' : 'false') + '" aria-label="' + escapeHTML(i18n.likeLabel) + '">' +
+                '<svg viewBox="0 0 24 24" fill="' + fill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>' +
+                '</svg>' +
+                '<span class="km-like-count">' + (likes > 0 ? escapeHTML(likes) : '') + '</span>' +
+              '</button>';
+            }
+
             listEl.innerHTML = parents.map(function (p) {
               var replies = children.filter(function (c) { return String(c.parent_id) === String(p.id); });
               var repliesHtml = replies.map(function (r) {
@@ -650,6 +708,7 @@ export function getEmbedFrameTemplate(): string {
                     '<span>&bull; ' + escapeHTML(formatDate(r.created_at)) + '</span>' +
                   '</div>' +
                   '<div class="km-body">' + escapeHTML(r.content) + '</div>' +
+                  '<div class="km-item-actions">' + renderHeartBtn(r) + '</div>' +
                 '</div>';
               }).join('');
 
@@ -660,7 +719,10 @@ export function getEmbedFrameTemplate(): string {
                   '<span>&bull; ' + escapeHTML(formatDate(p.created_at)) + '</span>' +
                 '</div>' +
                 '<div class="km-body">' + escapeHTML(p.content) + '</div>' +
-                '<button type="button" class="km-reply-link" data-id="' + escapeHTML(p.id) + '" data-name="' + escapeHTML(p.author_name) + '">' + escapeHTML(i18n.replyBtn) + '</button>' +
+                '<div class="km-item-actions">' +
+                  '<button type="button" class="km-reply-link" data-id="' + escapeHTML(p.id) + '" data-name="' + escapeHTML(p.author_name) + '">' + escapeHTML(i18n.replyBtn) + '</button>' +
+                  renderHeartBtn(p) +
+                '</div>' +
                 repliesHtml +
               '</div>';
             }).join('');
@@ -679,6 +741,37 @@ export function getEmbedFrameTemplate(): string {
                   if (contentEl && contentEl.focus) contentEl.focus();
                 };
               })(buttons[i]);
+            }
+
+            var likeButtons = listEl.querySelectorAll('.km-like-btn');
+            for (var j = 0; j < likeButtons.length; j++) {
+              (function (lbtn) {
+                lbtn.onclick = function () {
+                  var cid = lbtn.dataset.likeId;
+                  if (!cid || lbtn.disabled) return;
+                  lbtn.disabled = true;
+                  fetch('/api/comments/' + encodeURIComponent(cid) + '/like', { method: 'POST' })
+                    .then(function (r) {
+                      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+                    })
+                    .then(function (res) {
+                      if (!res.ok) return;
+                      var isNowLiked = !!res.data.liked;
+                      var nextCount = Math.max(0, parseInt(res.data.likes_count, 10) || 0);
+                      if (isNowLiked) likedMap[cid] = 1;
+                      else delete likedMap[cid];
+                      try { localStorage.setItem(likedKey, JSON.stringify(likedMap)); } catch (_e) {}
+                      lbtn.className = 'km-like-btn' + (isNowLiked ? ' liked' : '');
+                      lbtn.setAttribute('aria-pressed', isNowLiked ? 'true' : 'false');
+                      var svg = lbtn.querySelector('svg');
+                      if (svg) svg.setAttribute('fill', isNowLiked ? 'currentColor' : 'none');
+                      var cnt = lbtn.querySelector('.km-like-count');
+                      if (cnt) cnt.textContent = nextCount > 0 ? String(nextCount) : '';
+                    })
+                    .catch(function () {})
+                    .finally(function () { lbtn.disabled = false; });
+                };
+              })(likeButtons[j]);
             }
             sendHeight();
           })

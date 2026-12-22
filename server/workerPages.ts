@@ -1,4 +1,36 @@
-export function getWorkerLandingHTML(origin: string): string {
+export interface TopCommentPreview {
+  id?: number;
+  author_name: string;
+  content: string;
+  likes_count?: number;
+  is_admin?: number;
+  created_at?: string;
+}
+
+export interface TopUrlItem {
+  domain: string;
+  page_slug: string;
+  comment_count: number;
+  top_comments?: TopCommentPreview[];
+}
+
+export interface TopDomainItem {
+  domain: string;
+  label?: string;
+  comment_count: number;
+  page_count?: number;
+}
+
+export interface LandingLeaderboardData {
+  topUrls: TopUrlItem[];
+  topDomains: TopDomainItem[];
+  page?: number;
+  perPage?: number;
+  totalUrls?: number;
+  maxCount?: number;
+}
+
+export function getWorkerLandingTemplate(origin: string): string {
   const safeOrigin = origin.replace(/\/+$/, '').replace(/[<>"'&]/g, '');
   return `<!doctype html>
 <html lang="id">
@@ -14,7 +46,7 @@ export function getWorkerLandingHTML(origin: string): string {
       --border: #e2e8f0;
       --text: #0f172a;
       --body: #334155;
-      --muted: #64748b;
+      --muted: #475569;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --accent-soft: #eff6ff;
@@ -26,16 +58,18 @@ export function getWorkerLandingHTML(origin: string): string {
       --code-text: #f8fafc;
     }
     * { box-sizing: border-box; }
+    html { font-size: 16px; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.65;
+      font-size: 18px;
+      line-height: 1.7;
       -webkit-font-smoothing: antialiased;
     }
     header {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       position: sticky;
@@ -43,50 +77,55 @@ export function getWorkerLandingHTML(origin: string): string {
       z-index: 10;
     }
     .wrap {
-      max-width: 780px;
+      width: 100%;
+      max-width: 100%;
       margin: 0 auto;
-      padding: 0 22px;
+      padding: 0 clamp(24px, 5vw, 96px);
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 68px;
-      gap: 12px;
+      flex-wrap: wrap;
+      min-height: 76px;
+      padding: 12px 0;
+      gap: 12px 20px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       text-decoration: none;
       color: var(--text);
-      font-weight: 700;
-      font-size: 17px;
-      letter-spacing: -0.01em;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: -0.015em;
     }
     .logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
       background: var(--accent);
       color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 20px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 11px 20px;
-      border-radius: 10px;
-      font-size: 14.5px;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 22px;
+      border-radius: 11px;
+      font-size: 17px;
       font-weight: 600;
+      font-family: inherit;
       text-decoration: none;
-      border: 1px solid var(--border);
+      border: 1px solid #cbd5e1;
       background: var(--surface);
       color: var(--text);
       cursor: pointer;
@@ -104,97 +143,483 @@ export function getWorkerLandingHTML(origin: string): string {
       border-color: var(--accent-hover);
     }
     .btn-ghost {
-      padding: 9px 15px;
-      font-size: 13.5px;
+      min-height: 46px;
+      padding: 10px 18px;
+      font-size: 16.5px;
       background: var(--surface);
     }
-    main { padding: 56px 0 64px; }
+    main { padding: 48px 0 72px; }
 
     /* Hero */
     .hero {
       text-align: left;
-      margin-bottom: 44px;
+      margin-bottom: 48px;
     }
     h1 {
-      font-size: 40px;
-      line-height: 1.15;
-      margin: 0 0 16px;
-      letter-spacing: -0.03em;
+      font-size: clamp(30px, 3.6vw, 46px);
+      line-height: 1.18;
+      margin: 0 0 18px;
+      letter-spacing: -0.025em;
       color: var(--text);
-      max-width: 620px;
+      max-width: 1120px;
     }
     .lead {
-      font-size: 18px;
-      line-height: 1.6;
+      font-size: clamp(18.5px, 1.5vw, 22px);
+      line-height: 1.65;
       color: var(--body);
-      margin: 0 0 28px;
-      max-width: 600px;
+      margin: 0 0 30px;
+      max-width: 1080px;
     }
     .hero-benefits {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px 24px;
-      margin-top: 28px;
-      padding-top: 24px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px 24px;
+      margin-top: 32px;
+      padding-top: 28px;
       border-top: 1px solid var(--border);
     }
     .benefit {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
+      gap: 12px;
     }
     .check-dot {
-      width: 22px;
-      height: 22px;
+      width: 28px;
+      height: 28px;
       border-radius: 999px;
       background: var(--ok-bg);
       border: 1px solid var(--ok-border);
       color: var(--ok-text);
-      font-size: 12px;
+      font-size: 15px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      margin-top: 2px;
+      margin-top: 3px;
     }
     .benefit strong {
       display: block;
-      font-size: 15px;
+      font-size: 19px;
+      line-height: 1.35;
       color: var(--text);
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
     .benefit span {
       display: block;
-      font-size: 13.5px;
+      font-size: 16.5px;
       color: var(--muted);
-      line-height: 1.45;
+      line-height: 1.55;
+    }
+
+    /* Live Leaderboard: TOP URL & TOP DOMAIN */
+    .board-section {
+      margin-bottom: 44px;
+    }
+    .board-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px 20px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .board-head h2 {
+      margin: 0;
+      font-size: clamp(24px, 2.3vw, 31px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .board-head p {
+      margin: 5px 0 0;
+      font-size: 17.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .board-link {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .board-link:hover { text-decoration: underline; }
+    .url-board {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .url-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 22px;
+      border-bottom: 1px solid #f1f5f9;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.14s ease;
+    }
+    .url-row:last-child { border-bottom: none; }
+    .url-row:hover { background: #f8fafc; }
+    .rank-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 16.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rank-num.top1 {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+    }
+    .rank-num.top2 {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .rank-num.top3 {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .url-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .url-domain {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .url-path {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .url-row:hover .url-path { color: var(--accent); }
+    .url-bar-track {
+      margin-top: 8px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .url-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      opacity: 0.9;
+    }
+    .url-stat {
+      text-align: right;
+      flex-shrink: 0;
+      min-width: 88px;
+    }
+    .url-count {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .url-count-label {
+      font-size: 15px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .dom-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .dom-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+    .dom-card:hover {
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+    }
+    .dom-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dom-total {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .dom-total span {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .dom-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dom-label {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 48px;
+    }
+    .url-cards {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .url-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.14s ease;
+    }
+    .url-card:hover { border-color: #93c5fd; }
+    .url-snippets {
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      padding: 16px 20px 18px;
+    }
+    .snip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .snip-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .snip-item {
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 16.5px;
+      line-height: 1.6;
+      color: var(--body);
+    }
+    .snip-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-bottom: 5px;
+      font-size: 15px;
+    }
+    .snip-author-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .snip-author {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .snip-admin {
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .snip-love {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #be123c;
+      background: #fff1f2;
+      border: 1px solid #fda4af;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .snip-date {
+      font-size: 14.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .snip-text {
+      color: var(--body);
+      word-break: break-word;
+    }
+    .top-pager {
+      margin: 22px 0 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .pager-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .pager-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 46px;
+      height: 46px;
+      padding: 0 15px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .pager-btn:hover { background: #f1f5f9; color: var(--text); border-color: #94a3b8; }
+    .pager-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .pager-btn.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .pager-meta {
+      font-size: 15.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .dom-meta {
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 15.5px;
+      color: var(--body);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .board-empty {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 32px 24px;
+      text-align: center;
+      font-size: 17.5px;
+      color: var(--muted);
+    }
+    .board-note {
+      margin: 14px 0 0;
+      font-size: 15.5px;
+      color: var(--muted);
+      line-height: 1.55;
     }
 
     /* Cards & Steps */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 32px;
-      margin-bottom: 28px;
+      border-radius: 18px;
+      padding: 36px;
+      margin-bottom: 32px;
     }
     .card-title {
-      font-size: 24px;
+      font-size: clamp(24px, 2.3vw, 31px);
       line-height: 1.25;
       letter-spacing: -0.02em;
-      margin: 0 0 8px;
+      margin: 0 0 10px;
     }
     .card-sub {
-      font-size: 15px;
+      font-size: 18px;
       color: var(--muted);
-      margin: 0 0 28px;
+      margin: 0 0 30px;
+      line-height: 1.6;
     }
     .step {
       display: flex;
-      gap: 16px;
-      padding: 20px 0;
-      border-top: 1px solid #f1f5f9;
+      gap: 20px;
+      padding: 24px 0;
+      border-top: 1px solid #e2e8f0;
     }
     .step:first-of-type {
       border-top: none;
@@ -204,13 +629,13 @@ export function getWorkerLandingHTML(origin: string): string {
       padding-bottom: 0;
     }
     .step-num {
-      width: 34px;
-      height: 34px;
+      width: 42px;
+      height: 42px;
       border-radius: 999px;
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
       color: var(--accent);
-      font-size: 15px;
+      font-size: 19px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -220,27 +645,30 @@ export function getWorkerLandingHTML(origin: string): string {
     }
     .step-body { flex: 1; min-width: 0; }
     .step-body h3 {
-      font-size: 17px;
-      margin: 0 0 6px;
+      font-size: 22px;
+      line-height: 1.3;
+      margin: 0 0 8px;
       color: var(--text);
     }
     .step-body p {
-      font-size: 14.5px;
+      font-size: 17.5px;
       color: var(--body);
-      margin: 0 0 12px;
+      margin: 0 0 14px;
+      line-height: 1.65;
     }
     .input-row {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
     .input-domain {
       flex: 1;
       min-width: 220px;
-      padding: 12px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 15px;
+      min-height: 50px;
+      padding: 12px 16px;
+      border: 1px solid #94a3b8;
+      border-radius: 11px;
+      font-size: 18px;
       font-family: inherit;
       color: var(--text);
       background: #fff;
@@ -248,40 +676,41 @@ export function getWorkerLandingHTML(origin: string): string {
     .input-domain:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
     }
     pre {
       margin: 0;
       background: var(--code-bg);
       color: var(--code-text);
-      padding: 16px 18px;
-      border-radius: 11px;
+      padding: 18px 20px;
+      border-radius: 12px;
       overflow-x: auto;
-      font-size: 13px;
-      line-height: 1.6;
+      font-size: 16px;
+      line-height: 1.65;
     }
     .copy-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
-      margin-top: 12px;
+      margin-top: 14px;
     }
     .gen-note {
-      font-size: 13.5px;
+      font-size: 16px;
       color: var(--muted);
       margin: 0;
       flex: 1;
-      min-width: 200px;
+      min-width: 220px;
+      line-height: 1.55;
     }
-    .gen-note.ready { color: var(--ok-text); font-weight: 500; }
-    .gen-note.error { color: #b91c1c; font-weight: 500; }
+    .gen-note.ready { color: var(--ok-text); font-weight: 600; }
+    .gen-note.error { color: #b91c1c; font-weight: 600; }
 
     /* Help Accordion ("Untuk apa kode ini?") */
     .help-details {
-      margin-top: 12px;
-      font-size: 13.5px;
+      margin-top: 14px;
+      font-size: 16px;
       color: var(--muted);
     }
     .help-details summary {
@@ -291,35 +720,36 @@ export function getWorkerLandingHTML(origin: string): string {
       list-style: none;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
     .help-details summary::-webkit-details-marker { display: none; }
     .help-details summary:hover { text-decoration: underline; }
     .help-details p {
-      margin: 8px 0 0;
-      padding: 12px 14px;
+      margin: 10px 0 0;
+      padding: 14px 18px;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 9px;
-      font-size: 13.5px;
+      border-radius: 10px;
+      font-size: 16px;
       color: var(--body);
-      line-height: 1.55;
+      line-height: 1.65;
     }
 
     /* Step 3 Install Method Tabs (Manual / AI Prompt / Popular CMS / Custom CMS) */
     .install-tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0 14px;
+      gap: 10px;
+      margin: 14px 0 16px;
     }
     .install-tab {
-      padding: 8px 14px;
+      min-height: 46px;
+      padding: 10px 18px;
       border-radius: 999px;
-      border: 1px solid var(--border);
+      border: 1px solid #cbd5e1;
       background: #fff;
       color: var(--body);
-      font-size: 13.5px;
+      font-size: 16px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
@@ -338,66 +768,68 @@ export function getWorkerLandingHTML(origin: string): string {
       display: none;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
+      border-radius: 14px;
+      padding: 20px 22px;
     }
     .install-panel.active {
       display: block;
     }
     .install-panel p {
-      font-size: 14px;
+      font-size: 17px;
       color: var(--body);
-      margin: 0 0 10px;
-      line-height: 1.6;
+      margin: 0 0 12px;
+      line-height: 1.65;
     }
     .install-panel p:last-child {
       margin-bottom: 0;
     }
     .field-label {
       display: block;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 16px;
+      font-weight: 700;
       color: var(--text);
-      margin: 0 0 6px;
+      margin: 0 0 8px;
     }
     .select-field {
       width: 100%;
-      max-width: 340px;
-      padding: 9px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      font-size: 14px;
+      max-width: 460px;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid #94a3b8;
+      border-radius: 10px;
+      font-size: 17px;
       font-family: inherit;
       color: var(--text);
       background: #fff;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .prompt-pre {
       margin: 0;
       background: var(--code-bg);
       color: var(--code-text);
-      padding: 14px 16px;
-      border-radius: 10px;
+      padding: 16px 18px;
+      border-radius: 12px;
       overflow-x: auto;
       white-space: pre-wrap;
       word-break: break-word;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      line-height: 1.6;
+      font-size: 15.5px;
+      line-height: 1.65;
     }
     .cms-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin: 4px 0 12px;
+      gap: 8px;
+      margin: 6px 0 14px;
     }
     .cms-pill {
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
       background: #fff;
       color: var(--body);
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
@@ -412,133 +844,297 @@ export function getWorkerLandingHTML(origin: string): string {
       display: none;
       background: #fff;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
+      border-radius: 12px;
+      padding: 18px 20px;
     }
     .cms-guide.active { display: block; }
     .cms-guide ol {
-      margin: 6px 0 0;
-      padding-left: 18px;
-      font-size: 14px;
+      margin: 8px 0 0;
+      padding-left: 22px;
+      font-size: 17px;
       color: var(--body);
-      line-height: 1.6;
+      line-height: 1.7;
     }
-    .cms-guide li { margin-bottom: 4px; }
+    .cms-guide li { margin-bottom: 6px; }
     .mini-note {
-      font-size: 13px !important;
+      font-size: 15.5px !important;
       color: var(--muted) !important;
-      margin-top: 10px !important;
+      margin-top: 12px !important;
     }
 
     /* Owner Approval Card */
     .approve-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 32px;
-      margin-bottom: 28px;
+      border-radius: 18px;
+      padding: 36px;
+      margin-bottom: 32px;
     }
     .approve-card p {
-      font-size: 15.5px;
+      font-size: 18px;
       color: var(--body);
-      margin: 0 0 22px;
-      max-width: 600px;
+      margin: 0 0 24px;
+      max-width: 1080px;
+      line-height: 1.65;
     }
     .approve-note {
-      font-size: 13.5px !important;
+      font-size: 16px !important;
       color: var(--muted) !important;
-      margin: 14px 0 0 !important;
+      margin: 16px 0 0 !important;
     }
 
     /* Advanced Developer Accordion (Closed by default) */
     .adv-details {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      margin-bottom: 16px;
+      border-radius: 16px;
+      margin-bottom: 20px;
       overflow: hidden;
     }
     .adv-details summary {
-      padding: 16px 22px;
-      font-size: 14.5px;
-      font-weight: 600;
-      color: var(--body);
+      padding: 20px 26px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
       cursor: pointer;
       list-style: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
     }
     .adv-details summary::-webkit-details-marker { display: none; }
     .adv-details summary:hover { background: #f8fafc; color: var(--text); }
     .adv-chevron {
-      font-size: 12px;
+      font-size: 15px;
       color: var(--muted);
       transition: transform 0.15s ease;
     }
     .adv-details[open] .adv-chevron { transform: rotate(180deg); }
     .adv-body {
-      padding: 4px 22px 22px;
+      padding: 22px 26px 26px;
       border-top: 1px solid var(--border);
-      overflow-x: auto;
     }
-    table {
+    .adv-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .adv-field label {
+      display: block;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .adv-field .adv-hint {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .adv-input, .adv-select {
       width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid #94a3b8;
+      border-radius: 10px;
+      font-size: 17px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    .adv-input:focus, .adv-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .adv-checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px 16px;
+      margin-bottom: 20px;
+    }
+    .adv-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 16px;
+      color: var(--body);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .adv-check:hover { border-color: #94a3b8; background: #f1f5f9; }
+    .adv-check input {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .adv-check strong {
+      display: block;
+      font-size: 16.5px;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .adv-check span {
+      display: block;
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    .adv-colors {
+      display: none;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: -4px 0 20px;
+      padding: 16px 18px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    .adv-colors.open { display: grid; }
+    .adv-color-item label {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .adv-color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .adv-color-row input[type="color"] {
+      width: 44px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .adv-color-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15.5px;
+      color: var(--body);
+    }
+    .adv-out-label {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .adv-meta-box {
+      display: none;
       margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      font-size: 15.5px;
+      color: #1e3a8a;
+      line-height: 1.55;
     }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
+    .adv-meta-box.open { display: block; }
+    .adv-meta-box code {
+      display: block;
+      margin-top: 8px;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      color: #0f172a;
+      overflow-x: auto;
+      white-space: pre;
     }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
-    tr:last-child td { border-bottom: none; }
+    .adv-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
     code.inline {
-      background: #f1f5f9;
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-size: 12px;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 15px;
       color: #0f172a;
     }
 
     footer {
       border-top: 1px solid var(--border);
-      padding: 28px 0 36px;
+      padding: 32px 0 44px;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 16px;
     }
     .foot-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 18px;
+      gap: 12px 20px;
     }
     footer a {
-      color: var(--muted);
+      color: var(--body);
       text-decoration: none;
+      font-weight: 500;
     }
     footer a:hover {
       color: var(--accent);
       text-decoration: underline;
     }
     .foot-op {
-      font-size: 12px;
-      color: #94a3b8;
+      font-size: 14.5px;
+      color: var(--muted);
     }
-    .foot-op a { color: #64748b; }
+    .foot-op a { color: var(--body); }
 
-    @media (max-width: 600px) {
-      main { padding: 36px 0 48px; }
-      h1 { font-size: 30px; }
-      .lead { font-size: 16px; }
-      .hero-benefits { grid-template-columns: 1fr; }
-      .card, .approve-card { padding: 22px; }
-      .step { gap: 12px; }
+    /* Tablet breakpoint */
+    @media (max-width: 1180px) {
+      .hero-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .url-cards { grid-template-columns: 1fr; }
+      .adv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* Mobile & small tablet breakpoint */
+    @media (max-width: 720px) {
+      body { font-size: 17px; }
+      main { padding: 28px 0 52px; }
+      .hero { margin-bottom: 36px; }
+      .hero-benefits { grid-template-columns: 1fr; gap: 16px; }
+      .dom-grid { grid-template-columns: 1fr; }
+      .adv-grid, .adv-checks, .adv-colors { grid-template-columns: 1fr; }
+      .card, .approve-card { padding: 22px 18px; border-radius: 14px; }
+      .adv-details summary { padding: 16px 18px; font-size: 17px; }
+      .adv-body { padding: 16px 18px 20px; }
+      .step { flex-direction: column; gap: 12px; }
+      .url-row { padding: 14px 16px; gap: 12px; }
+      .url-path { font-size: 17.5px; white-space: normal; word-break: break-word; }
+      .url-snippets { padding: 14px 14px 16px; }
+      .url-stat { min-width: 68px; }
+      .url-count { font-size: 20px; }
+      .pager-btn { min-width: 44px; height: 44px; padding: 0 12px; font-size: 16px; }
+      .input-row { flex-direction: column; }
+      .input-row .btn, .input-row .input-domain { width: 100%; }
+      pre, .prompt-pre { font-size: 14.5px; padding: 14px; }
+      .nav { justify-content: space-between; }
     }
   </style>
 </head>
@@ -594,7 +1190,10 @@ export function getWorkerLandingHTML(origin: string): string {
       </div>
     </section>
 
-    <!-- 2. Progressive 3-Step Installation -->
+    <!-- 2. Live Leaderboard: TOP URL & TOP DOMAIN -->
+    __KOMEN_LEADERBOARD__
+
+    <!-- 3. Progressive 3-Step Installation -->
     <section class="card" id="cara-pasang" style="scroll-margin-top:88px;">
       <h2 class="card-title">Cara Pasang dalam 3 Langkah</h2>
       <p class="card-sub">Ikuti urutan di bawah ini — tidak perlu pengalaman coding.</p>
@@ -753,74 +1352,131 @@ export function getWorkerLandingHTML(origin: string): string {
       </p>
     </section>
 
-    <!-- 4. Advanced Developer Options (Closed by Default) -->
-    <details class="adv-details">
+    <!-- 4. Advanced Developer Code Builder (Closed by Default) -->
+    <details class="adv-details" id="pengaturan-lanjutan">
       <summary>
-        <span>Pengaturan Lanjutan (Untuk Developer)</span>
+        <span>Pengaturan Lanjutan &amp; Pembuat Kode Widget (Developer)</span>
         <span class="adv-chevron" aria-hidden="true">&#9660;</span>
       </summary>
       <div class="adv-body">
-        <p style="font-size:13px;color:var(--muted);margin:14px 0 6px;">
-          Semua atribut di bawah ini bersifat opsional. Tambahkan pada elemen <code class="inline">&lt;div id="komen-thread"&gt;</code> jika ingin menyesuaikan perilaku widget:
+        <p style="font-size:16.5px;color:var(--muted);margin:0 0 18px;line-height:1.6;">
+          Pilih hanya opsi yang Anda butuhkan — kode widget di bawah (dan di Langkah 2 serta tab Prompt AI) langsung ikut berubah otomatis. Opsi default tidak ditambahkan agar kode tetap bersih.
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Atribut</th>
-              <th>Default</th>
-              <th>Keterangan</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code class="inline">data-domain</code></td>
-              <td><code class="inline">window.location.hostname</code></td>
-              <td>Identitas domain untuk mengelompokkan komentar.</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-slug</code></td>
-              <td><code class="inline">window.location.pathname</code></td>
-              <td>ID halaman/artikel agar komentar terpisah per URL.</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-verify</code></td>
-              <td>otomatis</td>
-              <td>Kode unik kepemilikan domain untuk akses <code class="inline">/kelola</code> (atau pakai <code class="inline">&lt;meta name="komen-verify"&gt;</code> di <code class="inline">&lt;head&gt;</code>).</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-lang</code></td>
-              <td><code class="inline">&lt;html lang&gt;</code></td>
-              <td>Gunakan <code class="inline">id</code> atau <code class="inline">en</code> untuk memaksa bahasa widget.</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-theme</code></td>
-              <td><code class="inline">light</code></td>
-              <td>Pilihan <code class="inline">light</code>, <code class="inline">dark</code>, atau <code class="inline">auto</code> (bisa juga override warna via <code class="inline">data-accent</code>, <code class="inline">data-bg</code>, <code class="inline">data-text</code>).</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-turnstile</code></td>
-              <td>otomatis</td>
-              <td>Otomatis dilewati di localhost/preview; isi <code class="inline">force</code> untuk memaksa.</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-per-page</code></td>
-              <td><code class="inline">10</code></td>
-              <td>Jumlah komentar utama per halaman (<code class="inline">1–50</code>; balasan tetap bersama induknya). Menghasilkan tautan crawlable <code class="inline">?komen_page=N#komen-thread</code> dan <code class="inline">&lt;link rel="prev|next"&gt;</code>.</td>
-            </tr>
-            <tr>
-              <td><code class="inline">data-jsonld</code></td>
-              <td>aktif</td>
-              <td>Menyisipkan Schema.org JSON-LD (<code class="inline">CollectionPage</code> + <code class="inline">Comment</code>) otomatis; isi <code class="inline">off</code> untuk menonaktifkan.</td>
-            </tr>
-          </tbody>
-        </table>
+
+        <div class="adv-field" style="margin-bottom:14px;">
+          <label for="adv-domain">Alamat Website Anda (<code class="inline">data-domain</code> &amp; kode verifikasi)</label>
+          <div class="input-row">
+            <input id="adv-domain" class="adv-input" style="flex:1;min-width:210px;" type="text" placeholder="Contoh: blogku.com" autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="adv-gen-btn">Buat Kode</button>
+          </div>
+          <div class="adv-hint" id="adv-gen-note">Tersinkron dengan Langkah 1. Klik Buat Kode agar kode unik kepemilikan ikut dibuat otomatis.</div>
+        </div>
+
+        <div class="adv-grid">
+          <div class="adv-field">
+            <label for="adv-slug">ID Halaman Kustom (<code class="inline">data-slug</code>)</label>
+            <input id="adv-slug" class="adv-input" type="text" placeholder="Kosong = otomatis pakai URL halaman" autocomplete="off" />
+            <div class="adv-hint">Berguna untuk CMS custom/SPA atau URL artikel yang bisa berubah.</div>
+          </div>
+
+          <div class="adv-field">
+            <label for="adv-per-page">Komentar per halaman (<code class="inline">data-per-page</code>)</label>
+            <input id="adv-per-page" class="adv-input" type="number" min="1" max="50" value="10" />
+            <div class="adv-hint">Rentang 1–50 komentar utama (balasan tetap bersama induknya).</div>
+          </div>
+
+          <div class="adv-field">
+            <label for="adv-lang">Bahasa Widget (<code class="inline">data-lang</code>)</label>
+            <select id="adv-lang" class="adv-select">
+              <option value="auto">Otomatis (ikuti &lt;html lang&gt;)</option>
+              <option value="id">Paksa Indonesia (id)</option>
+              <option value="en">Paksa English (en)</option>
+            </select>
+          </div>
+
+          <div class="adv-field">
+            <label for="adv-theme">Tema Tampilan (<code class="inline">data-theme</code>)</label>
+            <select id="adv-theme" class="adv-select">
+              <option value="light">Terang (light — default)</option>
+              <option value="dark">Gelap (dark)</option>
+              <option value="auto">Ikuti perangkat (auto)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="adv-checks">
+          <label class="adv-check" for="adv-jsonld">
+            <input type="checkbox" id="adv-jsonld" checked />
+            <div>
+              <strong>SEO Schema.org JSON-LD (<code class="inline">data-jsonld</code>)</strong>
+              <span>Aktif otomatis untuk Google. Hapus centang bila ingin mematikan.</span>
+            </div>
+          </label>
+
+          <label class="adv-check" for="adv-custom-color">
+            <input type="checkbox" id="adv-custom-color" />
+            <div>
+              <strong>Kustom warna widget</strong>
+              <span>Atur warna tombol (<code class="inline">data-accent</code>), latar, dan teks.</span>
+            </div>
+          </label>
+
+          <label class="adv-check" for="adv-meta-verify">
+            <input type="checkbox" id="adv-meta-verify" />
+            <div>
+              <strong>Verifikasi lewat <code class="inline">&lt;meta&gt;</code> di <code class="inline">&lt;head&gt;</code></strong>
+              <span>Pindahkan <code class="inline">data-verify</code> keluar dari <code class="inline">&lt;div&gt;</code> agar markup lebih bersih.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="adv-colors" id="adv-colors-box">
+          <div class="adv-color-item">
+            <label for="adv-accent">Aksen (<code class="inline">data-accent</code>)</label>
+            <div class="adv-color-row">
+              <input type="color" id="adv-accent" value="#2563eb" />
+              <span class="adv-color-hex" id="adv-accent-hex">#2563eb</span>
+            </div>
+          </div>
+          <div class="adv-color-item">
+            <label for="adv-bg">Latar (<code class="inline">data-bg</code>)</label>
+            <div class="adv-color-row">
+              <input type="color" id="adv-bg" value="#ffffff" />
+              <span class="adv-color-hex" id="adv-bg-hex">#ffffff</span>
+            </div>
+          </div>
+          <div class="adv-color-item">
+            <label for="adv-text">Teks (<code class="inline">data-text</code>)</label>
+            <div class="adv-color-row">
+              <input type="color" id="adv-text" value="#0f172a" />
+              <span class="adv-color-hex" id="adv-text-hex">#0f172a</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="adv-out-label">
+          <span>Hasil Kode Widget</span>
+          <span style="font-size:15px;font-weight:500;color:var(--muted);" id="adv-sync-note">Tersinkron otomatis dengan Langkah 2</span>
+        </div>
+        <pre><code id="adv-preview-code">&lt;div id="komen-thread"&gt;&lt;/div&gt;
+&lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
+
+        <div class="adv-meta-box" id="adv-meta-box">
+          Tempel tag berikut di dalam <code style="display:inline;padding:1px 5px;border:none;">&lt;head&gt;</code> halaman website Anda:
+          <code id="adv-meta-code"></code>
+        </div>
+
+        <div class="adv-btn-row">
+          <button type="button" class="btn btn-primary" id="copy-adv-btn">Salin Kode Widget</button>
+          <button type="button" class="btn" id="reset-adv-btn">Reset ke Default</button>
+        </div>
       </div>
     </details>
   </main>
 
   <footer>
     <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="/kelola">Kelola Komentar</a></span>
+      <span>komen.web.id &bull; <a href="/kelola">Kelola Komentar</a> &bull; <a href="/pengguna">Situs Pengguna</a></span>
       <span class="foot-op">
         Operator utama: <a href="/admin">Dashboard Admin (/admin)</a> &bull; Moderasi via bot Telegram (memakai ADMIN_SECRET)
       </span>
@@ -840,8 +1496,104 @@ export function getWorkerLandingHTML(origin: string): string {
     var customAiPromptCode = document.getElementById('custom-ai-prompt-code');
     var copyCustomAiBtn = document.getElementById('copy-custom-ai-btn');
 
+    var advDomain = document.getElementById('adv-domain');
+    var advGenBtn = document.getElementById('adv-gen-btn');
+    var advGenNote = document.getElementById('adv-gen-note');
+    var advSlug = document.getElementById('adv-slug');
+    var advPerPage = document.getElementById('adv-per-page');
+    var advLang = document.getElementById('adv-lang');
+    var advTheme = document.getElementById('adv-theme');
+    var advJsonld = document.getElementById('adv-jsonld');
+    var advCustomColor = document.getElementById('adv-custom-color');
+    var advColorsBox = document.getElementById('adv-colors-box');
+    var advAccent = document.getElementById('adv-accent');
+    var advBg = document.getElementById('adv-bg');
+    var advText = document.getElementById('adv-text');
+    var advAccentHex = document.getElementById('adv-accent-hex');
+    var advBgHex = document.getElementById('adv-bg-hex');
+    var advTextHex = document.getElementById('adv-text-hex');
+    var advMetaVerify = document.getElementById('adv-meta-verify');
+    var advMetaBox = document.getElementById('adv-meta-box');
+    var advMetaCode = document.getElementById('adv-meta-code');
+    var advPreviewCode = document.getElementById('adv-preview-code');
+    var copyAdvBtn = document.getElementById('copy-adv-btn');
+    var resetAdvBtn = document.getElementById('reset-adv-btn');
+    var advSyncNote = document.getElementById('adv-sync-note');
+
     var currentDomain = '';
     var currentVerify = '';
+
+    function sanitizeAttr(val) {
+      return String(val || '').replace(/["'<>\\r\\n]+/g, '').trim();
+    }
+
+    function buildWidgetSnippet() {
+      var attrs = [];
+      if (currentDomain) attrs.push('data-domain="' + sanitizeAttr(currentDomain) + '"');
+      var useMeta = !!(advMetaVerify && advMetaVerify.checked);
+      if (currentVerify && !useMeta) {
+        attrs.push('data-verify="' + sanitizeAttr(currentVerify) + '"');
+      }
+      var slugVal = advSlug ? sanitizeAttr(advSlug.value) : '';
+      if (slugVal) attrs.push('data-slug="' + slugVal + '"');
+      var langVal = advLang ? advLang.value : 'auto';
+      if (langVal === 'id' || langVal === 'en') attrs.push('data-lang="' + langVal + '"');
+      var themeVal = advTheme ? advTheme.value : 'light';
+      if (themeVal === 'dark' || themeVal === 'auto') attrs.push('data-theme="' + themeVal + '"');
+      var ppRaw = advPerPage ? parseInt(advPerPage.value, 10) : 10;
+      if (!isNaN(ppRaw)) {
+        var pp = Math.min(50, Math.max(1, ppRaw));
+        if (pp !== 10) attrs.push('data-per-page="' + pp + '"');
+      }
+      if (advJsonld && !advJsonld.checked) attrs.push('data-jsonld="off"');
+      if (advCustomColor && advCustomColor.checked) {
+        var acc = advAccent ? sanitizeAttr(advAccent.value) : '';
+        var bg = advBg ? sanitizeAttr(advBg.value) : '';
+        var txt = advText ? sanitizeAttr(advText.value) : '';
+        if (acc) attrs.push('data-accent="' + acc + '"');
+        if (bg) attrs.push('data-bg="' + bg + '"');
+        if (txt) attrs.push('data-text="' + txt + '"');
+      }
+      var attrStr = attrs.length ? ' ' + attrs.join(' ') : '';
+      return '<div id="komen-thread"' + attrStr + '></div>\\n<script src="${safeOrigin}/embed.js" async><\\/script>';
+    }
+
+    function syncWidgetSnippet() {
+      if (advColorsBox && advCustomColor) {
+        advColorsBox.classList.toggle('open', !!advCustomColor.checked);
+      }
+      if (advAccentHex && advAccent) advAccentHex.textContent = advAccent.value;
+      if (advBgHex && advBg) advBgHex.textContent = advBg.value;
+      if (advTextHex && advText) advTextHex.textContent = advText.value;
+
+      var snippet = buildWidgetSnippet();
+      if (code) code.textContent = snippet;
+      if (advPreviewCode) advPreviewCode.textContent = snippet;
+
+      var useMeta = !!(advMetaVerify && advMetaVerify.checked);
+      if (advMetaBox && advMetaCode) {
+        if (useMeta) {
+          var metaVal = currentVerify ? sanitizeAttr(currentVerify) : 'ISI_KODE_VERIFIKASI_DARI_LANGKAH_1';
+          advMetaCode.textContent = '<meta name="komen-verify" content="' + metaVal + '">';
+          advMetaBox.classList.add('open');
+        } else {
+          advMetaBox.classList.remove('open');
+        }
+      }
+      if (advSyncNote) {
+        var hasCustom = snippet.indexOf('data-slug=') !== -1 ||
+          snippet.indexOf('data-lang=') !== -1 ||
+          snippet.indexOf('data-theme=') !== -1 ||
+          snippet.indexOf('data-per-page=') !== -1 ||
+          snippet.indexOf('data-jsonld=') !== -1 ||
+          snippet.indexOf('data-accent=') !== -1 ||
+          useMeta;
+        advSyncNote.textContent = hasCustom
+          ? 'Opsi kustom aktif — tersinkron ke Langkah 2'
+          : 'Tersinkron otomatis dengan Langkah 2';
+      }
+      updateAiPrompts();
+    }
 
     function getCurrentSnippet() {
       return (code && code.textContent ? code.textContent.trim() : '') ||
@@ -918,8 +1670,31 @@ export function getWorkerLandingHTML(origin: string): string {
     }
 
     bindCopy(btn, function () { return code ? (code.textContent || '') : ''; }, 'Salin Kode', 'Kode Tersalin!');
+    bindCopy(copyAdvBtn, function () { return advPreviewCode ? (advPreviewCode.textContent || '') : ''; }, 'Salin Kode Widget', 'Kode Tersalin!');
     bindCopy(copyAiBtn, function () { return aiPromptCode ? (aiPromptCode.textContent || '') : ''; }, 'Salin Prompt AI', 'Prompt Tersalin!');
     bindCopy(copyCustomAiBtn, function () { return customAiPromptCode ? (customAiPromptCode.textContent || '') : ''; }, 'Salin Prompt untuk CMS Custom', 'Prompt Tersalin!');
+
+    [advSlug, advPerPage, advLang, advTheme, advJsonld, advCustomColor, advAccent, advBg, advText, advMetaVerify].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('input', syncWidgetSnippet);
+      el.addEventListener('change', syncWidgetSnippet);
+    });
+
+    if (resetAdvBtn) {
+      resetAdvBtn.addEventListener('click', function () {
+        if (advSlug) advSlug.value = '';
+        if (advPerPage) advPerPage.value = '10';
+        if (advLang) advLang.value = 'auto';
+        if (advTheme) advTheme.value = 'light';
+        if (advJsonld) advJsonld.checked = true;
+        if (advCustomColor) advCustomColor.checked = false;
+        if (advAccent) advAccent.value = '#2563eb';
+        if (advBg) advBg.value = '#ffffff';
+        if (advText) advText.value = '#0f172a';
+        if (advMetaVerify) advMetaVerify.checked = false;
+        syncWidgetSnippet();
+      });
+    }
 
     if (aiStack) aiStack.addEventListener('change', updateAiPrompts);
 
@@ -955,56 +1730,422 @@ export function getWorkerLandingHTML(origin: string): string {
 
     updateAiPrompts();
 
-    if (genBtn && genDomain && code) {
-      var generate = function () {
-        var raw = String(genDomain.value || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
-        if (!raw || raw.indexOf('.') === -1) {
-          if (genNote) {
-            genNote.className = 'gen-note error';
-            genNote.textContent = 'Masukkan alamat website yang benar (contoh: blogku.com).';
-          }
-          return;
-        }
-        genBtn.disabled = true;
-        genBtn.textContent = 'Membuat...';
-        fetch('/api/owner/challenge?domain=' + encodeURIComponent(raw))
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
-            if (!res.ok) {
-              if (genNote) {
-                genNote.className = 'gen-note error';
-                genNote.textContent = (res.data && res.data.error) || 'Gagal membuat kode. Coba lagi.';
-              }
-              return;
-            }
-            currentDomain = res.data.domain || '';
-            currentVerify = res.data.verifyCode || '';
-            code.textContent = '<div id="komen-thread" data-domain="' + res.data.domain + '" data-verify="' + res.data.verifyCode + '"></div>\\n<script src="${safeOrigin}/embed.js" async><\\/script>';
-            updateAiPrompts();
-            if (genNote) {
-              genNote.className = 'gen-note ready';
-              genNote.textContent = 'Kode khusus untuk ' + res.data.domain + ' sudah siap! Tekan Salin Kode atau buka tab Pakai Prompt AI di Langkah 3.';
-            }
-          })
-          .catch(function () {
-            if (genNote) {
-              genNote.className = 'gen-note error';
-              genNote.textContent = 'Koneksi bermasalah. Silakan coba lagi.';
-            }
-          })
-          .finally(function () {
-            genBtn.disabled = false;
-            genBtn.textContent = 'Buat Kode';
-          });
-      };
-      genBtn.addEventListener('click', generate);
-      genDomain.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); generate(); }
+    function setGenNote(cls, text) {
+      if (genNote) { genNote.className = 'gen-note' + (cls ? ' ' + cls : ''); genNote.textContent = text; }
+      if (advGenNote) {
+        advGenNote.className = 'adv-hint';
+        advGenNote.style.color = cls === 'ready' ? 'var(--ok-text)' : cls === 'error' ? '#b91c1c' : 'var(--muted)';
+        advGenNote.textContent = text;
+      }
+    }
+
+    function setGenBusy(busy) {
+      [genBtn, advGenBtn].forEach(function (b) {
+        if (!b) return;
+        b.disabled = busy;
+        b.textContent = busy ? 'Membuat...' : 'Buat Kode';
       });
     }
+
+    function generateForDomain(sourceInput) {
+      var rawVal = sourceInput ? sourceInput.value : (genDomain ? genDomain.value : '');
+      var raw = String(rawVal || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
+      if (!raw || raw.indexOf('.') === -1) {
+        setGenNote('error', 'Masukkan alamat website yang benar (contoh: blogku.com).');
+        return;
+      }
+      if (genDomain && genDomain.value !== rawVal) genDomain.value = rawVal;
+      if (advDomain && advDomain.value !== rawVal) advDomain.value = rawVal;
+      setGenBusy(true);
+      fetch('/api/owner/challenge?domain=' + encodeURIComponent(raw))
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            setGenNote('error', (res.data && res.data.error) || 'Gagal membuat kode. Coba lagi.');
+            return;
+          }
+          currentDomain = res.data.domain || '';
+          currentVerify = res.data.verifyCode || '';
+          if (genDomain) genDomain.value = currentDomain;
+          if (advDomain) advDomain.value = currentDomain;
+          syncWidgetSnippet();
+          setGenNote('ready', 'Kode khusus untuk ' + res.data.domain + ' sudah siap! Tekan Salin Kode atau buka tab Pakai Prompt AI di Langkah 3.');
+        })
+        .catch(function () {
+          setGenNote('error', 'Koneksi bermasalah. Silakan coba lagi.');
+        })
+        .finally(function () { setGenBusy(false); });
+    }
+
+    if (genDomain) {
+      genDomain.addEventListener('input', function () {
+        if (advDomain) advDomain.value = genDomain.value;
+      });
+      genDomain.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); generateForDomain(genDomain); }
+      });
+    }
+    if (advDomain) {
+      advDomain.addEventListener('input', function () {
+        if (genDomain) genDomain.value = advDomain.value;
+      });
+      advDomain.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); generateForDomain(advDomain); }
+      });
+    }
+    if (genBtn) genBtn.addEventListener('click', function () { generateForDomain(genDomain); });
+    if (advGenBtn) advGenBtn.addEventListener('click', function () { generateForDomain(advDomain); });
   </script>
 </body>
 </html>`;
+}
+
+function sanitizeSafeSlug(rawSlug: string): string {
+  const cleaned = String(rawSlug || '/').replace(/[\r\n\t]+/g, '').trim();
+  if (!cleaned) return '/';
+  const withSlash = cleaned.startsWith('/') ? cleaned : '/' + cleaned;
+  return withSlash.replace(/^\/{2,}/, '/').slice(0, 300);
+}
+
+function formatPreviewShortDate(raw?: string): string {
+  if (!raw) return '';
+  try {
+    const s = String(raw);
+    const iso = /Z$|[+-]\d{2}:\d{2}$/.test(s) ? s : s.replace(' ', 'T') + 'Z';
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return '';
+    return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  } catch (_e) {
+    return '';
+  }
+}
+
+export function renderLandingLeaderboardHTML(data?: LandingLeaderboardData): string {
+  const perPage = Math.max(1, Math.min(20, Number(data?.perPage) || 10));
+  const rawTotal = Math.min(100, Number(data?.totalUrls ?? data?.topUrls?.length ?? 0) || 0);
+  const totalPages = Math.max(1, Math.ceil(rawTotal / perPage));
+  const page = Math.max(1, Math.min(totalPages, Number(data?.page) || 1));
+  const startRank = (page - 1) * perPage;
+
+  const topUrls = (data?.topUrls || []).filter((u) => isSafePublicDomain(u.domain) && Number(u.comment_count) > 0).slice(0, perPage);
+  const topDomains = (data?.topDomains || []).filter((d) => isSafePublicDomain(d.domain) && Number(d.comment_count) > 0).slice(0, 6);
+
+  const maxUrlCount = Math.max(1, Number(data?.maxCount) || topUrls.reduce((m, u) => Math.max(m, Number(u.comment_count) || 0), 1));
+  const maxDomCount = topDomains.reduce((m, d) => Math.max(m, Number(d.comment_count) || 0), 1);
+
+  const pagerHtml = totalPages > 1
+    ? `<nav class="top-pager" id="top-url-pagination" aria-label="Paginasi TOP URL">` +
+        `<div class="pager-row">` +
+          `<a class="pager-btn${page <= 1 ? ' disabled' : ''}" href="/?top_page=${Math.max(1, page - 1)}#top-url">&larr; Sebelumnya</a>` +
+          Array.from({ length: totalPages }, (_, i) => i + 1).map((p) =>
+            `<a class="pager-btn${p === page ? ' active' : ''}" href="/?top_page=${p}#top-url"${p === page ? ' aria-current="page"' : ''}>${p}</a>`
+          ).join('') +
+          `<a class="pager-btn${page >= totalPages ? ' disabled' : ''}" href="/?top_page=${Math.min(totalPages, page + 1)}#top-url">Berikutnya &rarr;</a>` +
+        `</div>` +
+        `<div class="pager-meta">Halaman ${page} dari ${totalPages} &bull; Menampilkan ${startRank + 1}&ndash;${Math.min(rawTotal, startRank + topUrls.length)} dari ${rawTotal} URL teratas (maks. 100)</div>` +
+      `</nav>`
+    : rawTotal > 0
+      ? `<div class="pager-meta" style="margin:12px 0 26px;">Menampilkan ${topUrls.length} dari ${rawTotal} URL teratas (maks. 100)</div>`
+      : '';
+
+  const urlBlock = topUrls.length
+    ? `<ul class="url-cards">${topUrls.map((u, idx) => {
+        const rank = startRank + idx + 1;
+        const dom = escapePublicHtml(String(u.domain).trim().toLowerCase());
+        const slug = sanitizeSafeSlug(u.page_slug);
+        const safeSlug = escapePublicHtml(slug);
+        const count = Number(u.comment_count) || 0;
+        const pct = Math.max(6, Math.round((count / maxUrlCount) * 100));
+        const rankCls = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
+
+        const comments = (u.top_comments || []).slice(0, 5);
+        const hasLoved = comments.some((c) => (Number(c.likes_count) || 0) > 0);
+        const snipTitle = hasLoved ? '5 Komentar Terbaik' : '5 Komentar Terkini';
+        const snipSub = hasLoved ? 'Diurutkan dari love terbanyak' : 'Terbaru disetujui';
+
+        const snipsHtml = comments.length
+          ? `<div class="url-snippets">` +
+              `<div class="snip-head"><span>${snipTitle}</span><span style="font-weight:500;text-transform:none;letter-spacing:0;">${snipSub}</span></div>` +
+              `<ul class="snip-list">${comments.map((c) => {
+                const author = escapePublicHtml(String(c.author_name || 'Tamu').trim() || 'Tamu');
+                const rawTxt = String(c.content || '').replace(/\s+/g, ' ').trim();
+                const shortTxt = rawTxt.length > 180 ? rawTxt.slice(0, 180) + '…' : rawTxt;
+                const safeTxt = escapePublicHtml(shortTxt);
+                const likes = Math.max(0, Number(c.likes_count) || 0);
+                const rightBadge = likes > 0
+                  ? `<span class="snip-love" title="${likes} love">&hearts; ${likes.toLocaleString('id-ID')}</span>`
+                  : `<span class="snip-date">${escapePublicHtml(formatPreviewShortDate(c.created_at))}</span>`;
+                return `<li class="snip-item">` +
+                  `<div class="snip-meta">` +
+                    `<span class="snip-author-wrap"><span class="snip-author">${author}</span>${c.is_admin ? '<span class="snip-admin">Admin</span>' : ''}</span>` +
+                    rightBadge +
+                  `</div>` +
+                  `<div class="snip-text">${safeTxt}</div>` +
+                `</li>`;
+              }).join('')}</ul>` +
+            `</div>`
+          : '';
+
+        return `<li class="url-card">` +
+          `<a class="url-row" href="https://${dom}${safeSlug}" target="_blank" rel="nofollow noreferrer">` +
+            `<span class="rank-num ${rankCls}">${rank}</span>` +
+            `<div class="url-info">` +
+              `<div class="url-domain">${dom}</div>` +
+              `<div class="url-path" title="${dom}${safeSlug}">${safeSlug}</div>` +
+              `<div class="url-bar-track"><div class="url-bar-fill" style="width:${pct}%"></div></div>` +
+            `</div>` +
+            `<div class="url-stat"><div class="url-count">${count.toLocaleString('id-ID')}</div><div class="url-count-label">komentar</div></div>` +
+          `</a>` +
+          snipsHtml +
+        `</li>`;
+      }).join('')}</ul>${pagerHtml}`
+    : `<div class="board-empty" style="margin-bottom:24px;">Belum ada artikel publik yang memiliki komentar disetujui. Pasang widget di bawah untuk mulai masuk peringkat.</div>`;
+
+  const domainBlock = topDomains.length
+    ? `<ul class="dom-grid">${topDomains.map((d, idx) => {
+        const dom = escapePublicHtml(String(d.domain).trim().toLowerCase());
+        const lbl = d.label ? escapePublicHtml(String(d.label).trim()) : 'Situs pengguna aktif komen.web.id';
+        const count = Number(d.comment_count) || 0;
+        const pages = Number(d.page_count) || 0;
+        const pct = Math.max(10, Math.round((count / maxDomCount) * 100));
+        const rankCls = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';
+        const pageMeta = pages > 0 ? `${pages.toLocaleString('id-ID')} halaman aktif` : 'Aktif';
+        return `<li><a class="dom-card" href="https://${dom}" target="_blank" rel="nofollow noreferrer">` +
+          `<div class="dom-top">` +
+            `<span class="rank-num ${rankCls}">${idx + 1}</span>` +
+            `<div class="dom-total">${count.toLocaleString('id-ID')} <span>komentar</span></div>` +
+          `</div>` +
+          `<div class="dom-name" title="${dom}">${dom}</div>` +
+          `<div class="dom-label">${lbl}</div>` +
+          `<div class="url-bar-track" style="margin-top:2px;"><div class="url-bar-fill" style="width:${pct}%"></div></div>` +
+          `<div class="dom-meta"><span>${pageMeta}</span><span>Kunjungi &rarr;</span></div>` +
+        `</a></li>`;
+      }).join('')}</ul>`
+    : `<div class="board-empty">Belum ada domain publik pada agregat komentar saat ini.</div>`;
+
+  return `<section class="board-section" id="top-url" style="scroll-margin-top:82px;" aria-label="Peringkat Diskusi Teramai">
+      <div class="board-head">
+        <div>
+          <h2>TOP 100 URL Paling Ramai Dikomentari</h2>
+          <p>Halaman artikel dengan komentar disetujui terbanyak beserta 5 komentar terbaik (love terbanyak) atau 5 terkini.</p>
+        </div>
+        <a class="board-link" href="/pengguna">Semua situs pengguna &rarr;</a>
+      </div>
+      ${urlBlock}
+      <div class="board-head" style="margin-top:6px;">
+        <div>
+          <h2>TOP Domain</h2>
+          <p>Akumulasi komentar disetujui terbesar dari seluruh halaman di masing-masing domain.</p>
+        </div>
+      </div>
+      ${domainBlock}
+      <p class="board-note">Hanya menampilkan domain aktif yang disetujui tampil publik oleh admin.</p>
+    </section>`;
+}
+
+export function getWorkerLandingHTML(origin: string, leaderboard?: LandingLeaderboardData): string {
+  return getWorkerLandingTemplate(origin).replace('__KOMEN_LEADERBOARD__', renderLandingLeaderboardHTML(leaderboard));
+}
+
+function escapePublicHtml(str: string): string {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, (m) => {
+    const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return map[m] || m;
+  });
+}
+
+function isSafePublicDomain(domain: string): boolean {
+  const d = String(domain || '').trim().toLowerCase();
+  if (!d || d.length > 253 || !d.includes('.') || d.startsWith('.') || d.endsWith('.') || d.includes('..')) {
+    return false;
+  }
+  return /^[a-z0-9.-]+$/.test(d);
+}
+
+export function getPublicUsersTemplate(): string {
+  return `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Situs Pengguna — komen.web.id</title>
+  <meta name="description" content="Daftar situs yang menggunakan widget komentar komen.web.id dan memilih tampil di direktori publik." />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.7;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 0 clamp(24px, 5vw, 96px);
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 76px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand span { color: var(--accent); }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    main { padding: 44px 0 64px; }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 3.6vw, 44px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: clamp(18px, 1.5vw, 21px);
+      line-height: 1.65;
+      max-width: 1080px;
+    }
+    .site-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .site-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease;
+    }
+    .site-card:hover { border-color: #93c5fd; }
+    .site-link {
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--accent);
+      word-break: break-word;
+    }
+    .site-label {
+      font-size: 16.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .note {
+      margin-top: 28px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 38px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      body { font-size: 17px; }
+      main { padding: 28px 0 48px; }
+      .site-grid { grid-template-columns: 1fr; }
+      .site-card { padding: 18px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/">komen<span>.web.id</span></a>
+      <nav class="nav-links">
+        <a href="/">Beranda</a>
+        <a href="/kelola">Kelola Komentar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Situs Pengguna</h1>
+    <p class="lead">
+      Daftar situs yang memakai widget komentar komen.web.id dan disetujui tampil di direktori publik.
+      Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.
+    </p>
+    __KOMEN_SITE_LIST__
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <span>komen.web.id &bull; <a href="/">Pasang Widget</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
+      <span><a href="/admin">Dashboard Admin</a></span>
+    </div>
+  </footer>
+</body>
+</html>`;
+}
+
+export function getPublicUsersHTML(_origin: string, sites: Array<{ domain: string; label?: string }>): string {
+  const safeSites = (sites || []).filter((s) => isSafePublicDomain(s.domain));
+  const body = safeSites.length
+    ? `<ul class="site-grid">${safeSites.map((s) => {
+        const dom = escapePublicHtml(String(s.domain).trim().toLowerCase());
+        const lbl = s.label ? `<span class="site-label">${escapePublicHtml(String(s.label).trim())}</span>` : '';
+        return `<li class="site-card"><a class="site-link" href="https://${dom}" target="_blank" rel="nofollow noreferrer">${dom}</a>${lbl}</li>`;
+      }).join('')}</ul>`
+    : `<div class="empty-state">Belum ada situs yang ditampilkan di direktori publik saat ini.</div>`;
+  return getPublicUsersTemplate().replace('__KOMEN_SITE_LIST__', body);
 }
 
 export function getWorkerAdminHTML(): string {
@@ -1021,7 +2162,7 @@ export function getWorkerAdminHTML(): string {
       --surface: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
-      --muted: #64748b;
+      --muted: #475569;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --green: #059669;
@@ -1034,7 +2175,8 @@ export function getWorkerAdminHTML(): string {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      font-size: 17px;
+      line-height: 1.65;
     }
     .hidden { display: none !important; }
     header {
@@ -1042,56 +2184,62 @@ export function getWorkerAdminHTML(): string {
       border-bottom: 1px solid var(--border);
     }
     .wrap {
-      max-width: 1040px;
+      width: 100%;
+      max-width: 100%;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 clamp(24px, 5vw, 96px);
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
-      min-height: 62px;
-      padding: 10px 0;
+      gap: 12px 18px;
+      min-height: 74px;
+      padding: 12px 0;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       text-decoration: none;
       color: var(--text);
-      font-weight: 700;
-      font-size: 15px;
+      font-weight: 800;
+      font-size: 20px;
     }
     .logo {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
       background: var(--accent);
       color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 18px;
     }
     .tabs {
       display: flex;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
       align-items: center;
     }
     .btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      border: 1px solid var(--border);
+      min-height: 44px;
+      border: 1px solid #cbd5e1;
       background: var(--surface);
       color: var(--text);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 12px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 16px;
       font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
       cursor: pointer;
     }
     .btn:hover { background: #f1f5f9; }
@@ -1100,82 +2248,83 @@ export function getWorkerAdminHTML(): string {
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
     .btn-green:hover { background: #047857; }
-    .btn-red { background: #fef2f2; border-color: #fecaca; color: var(--red); }
+    .btn-red { background: #fef2f2; border-color: #fca5a5; color: var(--red); }
     .btn-red:hover { background: #fee2e2; }
-    .tab-active { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
-    main { padding: 28px 0 60px; }
+    .tab-active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    main { padding: 32px 0 68px; }
     .login-card {
-      max-width: 400px;
+      max-width: 520px;
       margin: 48px auto;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
+      border-radius: 16px;
+      padding: 32px;
     }
-    .login-card h1 { font-size: 18px; margin: 0 0 6px; }
-    .login-card p { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+    .login-card h1 { font-size: 26px; margin: 0 0 8px; }
+    .login-card p { font-size: 17px; color: var(--muted); margin: 0 0 20px; }
     input, select {
       font: inherit;
-      font-size: 13px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 8px 11px;
+      font-size: 17px;
+      min-height: 46px;
+      border: 1px solid #94a3b8;
+      border-radius: 10px;
+      padding: 10px 14px;
       background: #fff;
       color: var(--text);
     }
     input:focus, select:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
     }
     .stat {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
+      border-radius: 14px;
+      padding: 18px 20px;
     }
-    .stat .label { font-size: 12px; color: var(--muted); }
-    .stat .val { font-size: 24px; font-weight: 700; margin-top: 2px; }
+    .stat .label { font-size: 15.5px; color: var(--muted); font-weight: 600; }
+    .stat .val { font-size: 32px; font-weight: 800; margin-top: 4px; }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
     }
-    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .comment-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 12px;
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
     }
-    .comment-card.pending { border-color: #fde68a; }
+    .comment-card.pending { border-color: #fbbf24; }
     .comment-head {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; }
-    .author-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; color: #334155; word-break: break-word; }
+    .author-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 16.5px; }
     .badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 3px 11px;
       border-radius: 999px;
       text-transform: capitalize;
     }
@@ -1183,74 +2332,82 @@ export function getWorkerAdminHTML(): string {
     .badge-approved { background: #d1fae5; color: #065f46; }
     .badge-admin { background: #dbeafe; color: #1e40af; }
     .body {
-      margin: 10px 0 12px;
-      font-size: 14px;
+      margin: 12px 0 16px;
+      font-size: 17.5px;
+      line-height: 1.65;
       white-space: pre-wrap;
       word-break: break-word;
-      color: #1e293b;
+      color: #0f172a;
     }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .reply-box {
       display: flex;
-      gap: 8px;
-      margin-top: 10px;
-      padding: 10px;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 14px;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
-      border-radius: 8px;
+      border-radius: 10px;
       flex-wrap: wrap;
     }
-    .reply-box input { flex: 1; min-width: 200px; }
+    .reply-box input { flex: 1; min-width: 220px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
     }
     .dom-form {
       display: grid;
       grid-template-columns: 1.4fr 1.2fr 0.7fr auto;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 10px;
+      margin-top: 12px;
     }
-    @media (max-width: 640px) { .dom-form { grid-template-columns: 1fr; } }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { font-size: 12px; color: var(--muted); background: #f8fafc; }
+    @media (max-width: 820px) { .dom-form { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .dom-form { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; }
+    th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 15px; font-weight: 700; color: var(--muted); background: #f8fafc; white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
     .err {
-      margin-top: 10px;
-      font-size: 12px;
+      margin-top: 12px;
+      font-size: 15.5px;
       color: var(--red);
       background: #fef2f2;
-      border: 1px solid #fecaca;
-      padding: 8px 10px;
-      border-radius: 8px;
+      border: 1px solid #fca5a5;
+      padding: 10px 14px;
+      border-radius: 10px;
     }
     .empty {
       background: var(--surface);
       border: 1px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 36px;
+      border-radius: 14px;
+      padding: 40px 24px;
       text-align: center;
       color: var(--muted);
-      font-size: 14px;
+      font-size: 17.5px;
     }
     .toast {
       position: fixed;
-      right: 18px;
-      bottom: 18px;
+      right: 20px;
+      bottom: 20px;
       background: #0f172a;
       color: #fff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 12px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 16px;
       font-weight: 600;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
       z-index: 50;
     }
     .toast.err { background: var(--red); color: #fff; border: none; margin: 0; }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar-group, .toolbar-group input, .toolbar-group select { width: 100%; }
+      .comment-card, .card { padding: 16px; }
+      .stat .val { font-size: 26px; }
+    }
   </style>
 </head>
 <body>
@@ -1284,11 +2441,11 @@ export function getWorkerAdminHTML(): string {
         <div class="stat"><div class="label">Pending</div><div class="val" id="st-pending" style="color:var(--amber);">0</div></div>
         <div class="stat"><div class="label">Approved</div><div class="val" id="st-approved" style="color:var(--green);">0</div></div>
         <div class="stat"><div class="label">Domains</div><div class="val" id="st-domains">0</div></div>
-        <div class="stat"><div class="label">Whitelist</div><div class="val" id="st-whitelist" style="font-size:18px;padding-top:6px;">OFF</div></div>
+        <div class="stat"><div class="label">Whitelist</div><div class="val" id="st-whitelist" style="font-size:24px;padding-top:6px;">OFF</div></div>
       </div>
 
       <div id="view-comments">
-        <div class="card" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-size:12.5px;padding:12px 14px;margin-bottom:14px;">
+        <div class="card" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-size:16px;padding:16px 20px;margin-bottom:18px;">
           <strong>Catatan Moderasi:</strong> Komentar baru berstatus <em>pending</em> dan baru tayang setelah disetujui.
           Anda bisa menyetujui dari <strong>halaman /admin ini</strong> (klik <em>Approve</em> atau <em>Balas (Admin)</em>) maupun langsung dari tombol <strong>Approve di Telegram</strong> — keduanya langsung menerbitkan komentar dan membersihkan cache.
         </div>
@@ -1311,14 +2468,17 @@ export function getWorkerAdminHTML(): string {
       <div id="view-domains" class="hidden">
         <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <strong style="font-size:14px;">Enforce Domain Whitelist</strong>
-            <div style="font-size:12px;color:var(--muted);" id="wl-desc">Mode terbuka: semua domain bisa memasang widget otomatis.</div>
+            <strong style="font-size:18px;">Enforce Domain Whitelist</strong>
+            <div style="font-size:15.5px;color:var(--muted);" id="wl-desc">Mode terbuka: semua domain bisa memasang widget otomatis.</div>
           </div>
-          <button type="button" class="btn" id="toggle-wl-btn">Aktifkan Whitelist</button>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <a class="btn" href="/pengguna" target="_blank" rel="noopener noreferrer">Direktori Publik (/pengguna)</a>
+            <button type="button" class="btn" id="toggle-wl-btn">Aktifkan Whitelist</button>
+          </div>
         </div>
 
         <div class="card">
-          <strong style="font-size:14px;">Daftarkan Domain</strong>
+          <strong style="font-size:18px;">Daftarkan Domain</strong>
           <form id="add-domain-form" class="dom-form">
             <input type="text" id="dom-name" placeholder="example.com" required />
             <input type="text" id="dom-label" placeholder="Label situs (opsional)" />
@@ -1337,7 +2497,9 @@ export function getWorkerAdminHTML(): string {
               <tr>
                 <th>Domain</th>
                 <th>Bahasa</th>
+                <th>Terakhir Aktif</th>
                 <th>Status</th>
+                <th>Direktori</th>
                 <th style="text-align:right;">Aksi</th>
               </tr>
             </thead>
@@ -1461,7 +2623,7 @@ export function getWorkerAdminHTML(): string {
                 '<div class="author-row">' +
                   '<strong>' + esc(c.author_name) + '</strong>' +
                   (c.is_admin ? '<span class="badge badge-admin">Admin</span>' : '') +
-                  '<span style="color:var(--muted);font-size:12px;">' + esc(c.author_email || 'no-contact') + ' &bull; #' + esc(c.id) + '</span>' +
+                  '<span style="color:var(--muted);font-size:15px;">' + esc(c.author_email || 'no-contact') + ' &bull; #' + esc(c.id) + '</span>' +
                 '</div>' +
               '</div>' +
               '<span class="badge ' + (isPending ? 'badge-pending' : 'badge-approved') + '">' + esc(c.status) + '</span>' +
@@ -1478,18 +2640,49 @@ export function getWorkerAdminHTML(): string {
         }).join('');
       }
 
+      function formatShortDate(val) {
+        if (!val) return '';
+        var raw = String(val);
+        var iso = raw.indexOf('T') === -1 && raw.indexOf(' ') !== -1 ? raw.replace(' ', 'T') + 'Z' : raw;
+        var dt = new Date(iso);
+        if (isNaN(dt.getTime())) return raw;
+        try {
+          return dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        } catch (_e) {
+          return raw.slice(0, 16);
+        }
+      }
+
       function renderDomains() {
         var tbody = document.getElementById('domains-body');
         if (!domains.length) {
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">Belum ada domain terdaftar.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Belum ada domain terdaftar.</td></tr>';
           return;
         }
         tbody.innerHTML = domains.map(function (d) {
           var active = Number(d.is_active) === 1 || d.is_active === true;
+          var isPublic = Number(d.show_public) === 1 || d.show_public === true;
+          var isVerified = Number(d.is_verified) === 1 || d.is_verified === true;
+          var hits = Number(d.hit_count) || 0;
+          var seenText = d.last_seen_at ? formatShortDate(d.last_seen_at) : 'Belum terdeteksi';
+          var slugRaw = String(d.last_slug || '');
+          var slugDisp = slugRaw.length > 34 ? slugRaw.slice(0, 34) + '…' : slugRaw;
           return '<tr>' +
-            '<td><div class="mono" style="font-weight:600;">' + esc(d.domain) + '</div>' + (d.label ? '<div style="font-size:12px;color:var(--muted);">' + esc(d.label) + '</div>' : '') + '</td>' +
+            '<td>' +
+              '<div class="mono" style="font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                esc(d.domain) +
+                (isVerified ? '<span class="badge badge-approved">Terverifikasi</span>' : '') +
+              '</div>' +
+              (d.label ? '<div style="font-size:15px;color:var(--muted);">' + esc(d.label) + '</div>' : '') +
+            '</td>' +
             '<td><span class="badge" style="background:#f1f5f9;color:#334155;">' + esc(d.default_lang || 'auto') + '</span></td>' +
+            '<td style="min-width:170px;">' +
+              '<div style="font-size:15.5px;">' + esc(seenText) + '</div>' +
+              (slugDisp ? '<div class="mono" style="font-size:14px;color:var(--muted);" title="' + esc(slugRaw) + '">' + esc(slugDisp) + '</div>' : '') +
+              (hits > 0 ? '<div style="font-size:14px;color:var(--muted);">' + esc(hits) + '× muat</div>' : '') +
+            '</td>' +
             '<td><button type="button" class="btn ' + (active ? 'btn-green' : '') + '" data-dom-act="toggle" data-domain="' + esc(d.domain) + '" data-active="' + (active ? '1' : '0') + '">' + (active ? 'Aktif' : 'Pause') + '</button></td>' +
+            '<td><button type="button" class="btn ' + (isPublic ? 'btn-green' : '') + '" data-dom-act="toggle-public" data-domain="' + esc(d.domain) + '" data-public="' + (isPublic ? '1' : '0') + '">' + (isPublic ? 'Publik' : 'Privat') + '</button></td>' +
             '<td style="text-align:right;white-space:nowrap;">' +
               '<button type="button" class="btn" data-dom-act="copy" data-domain="' + esc(d.domain) + '" data-lang="' + esc(d.default_lang || 'auto') + '" style="margin-right:6px;">Snippet</button>' +
               '<button type="button" class="btn btn-red" data-dom-act="delete" data-domain="' + esc(d.domain) + '">Hapus</button>' +
@@ -1654,6 +2847,19 @@ export function getWorkerAdminHTML(): string {
             toast(dom + (nextActive ? ' diaktifkan.' : ' di-pause.'));
             loadAll();
           }).catch(function () { toast('Gagal mengubah status domain.', true); });
+          return;
+        }
+        if (act === 'toggle-public') {
+          var nextPublic = btn.dataset.public !== '1';
+          api('/api/admin/domains/' + encodeURIComponent(dom), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ show_public: nextPublic })
+          }).then(function (res) {
+            if (!res.ok) throw new Error();
+            toast(dom + (nextPublic ? ' ditampilkan di /pengguna.' : ' disembunyikan dari /pengguna.'));
+            loadAll();
+          }).catch(function () { toast('Gagal mengubah visibilitas direktori.', true); });
           return;
         }
         if (act === 'delete') {
