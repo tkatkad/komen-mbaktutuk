@@ -31,6 +31,7 @@ export function getEmbedScript(apiBase: string): string {
   var LINK_PREV_ID = 'komen-link-prev';
   var LINK_NEXT_ID = 'komen-link-next';
   var NAV_ID = 'komen-pagination-nav';
+  var CREDIT_ID = 'komen-pagination-credit';
   var STYLE_ID = 'komen-pagination-style';
 
   var params = [
@@ -108,7 +109,10 @@ export function getEmbedScript(apiBase: string): string {
       '#' + NAV_ID + ' a{color:' + text + ';background:' + bg + ';border:1px solid ' + border + ';transition:border-color .15s,color .15s;}' +
       '#' + NAV_ID + ' a:hover{border-color:' + accent + ';color:' + accent + ';}' +
       '#' + NAV_ID + ' span.km-pg-cur{background:' + accent + ';color:#fff;border:1px solid ' + accent + ';font-weight:700;}' +
-      '#' + NAV_ID + ' span.km-pg-gap{color:' + muted + ';border:1px solid transparent;min-width:20px;padding:0 4px;}';
+      '#' + NAV_ID + ' span.km-pg-gap{color:' + muted + ';border:1px solid transparent;min-width:20px;padding:0 4px;}' +
+      '#' + CREDIT_ID + '{text-align:center;margin-top:8px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;color:' + muted + ';}' +
+      '#' + CREDIT_ID + ' a{color:' + muted + ';text-decoration:none;font-weight:500;}' +
+      '#' + CREDIT_ID + ' a:hover{color:' + accent + ';text-decoration:underline;}';
     document.head.appendChild(style);
   }
 
@@ -208,10 +212,35 @@ export function getEmbedScript(apiBase: string): string {
     return pages;
   }
 
+  function renderPaginationCredit(pagination) {
+    var existingCredit = document.getElementById(CREDIT_ID);
+    var shouldShow = !!(pagination && pagination.totalPages > 2 && pagination.page >= 1 && (pagination.page % 2 === 1));
+    if (!shouldShow) {
+      if (existingCredit && existingCredit.parentNode) existingCredit.parentNode.removeChild(existingCredit);
+      return;
+    }
+    var credit = existingCredit;
+    if (!credit) {
+      credit = document.createElement('div');
+      credit.id = CREDIT_ID;
+      var prefix = document.createTextNode(lang === 'en' ? 'Powered by ' : 'Komentar oleh ');
+      var link = document.createElement('a');
+      link.href = 'https://komen.web.id';
+      link.target = '_blank';
+      link.textContent = 'komen.web.id';
+      credit.appendChild(prefix);
+      credit.appendChild(link);
+      container.appendChild(credit);
+    } else if (credit.parentNode !== container) {
+      container.appendChild(credit);
+    }
+  }
+
   function renderPaginationNav(pagination) {
     var existing = document.getElementById(NAV_ID);
     if (!pagination || pagination.totalPages <= 1) {
       if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      renderPaginationCredit(null);
       return;
     }
 
@@ -270,6 +299,8 @@ export function getEmbedScript(apiBase: string): string {
     if (pagination.hasNext) {
       nav.appendChild(makeLink(pagination.page + 1, lang === 'en' ? 'Next \u2192' : 'Berikutnya \u2192', 'next'));
     }
+
+    renderPaginationCredit(pagination);
   }
 
   function updateJsonLd(comments, pagination) {

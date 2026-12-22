@@ -407,11 +407,11 @@ export function getOwnerManageHTML(): string {
         </div>
       </div>
 
-      <!-- Optional Subdomain-wide Web Push -->
+      <!-- Subdomain-wide Web Push (default on until turned off) -->
       <div id="push-bar" class="push-bar">
         <div class="push-info">
-          <p class="push-title">Notifikasi Browser (Opsional)</p>
-          <p class="push-desc" id="push-desc">Terima pemberitahuan otomatis di browser ini setiap ada komentar baru di seluruh halaman domain/subdomain ini.</p>
+          <p class="push-title">Notifikasi Browser</p>
+          <p class="push-desc" id="push-desc">Otomatis aktif untuk seluruh halaman domain/subdomain ini sampai Anda mematikannya.</p>
         </div>
         <div class="row-actions">
           <button type="button" id="push-test-btn" class="btn btn-sm hidden">Tes Notifikasi</button>
@@ -762,12 +762,136 @@ export function getOwnerManageHTML(): string {
 
       refreshBtn.addEventListener('click', loadComments);
 
-      // Web Push (subdomain-wide optional notifications)
+      // Web Push (subdomain-wide, default ON until user clicks Matikan)
+      var pushAutoAttemptedDomain = '';
+      var pushSyncedEndpoint = '';
+
+      function getPushOptOutKey(dom) {
+        return 'komen_push_optout:' + String(dom || '').toLowerCase();
+      }
+
+      function isPushOptedOut(dom) {
+        try {
+          return localStorage.getItem(getPushOptOutKey(dom)) === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function setPushOptOut(dom, val) {
+        try {
+          if (val) localStorage.setItem(getPushOptOutKey(dom), '1');
+          else localStorage.removeItem(getPushOptOutKey(dom));
+        } catch (e) {}
+      }
+
+      function renderPushState(mode) {
+        if (mode === 'active') {
+          pushDesc.textContent = 'Aktif untuk seluruh halaman di ' + state.domain + '. Browser ini akan memberi tahu saat ada komentar baru.';
+          pushToggleBtn.textContent = 'Matikan';
+          pushToggleBtn.className = 'btn btn-sm';
+          pushToggleBtn.disabled = false;
+          pushTestBtn.classList.remove('hidden');
+        } else if (mode === 'opted-out') {
+          pushDesc.textContent = 'Notifikasi browser dimatikan untuk ' + state.domain + '. Klik Aktifkan bila ingin menyalakannya kembali.';
+          pushToggleBtn.textContent = 'Aktifkan';
+          pushToggleBtn.className = 'btn btn-primary btn-sm';
+          pushToggleBtn.disabled = false;
+          pushTestBtn.classList.add('hidden');
+        } else if (mode === 'denied') {
+          pushDesc.textContent = 'Izin notifikasi diblokir di pengaturan browser Anda. Aktifkan kembali lewat ikon gembok di bilah alamat untuk menerima pemberitahuan di ' + state.domain + '.';
+          pushToggleBtn.textContent = 'Diblokir Browser';
+          pushToggleBtn.className = 'btn btn-sm';
+          pushToggleBtn.disabled = true;
+          pushTestBtn.classList.add('hidden');
+        } else if (mode === 'needs-gesture') {
+          pushDesc.textContent = 'Klik Aktifkan sekali untuk mengizinkan browser ini menerima pemberitahuan otomatis di seluruh halaman ' + state.domain + '.';
+          pushToggleBtn.textContent = 'Aktifkan';
+          pushToggleBtn.className = 'btn btn-primary btn-sm';
+          pushToggleBtn.disabled = false;
+          pushTestBtn.classList.add('hidden');
+        }
+      }
+
+      function saveSubscriptionToServer(sub) {
+        var json = sub.toJSON();
+        return fetch('/api/owner/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
+          body: JSON.stringify({
+            endpoint: json.endpoint,
+            p256dh: json.keys && json.keys.p256dh,
+            auth: json.keys && json.keys.auth
+          })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('Gagal menyimpan langganan notifikasi.');
+          pushSyncedEndpoint = json.endpoint || '';
+        });
+      }
+
+      function subscribePushFlow(isAuto) {
+        var domainNow = state.domain;
+        pushToggleBtn.disabled = true;
+        var ensurePerm = Notification.permission === 'granted'
+          ? Promise.resolve('granted')
+          : Notification.requestPermission();
+
+        return ensurePerm
+          .then(function (perm) {
+            if (perm === 'denied') {
+              renderPushState('denied');
+              if (!isAuto) throw new Error('Izin notifikasi ditolak di browser.');
+              return null;
+            }
+            if (perm !== 'granted') {
+              renderPushState('needs-gesture');
+              return null;
+            }
+            return navigator.serviceWorker.register('/sw.js', { scope: '/' })
+              .then(function (reg) {
+                return reg.pushManager.getSubscription().then(function (existing) {
+                  if (existing) return existing;
+                  return reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: b64uToUint8Array(state.vapidPublicKey)
+                  });
+                });
+              })
+              .then(function (sub) {
+                return saveSubscriptionToServer(sub).then(function () { return sub; });
+              })
+              .then(function (sub) {
+                if (state.domain !== domainNow) return;
+                state.pushSubscribed = true;
+                state.pushEndpoint = sub.endpoint;
+                setPushOptOut(state.domain, false);
+                renderPushState('active');
+                if (!isAuto) {
+                  showMsg('Notifikasi browser aktif untuk seluruh halaman ' + state.domain + '!', 'ok');
+                }
+              });
+          })
+          .catch(function (err) {
+            if (isAuto) {
+              if (Notification.permission === 'denied') renderPushState('denied');
+              else renderPushState('needs-gesture');
+              return;
+            }
+            showMsg((err && err.message) || 'Gagal mengaktifkan notifikasi browser.', 'err');
+            if (Notification.permission === 'denied') renderPushState('denied');
+            else renderPushState('needs-gesture');
+          })
+          .finally(function () {
+            if (Notification.permission !== 'denied') pushToggleBtn.disabled = false;
+          });
+      }
+
       function initPushUI() {
         if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
           pushDesc.textContent = 'Browser ini belum mendukung Web Push notification.';
           pushToggleBtn.disabled = true;
           pushToggleBtn.textContent = 'Tidak Didukung';
+          pushTestBtn.classList.add('hidden');
           return;
         }
         fetch('/api/owner/push/config')
@@ -776,31 +900,44 @@ export function getOwnerManageHTML(): string {
             state.pushEnabled = !!cfg.enabled;
             state.vapidPublicKey = cfg.publicKey || '';
             if (!state.pushEnabled) {
-              pushDesc.textContent = 'Fitur Web Push opsional belum diaktifkan oleh pengelola server (VAPID key belum diisi).';
+              pushDesc.textContent = 'Fitur Web Push belum diaktifkan oleh pengelola server (VAPID key belum diisi).';
               pushToggleBtn.disabled = true;
               pushToggleBtn.textContent = 'Belum Aktif';
               pushTestBtn.classList.add('hidden');
               return;
             }
-            pushToggleBtn.disabled = false;
+            var optedOut = isPushOptedOut(state.domain);
+            if (optedOut) {
+              state.pushSubscribed = false;
+              state.pushEndpoint = '';
+              renderPushState('opted-out');
+              return;
+            }
+            if (Notification.permission === 'denied') {
+              state.pushSubscribed = false;
+              state.pushEndpoint = '';
+              renderPushState('denied');
+              return;
+            }
             return navigator.serviceWorker.register('/sw.js', { scope: '/' })
               .then(function (reg) { return reg.pushManager.getSubscription(); })
               .then(function (sub) {
                 if (sub) {
                   state.pushSubscribed = true;
                   state.pushEndpoint = sub.endpoint;
-                  pushDesc.textContent = 'Aktif untuk seluruh halaman di ' + state.domain + '. Browser ini akan memberi tahu saat ada komentar baru.';
-                  pushToggleBtn.textContent = 'Matikan';
-                  pushToggleBtn.className = 'btn btn-sm';
-                  pushTestBtn.classList.remove('hidden');
-                } else {
-                  state.pushSubscribed = false;
-                  state.pushEndpoint = '';
-                  pushDesc.textContent = 'Terima pemberitahuan otomatis di browser ini untuk seluruh halaman di ' + state.domain + ' (opsional, tanpa Telegram/email).';
-                  pushToggleBtn.textContent = 'Aktifkan';
-                  pushToggleBtn.className = 'btn btn-primary btn-sm';
-                  pushTestBtn.classList.add('hidden');
+                  renderPushState('active');
+                  if (pushSyncedEndpoint !== sub.endpoint) {
+                    saveSubscriptionToServer(sub).catch(function () {});
+                  }
+                  return;
                 }
+                state.pushSubscribed = false;
+                state.pushEndpoint = '';
+                if (pushAutoAttemptedDomain !== state.domain) {
+                  pushAutoAttemptedDomain = state.domain;
+                  return subscribePushFlow(true);
+                }
+                renderPushState('needs-gesture');
               });
           })
           .catch(function () {
@@ -810,8 +947,8 @@ export function getOwnerManageHTML(): string {
 
       pushToggleBtn.addEventListener('click', function () {
         if (!state.pushEnabled) return;
-        pushToggleBtn.disabled = true;
         if (state.pushSubscribed) {
+          pushToggleBtn.disabled = true;
           navigator.serviceWorker.ready
             .then(function (reg) { return reg.pushManager.getSubscription(); })
             .then(function (sub) {
@@ -823,49 +960,20 @@ export function getOwnerManageHTML(): string {
               }).then(function () { return sub ? sub.unsubscribe() : true; });
             })
             .then(function () {
+              state.pushSubscribed = false;
+              state.pushEndpoint = '';
+              pushSyncedEndpoint = '';
+              setPushOptOut(state.domain, true);
               showMsg('Notifikasi browser dimatikan untuk perangkat ini.', 'ok');
-              initPushUI();
+              renderPushState('opted-out');
             })
             .catch(function () { showMsg('Gagal mematikan notifikasi.', 'err'); })
             .finally(function () { pushToggleBtn.disabled = false; });
           return;
         }
 
-        Notification.requestPermission()
-          .then(function (perm) {
-            if (perm !== 'granted') {
-              throw new Error('Izin notifikasi ditolak di browser.');
-            }
-            return navigator.serviceWorker.register('/sw.js', { scope: '/' });
-          })
-          .then(function (reg) {
-            return reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: b64uToUint8Array(state.vapidPublicKey)
-            });
-          })
-          .then(function (sub) {
-            var json = sub.toJSON();
-            return fetch('/api/owner/push/subscribe', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
-              body: JSON.stringify({
-                endpoint: json.endpoint,
-                p256dh: json.keys && json.keys.p256dh,
-                auth: json.keys && json.keys.auth
-              })
-            }).then(function (r) {
-              if (!r.ok) throw new Error('Gagal menyimpan langganan notifikasi.');
-            });
-          })
-          .then(function () {
-            showMsg('Notifikasi browser aktif untuk seluruh halaman ' + state.domain + '!', 'ok');
-            initPushUI();
-          })
-          .catch(function (err) {
-            showMsg((err && err.message) || 'Gagal mengaktifkan notifikasi browser.', 'err');
-          })
-          .finally(function () { pushToggleBtn.disabled = false; });
+        setPushOptOut(state.domain, false);
+        subscribePushFlow(false);
       });
 
       pushTestBtn.addEventListener('click', function () {

@@ -850,6 +850,7 @@ async function createApp(): Promise<void> {
       };
       const linkHeader = buildPaginationLinkHeader(origin, domain, slug, parsed.pagination);
       if (linkHeader) res.setHeader('Link', linkHeader);
+      res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
       res.setHeader('X-Cache-Status', 'HIT');
       if (wantsJsonLd) {
         res.setHeader('Content-Type', 'application/ld+json; charset=utf-8');
@@ -904,7 +905,7 @@ async function createApp(): Promise<void> {
 
     const linkHeader = buildPaginationLinkHeader(origin, domain, slug, pagination);
     if (linkHeader) res.setHeader('Link', linkHeader);
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
     res.setHeader('X-Cache-Status', 'MISS');
     if (wantsJsonLd) {
       res.setHeader('Content-Type', 'application/ld+json; charset=utf-8');
