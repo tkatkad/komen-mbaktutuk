@@ -11,7 +11,7 @@ export function getOwnerManageHTML(): string {
       --surface: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
-      --muted: #64748b;
+      --muted: #475569;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --ok-bg: #ecfdf5;
@@ -28,16 +28,17 @@ export function getOwnerManageHTML(): string {
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.6;
     }
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
     .wrap {
-      max-width: 780px;
+      max-width: 720px;
       margin: 0 auto;
       padding: 0 20px;
     }
@@ -46,7 +47,7 @@ export function getOwnerManageHTML(): string {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      height: 60px;
+      height: 64px;
     }
     .brand {
       display: flex;
@@ -55,11 +56,11 @@ export function getOwnerManageHTML(): string {
       text-decoration: none;
       color: var(--text);
       font-weight: 700;
-      font-size: 16px;
+      font-size: 17px;
     }
     .logo {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
       background: var(--accent);
       color: #fff;
@@ -67,26 +68,26 @@ export function getOwnerManageHTML(): string {
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 15px;
     }
-    main { padding: 28px 0 48px; }
+    main { padding: 32px 0 56px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px;
-      margin-bottom: 16px;
+      border-radius: 14px;
+      padding: 26px;
+      margin-bottom: 18px;
     }
-    h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.015em; }
-    h2 { font-size: 16px; margin: 0 0 6px; }
-    .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.02em; }
+    h2 { font-size: 18px; margin: 0 0 8px; }
+    .sub { color: var(--muted); font-size: 16px; margin: 0 0 22px; }
+    label { display: block; font-size: 16px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
     input[type="text"], input[type="url"], textarea {
       width: 100%;
-      padding: 10px 12px;
+      padding: 12px 14px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 14px;
+      border-radius: 9px;
+      font-size: 16px;
       font-family: inherit;
       color: var(--text);
       background: #fff;
@@ -94,23 +95,33 @@ export function getOwnerManageHTML(): string {
     input:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.14);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.16);
     }
-    .field { margin-bottom: 14px; }
+    .field { margin-bottom: 18px; }
+    .stack-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .stack-row { flex-direction: row; }
+      .stack-row input { flex: 1; }
+    }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 15px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      padding: 12px 18px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
       background: #fff;
       color: var(--text);
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
+      white-space: nowrap;
     }
     .btn:hover { background: #f1f5f9; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -121,38 +132,78 @@ export function getOwnerManageHTML(): string {
     .btn-danger { background: #fff; border-color: #fecaca; color: #dc2626; }
     .btn-danger:hover { background: #fef2f2; }
     .btn-danger-solid { background: #dc2626; border-color: #dc2626; color: #fff; }
-    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
-    .code-box {
-      position: relative;
+    .btn-sm { padding: 8px 14px; font-size: 14px; }
+    .btn-block { width: 100%; }
+    .verify-section {
+      margin-top: 22px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .code-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       background: #0f172a;
       color: #f8fafc;
-      border-radius: 9px;
-      padding: 12px 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-all;
+      border-radius: 10px;
+      padding: 14px 16px;
       margin: 8px 0 12px;
     }
-    .step-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: #eff6ff;
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 700;
-      margin-right: 6px;
+    @media (min-width: 520px) {
+      .code-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      word-break: break-all;
+      color: #f8fafc;
+    }
+    .btn-copy-dark {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+      padding: 9px 14px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .btn-copy-dark:hover { background: #334155; }
+    details.meta-details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+    }
+    details.meta-details summary {
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      list-style-position: outside;
+    }
+    details.meta-details[open] summary {
+      margin-bottom: 10px;
+    }
+    .meta-hint {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .note-muted {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 12px 0 0;
     }
     .alert {
-      padding: 10px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      margin-bottom: 14px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 16px;
       border: 1px solid var(--border);
     }
     .alert-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
@@ -160,16 +211,16 @@ export function getOwnerManageHTML(): string {
     .alert-err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
     .tabs {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .tab {
-      padding: 7px 13px;
+      padding: 9px 16px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: #fff;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
@@ -181,9 +232,9 @@ export function getOwnerManageHTML(): string {
     }
     .comment-card {
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 10px;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 12px;
       background: #fff;
     }
     .comment-card.pending {
@@ -194,26 +245,26 @@ export function getOwnerManageHTML(): string {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
-      font-size: 12.5px;
+      gap: 8px;
+      font-size: 14px;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
-    .c-author { font-weight: 700; color: var(--text); font-size: 13.5px; }
+    .c-author { font-weight: 700; color: var(--text); font-size: 16px; }
     .c-pill {
-      padding: 1px 7px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 700;
     }
     .c-pill-pending { background: #fef3c7; color: #92400e; }
     .c-pill-approved { background: #d1fae5; color: #065f46; }
     .c-pill-admin { background: #dbeafe; color: #1e40af; }
     .c-body {
-      font-size: 14px;
+      font-size: 16px;
       white-space: pre-wrap;
       word-break: break-word;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
     .c-actions {
       display: flex;
@@ -222,8 +273,8 @@ export function getOwnerManageHTML(): string {
       align-items: center;
     }
     .reply-box {
-      margin-top: 10px;
-      padding-top: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
       display: none;
     }
@@ -233,20 +284,20 @@ export function getOwnerManageHTML(): string {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: #f8fafc;
+      background: #fff;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
     }
     .push-info { flex: 1; min-width: 220px; }
-    .push-title { font-size: 13.5px; font-weight: 700; margin: 0 0 2px; }
-    .push-desc { font-size: 12.5px; color: var(--muted); margin: 0; }
+    .push-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+    .push-desc { font-size: 14px; color: var(--muted); margin: 0; }
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .hidden { display: none !important; }
-    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 14px; }
-    .foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
-    .foot a { color: var(--accent); text-decoration: none; }
+    .empty { text-align: center; color: var(--muted); padding: 32px 14px; font-size: 16px; }
+    .foot { text-align: center; font-size: 14px; color: var(--muted); margin-top: 28px; }
+    .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -266,41 +317,46 @@ export function getOwnerManageHTML(): string {
   <main class="wrap">
     <div id="global-msg" class="alert hidden"></div>
 
-    <!-- Step 1: Verify View (no login / no Telegram / no email) -->
+    <!-- Step 1: Verify View (deduplicated: verification only) -->
     <section id="verify-view" class="hidden">
       <div class="card">
-        <h1>Kelola Komentar Website Anda</h1>
+        <h1>Verifikasi Pemilik Website</h1>
         <p class="sub">
-          Tanpa daftar akun, tanpa password, dan tanpa Telegram. Cukup tempel 1 kode kecil di halaman website Anda lalu klik tombol verifikasi.
+          Pastikan domain Anda memiliki kode verifikasi di bawah untuk membuka halaman moderasi komentar.
         </p>
 
-        <div class="field">
-          <label for="domain-input"><span class="step-badge">1</span>Domain / Subdomain website Anda</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="domain-input" type="text" placeholder="contoh: blog.domainanda.com" style="flex:1;min-width:200px;" />
+        <div class="field" style="margin-bottom:0;">
+          <label for="domain-input">Domain atau subdomain</label>
+          <div class="stack-row">
+            <input id="domain-input" type="text" placeholder="contoh: blog.domainanda.com" autocomplete="off" />
             <button type="button" id="get-code-btn" class="btn btn-primary">Lihat Kode Verifikasi</button>
           </div>
         </div>
 
-        <div id="challenge-box" class="hidden" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--border);">
-          <label><span class="step-badge">2</span>Tambahkan atribut <code style="background:#f1f5f9;padding:1px 5px;border-radius:4px;">data-verify</code> pada widget komentar Anda</label>
-          <p style="font-size:13px;color:var(--muted);margin:0 0 6px;">
-            Tempelkan potongan ini di halaman mana saja di <strong id="chal-domain-label"></strong> (misalnya di halaman artikel atau footer). Alternatif lain: tempel tag <code style="background:#f1f5f9;padding:1px 4px;border-radius:4px;">&lt;meta&gt;</code> di bawah ke dalam <code style="background:#f1f5f9;padding:1px 4px;border-radius:4px;">&lt;head&gt;</code>.
-          </p>
-          <div class="code-box" id="snippet-attr"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            <button type="button" id="copy-attr-btn" class="btn btn-sm">Salin Snippet Lengkap</button>
-            <button type="button" id="copy-meta-btn" class="btn btn-sm">Salin Tag Meta</button>
+        <div id="challenge-box" class="verify-section hidden">
+          <label>Kode verifikasi untuk <span id="chal-domain-label" style="color:var(--accent);"></span></label>
+          <div class="code-row">
+            <code class="code-text" id="snippet-attr"></code>
+            <button type="button" id="copy-attr-btn" class="btn btn-copy-dark">Salin Atribut</button>
           </div>
 
+          <details class="meta-details">
+            <summary>Alternatif: gunakan tag &lt;meta&gt;</summary>
+            <p class="meta-hint">Jika tidak bisa mengedit atribut widget, letakkan tag berikut di dalam <code>&lt;head&gt;</code>.</p>
+            <div class="code-row" style="margin-bottom:0;">
+              <code class="code-text" id="meta-code"></code>
+              <button type="button" id="copy-meta-btn" class="btn btn-copy-dark">Salin Tag Meta</button>
+            </div>
+          </details>
+
           <div class="field">
-            <label for="url-input"><span class="step-badge">3</span>Halaman yang sudah dipasang kode di atas</label>
+            <label for="url-input">URL halaman terpasang</label>
             <input id="url-input" type="url" placeholder="https://blog.domainanda.com/artikel-pertama" />
           </div>
 
-          <button type="button" id="verify-btn" class="btn btn-ok">Verifikasi &amp; Buka Komentar</button>
-          <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">
-            Setelah terverifikasi, browser ini otomatis diingat selama 90 hari. Jika nanti ganti HP/laptop, cukup klik tombol yang sama lagi.
+          <button type="button" id="verify-btn" class="btn btn-ok btn-block">Verifikasi &amp; Buka Komentar</button>
+          <p class="note-muted">
+            Setelah terverifikasi, sesi browser ini diingat selama 90 hari.
           </p>
         </div>
       </div>
@@ -308,11 +364,11 @@ export function getOwnerManageHTML(): string {
 
     <!-- Step 2: Owner Moderation View -->
     <section id="manage-view" class="hidden">
-      <div class="card" style="padding:18px 22px;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div class="card" style="padding:20px 24px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <h1 style="font-size:20px;margin:0;">Komentar di <span id="active-domain" style="color:var(--accent);"></span></h1>
-            <p style="font-size:13px;color:var(--muted);margin:2px 0 0;">Hanya komentar yang Anda setujui yang akan tampil di situs Anda. Kontak tamu tetap privat.</p>
+            <h1 style="font-size:22px;margin:0;">Komentar di <span id="active-domain" style="color:var(--accent);"></span></h1>
+            <p style="font-size:15px;color:var(--muted);margin:4px 0 0;">Hanya komentar yang Anda setujui yang akan tampil di situs Anda. Kontak tamu tetap privat.</p>
           </div>
           <button type="button" id="refresh-btn" class="btn btn-sm">Muat Ulang</button>
         </div>
@@ -361,6 +417,7 @@ export function getOwnerManageHTML(): string {
       var challengeBox = document.getElementById('challenge-box');
       var chalDomainLabel = document.getElementById('chal-domain-label');
       var snippetAttr = document.getElementById('snippet-attr');
+      var metaCodeEl = document.getElementById('meta-code');
       var copyAttrBtn = document.getElementById('copy-attr-btn');
       var copyMetaBtn = document.getElementById('copy-meta-btn');
       var urlInput = document.getElementById('url-input');
@@ -452,8 +509,10 @@ export function getOwnerManageHTML(): string {
             state.verifyCode = res.data.verifyCode;
             domainInput.value = res.data.domain;
             chalDomainLabel.textContent = res.data.domain;
-            var fullSnippet = '<div id="komen-thread" data-domain="' + res.data.domain + '" data-verify="' + res.data.verifyCode + '"></div>\\n<script src="' + window.location.origin + '/embed.js" async><\\/script>';
-            snippetAttr.textContent = fullSnippet;
+            var verifyAttr = 'data-verify="' + res.data.verifyCode + '"';
+            var metaTag = '<meta name="komen-verify" content="' + res.data.verifyCode + '">';
+            snippetAttr.textContent = verifyAttr;
+            if (metaCodeEl) metaCodeEl.textContent = metaTag;
             var slugPart = initialSlug.indexOf('/') === 0 ? initialSlug : '/' + initialSlug;
             urlInput.value = 'https://' + res.data.domain + (initialDomain === res.data.domain ? slugPart : '/');
             challengeBox.classList.remove('hidden');
@@ -467,8 +526,8 @@ export function getOwnerManageHTML(): string {
       });
 
       copyAttrBtn.addEventListener('click', function () {
-        var fullSnippet = '<div id="komen-thread" data-domain="' + state.domain + '" data-verify="' + state.verifyCode + '"></div>\\n<script src="' + window.location.origin + '/embed.js" async><\\/script>';
-        copyText(fullSnippet, copyAttrBtn, 'Salin Snippet Lengkap');
+        var verifyAttr = 'data-verify="' + state.verifyCode + '"';
+        copyText(verifyAttr, copyAttrBtn, 'Salin Atribut');
       });
 
       copyMetaBtn.addEventListener('click', function () {
