@@ -172,28 +172,33 @@ export function getOwnerManageHTML(): string {
       flex-shrink: 0;
     }
     .btn-copy-dark:hover { background: #334155; }
-    details.meta-details {
-      border: 1px solid var(--border);
+    .meta-fallback {
+      border: 1px solid var(--warn-border);
       border-radius: 10px;
-      background: #f8fafc;
-      padding: 12px 14px;
-      margin-bottom: 20px;
+      background: var(--warn-bg);
+      padding: 16px;
+      margin-top: 18px;
     }
-    details.meta-details summary {
-      cursor: pointer;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-      list-style-position: outside;
-    }
-    details.meta-details[open] summary {
-      margin-bottom: 10px;
+    .meta-fallback-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--warn-text);
+      margin: 0 0 6px;
     }
     .meta-hint {
-      font-size: 14px;
-      color: var(--muted);
-      margin: 0 0 8px;
+      font-size: 14.5px;
+      color: #78350f;
+      margin: 0 0 10px;
+      line-height: 1.55;
     }
+    .meta-list {
+      margin: 0 0 12px;
+      padding-left: 18px;
+      font-size: 14.5px;
+      color: #78350f;
+      line-height: 1.55;
+    }
+    .meta-list li { margin-bottom: 6px; }
     .note-muted {
       font-size: 14px;
       color: var(--muted);
@@ -335,19 +340,10 @@ export function getOwnerManageHTML(): string {
 
         <div id="challenge-box" class="verify-section hidden">
           <label>Kode verifikasi untuk <span id="chal-domain-label" style="color:var(--accent);"></span></label>
-          <div class="code-row">
+          <div class="code-row" style="margin-bottom:18px;">
             <code class="code-text" id="snippet-attr"></code>
             <button type="button" id="copy-attr-btn" class="btn btn-copy-dark">Salin Atribut</button>
           </div>
-
-          <details class="meta-details">
-            <summary>Alternatif: gunakan tag &lt;meta&gt;</summary>
-            <p class="meta-hint">Jika tidak bisa mengedit atribut widget, letakkan tag berikut di dalam <code>&lt;head&gt;</code>.</p>
-            <div class="code-row" style="margin-bottom:0;">
-              <code class="code-text" id="meta-code"></code>
-              <button type="button" id="copy-meta-btn" class="btn btn-copy-dark">Salin Tag Meta</button>
-            </div>
-          </details>
 
           <div class="field">
             <label for="url-input">URL halaman terpasang</label>
@@ -358,6 +354,18 @@ export function getOwnerManageHTML(): string {
           <p class="note-muted">
             Setelah terverifikasi, sesi browser ini diingat selama 90 hari.
           </p>
+
+          <div id="meta-fallback" class="meta-fallback hidden">
+            <p class="meta-fallback-title">Kode belum terbaca otomatis?</p>
+            <ul class="meta-list">
+              <li>Pastikan URL di atas adalah <strong>halaman artikel</strong> yang memuat kolom komentar (bukan beranda jika komentar hanya ada di artikel).</li>
+              <li>Jika komentar sudah tampil tapi tetap belum terbaca, tempelkan 1 baris cadangan ini di bagian kepala (<code>&lt;head&gt;</code>) situs Anda, simpan, lalu klik <strong>Verifikasi &amp; Buka Komentar</strong> lagi:</li>
+            </ul>
+            <div class="code-row" style="margin:0;">
+              <code class="code-text" id="meta-code"></code>
+              <button type="button" id="copy-meta-btn" class="btn btn-copy-dark">Salin Tag Meta</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -417,6 +425,7 @@ export function getOwnerManageHTML(): string {
       var challengeBox = document.getElementById('challenge-box');
       var chalDomainLabel = document.getElementById('chal-domain-label');
       var snippetAttr = document.getElementById('snippet-attr');
+      var metaFallback = document.getElementById('meta-fallback');
       var metaCodeEl = document.getElementById('meta-code');
       var copyAttrBtn = document.getElementById('copy-attr-btn');
       var copyMetaBtn = document.getElementById('copy-meta-btn');
@@ -513,6 +522,7 @@ export function getOwnerManageHTML(): string {
             var metaTag = '<meta name="komen-verify" content="' + res.data.verifyCode + '">';
             snippetAttr.textContent = verifyAttr;
             if (metaCodeEl) metaCodeEl.textContent = metaTag;
+            if (metaFallback) metaFallback.classList.add('hidden');
             var slugPart = initialSlug.indexOf('/') === 0 ? initialSlug : '/' + initialSlug;
             urlInput.value = 'https://' + res.data.domain + (initialDomain === res.data.domain ? slugPart : '/');
             challengeBox.classList.remove('hidden');
@@ -551,9 +561,14 @@ export function getOwnerManageHTML(): string {
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              showMsg((res.data && res.data.error) || 'Verifikasi gagal.', 'err');
+              var errText = (res.data && res.data.error) || 'Verifikasi gagal.';
+              showMsg(errText, 'err');
+              if (metaFallback && state.verifyCode) {
+                metaFallback.classList.remove('hidden');
+              }
               return;
             }
+            if (metaFallback) metaFallback.classList.add('hidden');
             showMsg('Berhasil! Situs ' + res.data.domain + ' sudah terverifikasi.', 'ok');
             enterManageMode(res.data.domain);
           })
