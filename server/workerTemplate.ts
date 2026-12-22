@@ -105,20 +105,40 @@ function normalizeDomain(input) {
     .toLowerCase()
     .replace(/^https?:\\/\\//, "")
     .replace(/\\/.*$/, "")
-    .replace(/:\\d+$/, "");
+    .replace(/:\\d+$/, "")
+    .replace(/\\.+$/, "");
+}
+
+function verifyOwnerCsrf(request, url) {
+  const xrw = (request.headers.get("X-Requested-With") || "").trim();
+  if (xrw === "komen-owner") return true;
+  const originHeader = request.headers.get("Origin");
+  if (!originHeader) return false;
+  try {
+    return new URL(originHeader).host === url.host;
+  } catch (_e) {
+    return false;
+  }
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
-    const origin = request.headers.get("Origin") || "*";
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Access-Control-Expose-Headers": "X-Cache-Status, Link",
-    };
+    const isOwnerApi = path.startsWith("/api/owner/");
+    const reqOrigin = request.headers.get("Origin") || "";
+    const corsHeaders = isOwnerApi
+      ? {
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, X-Requested-With",
+          "Vary": "Origin",
+        }
+      : {
+          "Access-Control-Allow-Origin": reqOrigin || "*",
+          "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Expose-Headers": "X-Cache-Status, Link",
+        };
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
@@ -452,29 +472,48 @@ export default {
         }
 
         if (path === "/api/owner/verify" && request.method === "POST") {
-          const body = await request.json();
-          const dom = normalizeDomain(body.domain);
-          const rawUrl = String(body.url || "").trim();
-          if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
-            return jsonResponse({ error: "Domain tidak valid." }, 400, corsHeaders);
+          const body = await request.json().catch(() => ({}));
+          const rawUrl = String((body && body.url) || "").trim();
+          const claimedDomain = body && body.domain ? normalizeDomain(body.domain) : "";
+          if (!rawUrl) {
+            return jsonResponse({ error: "Masukkan URL halaman yang sudah dipasang widget komen.web.id.", reason: "invalid_url" }, 400, corsHeaders);
           }
+          const candidateUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
           let parsedUrl;
           try {
-            parsedUrl = new URL(rawUrl);
+            parsedUrl = new URL(candidateUrl);
           } catch (_e) {
-            return jsonResponse({ error: "URL halaman tidak valid." }, 400, corsHeaders);
+            return jsonResponse({ error: "Format URL tidak valid. Contoh yang benar: https://blog.com/", reason: "invalid_url" }, 400, corsHeaders);
           }
           if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
-            return jsonResponse({ error: "URL harus memakai https:// atau http://." }, 400, corsHeaders);
+            return jsonResponse({ error: "URL harus memakai https:// atau http://.", reason: "invalid_url" }, 400, corsHeaders);
           }
-          if (normalizeDomain(parsedUrl.hostname) !== dom) {
-            return jsonResponse({ error: "URL harus berada pada domain/subdomain " + dom + "." }, 400, corsHeaders);
+          if (parsedUrl.username || parsedUrl.password) {
+            return jsonResponse({ error: "URL tidak boleh menyertakan kredensial.", reason: "invalid_url" }, 400, corsHeaders);
+          }
+          const dom = normalizeDomain(parsedUrl.hostname);
+          if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
+            return jsonResponse({ error: "Alamat domain tidak diizinkan (gunakan domain publik website Anda).", reason: "blocked_host" }, 400, corsHeaders);
+          }
+          if (claimedDomain && claimedDomain !== dom) {
+            return jsonResponse({
+              error: "Domain pada URL (" + dom + ") tidak cocok dengan domain yang diminta (" + claimedDomain + ").",
+              reason: "domain_mismatch",
+              domain: dom,
+            }, 400, corsHeaders);
           }
 
           const verifyCode = await ensureVerifyCode(env, dom);
-          const check = await fetchAndVerifyPage(parsedUrl.toString(), verifyCode);
+          const check = await fetchAndVerifyPage(parsedUrl.toString(), dom, verifyCode);
           if (!check.ok) {
-            return jsonResponse({ error: check.error }, 400, corsHeaders);
+            return jsonResponse({
+              error: check.error,
+              reason: check.reason || "verify_failed",
+              domain: dom,
+              verifyCode,
+              widgetFound: !!check.widgetFound,
+              suggestedPath: "/verifikasi-komen",
+            }, 400, corsHeaders);
           }
 
           await env.DB.prepare(
@@ -489,7 +528,9 @@ export default {
           ).bind(tokenHash, dom, expiresAt).run();
 
           const isSecure = url.protocol === "https:";
-          const cookie = "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400) + (isSecure ? "; Secure" : "");
+          const cookie = isSecure
+            ? "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=" + (90 * 86400)
+            : "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400);
           return new Response(JSON.stringify({ success: true, domain: dom }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
@@ -497,13 +538,18 @@ export default {
         }
 
         if (path === "/api/owner/logout" && request.method === "POST") {
+          if (!verifyOwnerCsrf(request, url)) {
+            return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
+          }
           const rawToken = getCookieValue(request, "komen_owner_session");
           if (rawToken) {
             const tokenHash = await sha256Hex(rawToken);
             await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?").bind(tokenHash).run();
           }
           const isSecure = url.protocol === "https:";
-          const cookie = "komen_owner_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (isSecure ? "; Secure" : "");
+          const cookie = isSecure
+            ? "komen_owner_session=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0"
+            : "komen_owner_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
           return new Response(JSON.stringify({ success: true }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
@@ -518,6 +564,10 @@ export default {
         const ownerSession = await requireOwnerSession(request, env);
         if (!ownerSession) {
           return jsonResponse({ error: "Sesi pemilik situs tidak aktif. Silakan verifikasi ulang." }, 401, corsHeaders);
+        }
+
+        if (request.method === "POST" && !verifyOwnerCsrf(request, url)) {
+          return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
         }
 
         if (path === "/api/owner/me" && request.method === "GET") {
@@ -898,14 +948,25 @@ function getCookieValue(request, name) {
 }
 
 function isBlockedVerifyHost(host) {
-  const h = String(host || "").toLowerCase();
-  return (
+  const h = String(host || "").toLowerCase().replace(/\\.+$/, "");
+  if (!h || !h.includes(".")) return true;
+  if (h.includes(":") || h.includes("[") || h.includes("]")) return true;
+  if (!/^[a-z0-9.-]+$/.test(h)) return true;
+  if (h.startsWith(".") || h.includes("..")) return true;
+  if (
     h === "localhost" ||
-    h === "::1" ||
-    /^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(h) ||
+    h === "0.0.0.0" ||
+    h === "metadata.google.internal" ||
+    h.endsWith(".localhost") ||
     h.endsWith(".local") ||
-    h.endsWith(".internal")
-  );
+    h.endsWith(".internal") ||
+    h.endsWith(".home.arpa")
+  ) return true;
+  if (/^\\d+(\\.\\d+){0,3}$/.test(h)) return true;
+  if (/^0x[0-9a-f]+$/i.test(h)) return true;
+  const labels = h.split(".");
+  if (labels.some((lbl) => !lbl || lbl.startsWith("-") || lbl.endsWith("-"))) return true;
+  return false;
 }
 
 async function ensureVerifyCode(env, domain) {
@@ -922,18 +983,54 @@ async function ensureVerifyCode(env, domain) {
   return code;
 }
 
-async function fetchAndVerifyPage(targetUrl, verifyCode) {
+async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
-    const res = await fetch(targetUrl, {
-      method: "GET",
-      redirect: "follow",
-      signal: controller.signal,
-      headers: { "User-Agent": "komen.web.id-verifier/1.0" },
-    });
+    let currentUrl = targetUrl;
+    let res = null;
+    for (let hop = 0; hop < 4; hop++) {
+      let hopUrl;
+      try {
+        hopUrl = new URL(currentUrl);
+      } catch (_e) {
+        return { ok: false, reason: "invalid_url", error: "Alamat pengalihan (redirect) tidak valid." };
+      }
+      if (hopUrl.protocol !== "https:" && hopUrl.protocol !== "http:") {
+        return { ok: false, reason: "blocked_host", error: "Halaman mengarah ke protokol yang tidak diizinkan." };
+      }
+      const hopHost = normalizeDomain(hopUrl.hostname);
+      if (isBlockedVerifyHost(hopHost)) {
+        return { ok: false, reason: "blocked_host", error: "Halaman mengarah ke alamat lokal/privat yang tidak diizinkan." };
+      }
+      if (hopHost !== expectedDomain) {
+        return {
+          ok: false,
+          reason: "domain_mismatch",
+          error: "URL mengalihkan (redirect) ke domain berbeda (" + hopHost + "). Gunakan URL akhir di domain " + expectedDomain + ".",
+        };
+      }
+      res = await fetch(hopUrl.toString(), {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: { "User-Agent": "komen.web.id-verifier/1.0" },
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get("Location");
+        if (!location) {
+          return { ok: false, reason: "http_error", error: "Halaman mengembalikan redirect tanpa alamat tujuan." };
+        }
+        currentUrl = new URL(location, hopUrl.toString()).toString();
+        continue;
+      }
+      break;
+    }
+    if (!res || (res.status >= 300 && res.status < 400)) {
+      return { ok: false, reason: "unreachable", error: "Terlalu banyak pengalihan (redirect) pada halaman tersebut." };
+    }
     if (!res.ok) {
-      return { ok: false, error: "Halaman merespons HTTP " + res.status + ". Pastikan URL dapat diakses publik." };
+      return { ok: false, reason: "http_error", error: "Halaman merespons HTTP " + res.status + ". Pastikan URL dapat diakses publik." };
     }
     const text = (await res.text()).slice(0, 524288);
     const escaped = verifyCode.replace(/[-/\\\\^$*+?.()|[\\]{}]/g, "\\\\$&");
@@ -943,12 +1040,23 @@ async function fetchAndVerifyPage(targetUrl, verifyCode) {
     if (attrRe.test(text) || metaRe.test(text) || metaRevRe.test(text)) {
       return { ok: true };
     }
+    const widgetFound = /id\\s*=\\s*["']?komen-thread["']?/i.test(text) || /komen\\.web\\.id\\/embed\\.js/i.test(text);
+    if (widgetFound) {
+      return {
+        ok: false,
+        reason: "verify_code_missing",
+        widgetFound: true,
+        error: "Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.",
+      };
+    }
     return {
       ok: false,
-      error: "Kode verifikasi " + verifyCode + " belum ditemukan di HTML halaman tersebut. Pastikan sudah disimpan & dipublikasikan.",
+      reason: "widget_not_found",
+      widgetFound: false,
+      error: "Widget komen.web.id belum terbaca di URL ini. Pastikan URL mengarah ke halaman yang sudah dipasang widget.",
     };
   } catch (_e) {
-    return { ok: false, error: "Halaman gagal dijangkau. Periksa kembali alamat URL Anda." };
+    return { ok: false, reason: "unreachable", error: "Halaman tidak dapat diakses. Periksa kembali alamat URL Anda." };
   } finally {
     clearTimeout(timer);
   }

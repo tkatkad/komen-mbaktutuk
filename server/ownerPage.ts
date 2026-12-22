@@ -172,37 +172,62 @@ export function getOwnerManageHTML(): string {
       flex-shrink: 0;
     }
     .btn-copy-dark:hover { background: #334155; }
-    .meta-fallback {
-      border: 1px solid var(--warn-border);
-      border-radius: 10px;
-      background: var(--warn-bg);
-      padding: 16px;
-      margin-top: 18px;
+    .recovery-box {
+      margin-top: 22px;
     }
-    .meta-fallback-title {
+    details.recovery-details {
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      background: var(--warn-bg);
+      padding: 14px 18px;
+    }
+    details.recovery-details summary {
+      cursor: pointer;
       font-size: 16px;
       font-weight: 700;
       color: var(--warn-text);
+      line-height: 1.45;
+    }
+    details.recovery-details[open] summary {
+      margin-bottom: 14px;
+    }
+    .recovery-option {
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .recovery-option:last-child {
+      margin-bottom: 0;
+    }
+    .recovery-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
       margin: 0 0 6px;
     }
-    .meta-hint {
-      font-size: 14.5px;
-      color: #78350f;
+    .recovery-desc {
+      font-size: 15px;
+      color: var(--muted);
       margin: 0 0 10px;
       line-height: 1.55;
     }
-    .meta-list {
-      margin: 0 0 12px;
-      padding-left: 18px;
-      font-size: 14.5px;
-      color: #78350f;
-      line-height: 1.55;
-    }
-    .meta-list li { margin-bottom: 6px; }
-    .note-muted {
+    .recovery-slug {
+      display: inline-block;
+      background: #f1f5f9;
+      color: var(--text);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 14px;
+      word-break: break-all;
+    }
+    .note-muted {
+      font-size: 15px;
       color: var(--muted);
-      margin: 12px 0 0;
+      margin: 14px 0 0;
+      text-align: center;
     }
     .alert {
       padding: 12px 15px;
@@ -322,50 +347,50 @@ export function getOwnerManageHTML(): string {
   <main class="wrap">
     <div id="global-msg" class="alert hidden"></div>
 
-    <!-- Step 1: Verify View (deduplicated: verification only) -->
+    <!-- Step 1: Verify View (single URL verification with progressive-disclosure recovery) -->
     <section id="verify-view" class="hidden">
       <div class="card">
-        <h1>Verifikasi Pemilik Website</h1>
+        <h1>Kelola Komentar Website Anda</h1>
         <p class="sub">
-          Pastikan domain Anda memiliki kode verifikasi di bawah untuk membuka halaman moderasi komentar.
+          Sistem akan memeriksa kecocokan domain URL, keberadaan widget komen.web.id di halaman tersebut, serta mengikat akses ke sesi browser 90 hari.
         </p>
 
-        <div class="field" style="margin-bottom:0;">
-          <label for="domain-input">Domain atau subdomain</label>
-          <div class="stack-row">
-            <input id="domain-input" type="text" placeholder="contoh: blog.domainanda.com" autocomplete="off" />
-            <button type="button" id="get-code-btn" class="btn btn-primary">Lihat Kode Verifikasi</button>
-          </div>
+        <div class="field">
+          <label for="url-input">URL halaman terpasang</label>
+          <input id="url-input" type="url" placeholder="https://blog.com/" autocomplete="url" />
         </div>
 
-        <div id="challenge-box" class="verify-section hidden">
-          <label>Kode verifikasi untuk <span id="chal-domain-label" style="color:var(--accent);"></span></label>
-          <div class="code-row" style="margin-bottom:18px;">
-            <code class="code-text" id="snippet-attr"></code>
-            <button type="button" id="copy-attr-btn" class="btn btn-copy-dark">Salin Atribut</button>
-          </div>
+        <button type="button" id="verify-btn" class="btn btn-primary btn-block" style="font-size:16px;padding:14px 18px;">Verifikasi &amp; Buka Komentar</button>
+        <p class="note-muted">
+          Setelah terverifikasi, sesi browser ini diingat selama 90 hari.
+        </p>
 
-          <div class="field">
-            <label for="url-input">URL halaman terpasang</label>
-            <input id="url-input" type="url" placeholder="https://blog.domainanda.com/artikel-pertama" />
-          </div>
+        <div id="recovery-box" class="recovery-box hidden">
+          <details id="recovery-details" class="recovery-details">
+            <summary>Opsi pemulihan verifikasi (bila gagal otomatis)</summary>
 
-          <button type="button" id="verify-btn" class="btn btn-ok btn-block">Verifikasi &amp; Buka Komentar</button>
-          <p class="note-muted">
-            Setelah terverifikasi, sesi browser ini diingat selama 90 hari.
-          </p>
-
-          <div id="meta-fallback" class="meta-fallback hidden">
-            <p class="meta-fallback-title">Kode belum terbaca otomatis?</p>
-            <ul class="meta-list">
-              <li>Pastikan URL di atas adalah <strong>halaman artikel</strong> yang memuat kolom komentar (bukan beranda jika komentar hanya ada di artikel).</li>
-              <li>Jika komentar sudah tampil tapi tetap belum terbaca, tempelkan 1 baris cadangan ini di bagian kepala (<code>&lt;head&gt;</code>) situs Anda, simpan, lalu klik <strong>Verifikasi &amp; Buka Komentar</strong> lagi:</li>
-            </ul>
-            <div class="code-row" style="margin:0;">
-              <code class="code-text" id="meta-code"></code>
-              <button type="button" id="copy-meta-btn" class="btn btn-copy-dark">Salin Tag Meta</button>
+            <div class="recovery-option">
+              <p class="recovery-title">a) Buat halaman khusus di domain yang sama</p>
+              <p class="recovery-desc">
+                Buat 1 halaman/slug baru misalnya <span class="recovery-slug" id="recovery-slug-example"></span> yang memuat kode di bawah, lalu masukkan URL halaman tersebut di kolom atas dan klik verifikasi lagi.
+              </p>
+              <div class="code-row" style="margin:0;">
+                <code class="code-text" id="recovery-page-code"></code>
+                <button type="button" id="copy-page-btn" class="btn btn-copy-dark">Salin Kode Halaman</button>
+              </div>
             </div>
-          </div>
+
+            <div class="recovery-option">
+              <p class="recovery-title">b) Pasang 1 baris tag &lt;meta&gt; di &lt;head&gt;</p>
+              <p class="recovery-desc">
+                Khusus kasus sulit (misalnya tema dinamis), letakkan tag berikut di bagian kepala (<code>&lt;head&gt;</code>) situs <strong id="recovery-domain-label"></strong>, simpan, lalu klik verifikasi lagi.
+              </p>
+              <div class="code-row" style="margin:0;">
+                <code class="code-text" id="meta-code"></code>
+                <button type="button" id="copy-meta-btn" class="btn btn-copy-dark">Salin Tag Meta</button>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -420,17 +445,16 @@ export function getOwnerManageHTML(): string {
       var navDomain = document.getElementById('nav-domain');
       var logoutBtn = document.getElementById('logout-btn');
 
-      var domainInput = document.getElementById('domain-input');
-      var getCodeBtn = document.getElementById('get-code-btn');
-      var challengeBox = document.getElementById('challenge-box');
-      var chalDomainLabel = document.getElementById('chal-domain-label');
-      var snippetAttr = document.getElementById('snippet-attr');
-      var metaFallback = document.getElementById('meta-fallback');
-      var metaCodeEl = document.getElementById('meta-code');
-      var copyAttrBtn = document.getElementById('copy-attr-btn');
-      var copyMetaBtn = document.getElementById('copy-meta-btn');
       var urlInput = document.getElementById('url-input');
       var verifyBtn = document.getElementById('verify-btn');
+      var recoveryBox = document.getElementById('recovery-box');
+      var recoveryDetails = document.getElementById('recovery-details');
+      var recoverySlugExample = document.getElementById('recovery-slug-example');
+      var recoveryDomainLabel = document.getElementById('recovery-domain-label');
+      var recoveryPageCode = document.getElementById('recovery-page-code');
+      var copyPageBtn = document.getElementById('copy-page-btn');
+      var metaCodeEl = document.getElementById('meta-code');
+      var copyMetaBtn = document.getElementById('copy-meta-btn');
 
       var activeDomainEl = document.getElementById('active-domain');
       var refreshBtn = document.getElementById('refresh-btn');
@@ -456,7 +480,13 @@ export function getOwnerManageHTML(): string {
         pushEndpoint: ''
       };
 
-      if (initialDomain) domainInput.value = initialDomain;
+      function prefillInitialUrl() {
+        if (initialDomain) {
+          var slugPart = initialSlug.indexOf('/') === 0 ? initialSlug : '/' + initialSlug;
+          urlInput.value = 'https://' + initialDomain + slugPart;
+        }
+      }
+      prefillInitialUrl();
 
       function showMsg(text, kind) {
         if (!text) {
@@ -499,80 +529,74 @@ export function getOwnerManageHTML(): string {
         });
       }
 
-      function loadChallenge(dom) {
-        showMsg('');
-        var clean = String(dom || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
-        if (!clean || clean.indexOf('.') === -1) {
-          showMsg('Masukkan nama domain yang valid (mis. blog.domainanda.com).', 'err');
-          return;
-        }
-        getCodeBtn.disabled = true;
-        fetch('/api/owner/challenge?domain=' + encodeURIComponent(clean))
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
-            if (!res.ok) {
-              showMsg((res.data && res.data.error) || 'Gagal membuat kode verifikasi.', 'err');
-              return;
-            }
-            state.domain = res.data.domain;
-            state.verifyCode = res.data.verifyCode;
-            domainInput.value = res.data.domain;
-            chalDomainLabel.textContent = res.data.domain;
-            var verifyAttr = 'data-verify="' + res.data.verifyCode + '"';
-            var metaTag = '<meta name="komen-verify" content="' + res.data.verifyCode + '">';
-            snippetAttr.textContent = verifyAttr;
-            if (metaCodeEl) metaCodeEl.textContent = metaTag;
-            if (metaFallback) metaFallback.classList.add('hidden');
-            var slugPart = initialSlug.indexOf('/') === 0 ? initialSlug : '/' + initialSlug;
-            urlInput.value = 'https://' + res.data.domain + (initialDomain === res.data.domain ? slugPart : '/');
-            challengeBox.classList.remove('hidden');
-          })
-          .catch(function () { showMsg('Koneksi bermasalah. Coba lagi.', 'err'); })
-          .finally(function () { getCodeBtn.disabled = false; });
+      function hideRecovery() {
+        if (recoveryBox) recoveryBox.classList.add('hidden');
+        if (recoveryDetails) recoveryDetails.removeAttribute('open');
       }
 
-      getCodeBtn.addEventListener('click', function () {
-        loadChallenge(domainInput.value);
-      });
+      function populateRecovery(dom, code, suggestedPath) {
+        if (!dom || !code || !recoveryBox) return;
+        state.domain = dom;
+        state.verifyCode = code;
+        var pathSlug = suggestedPath || '/verifikasi-komen';
+        var pageSnippet = '<div id="komen-thread" data-domain="' + dom + '" data-verify="' + code + '"></div>';
+        var metaTag = '<meta name="komen-verify" content="' + code + '">';
+        if (recoverySlugExample) recoverySlugExample.textContent = 'https://' + dom + pathSlug;
+        if (recoveryDomainLabel) recoveryDomainLabel.textContent = dom;
+        if (recoveryPageCode) recoveryPageCode.textContent = pageSnippet;
+        if (metaCodeEl) metaCodeEl.textContent = metaTag;
+        if (recoveryDetails) recoveryDetails.removeAttribute('open');
+        recoveryBox.classList.remove('hidden');
+      }
 
-      copyAttrBtn.addEventListener('click', function () {
-        var verifyAttr = 'data-verify="' + state.verifyCode + '"';
-        copyText(verifyAttr, copyAttrBtn, 'Salin Atribut');
+      copyPageBtn.addEventListener('click', function () {
+        var pageSnippet = '<div id="komen-thread" data-domain="' + state.domain + '" data-verify="' + state.verifyCode + '"></div>';
+        copyText(pageSnippet, copyPageBtn, 'Salin Kode Halaman');
       });
 
       copyMetaBtn.addEventListener('click', function () {
         copyText('<meta name="komen-verify" content="' + state.verifyCode + '">', copyMetaBtn, 'Salin Tag Meta');
       });
 
+      urlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          verifyBtn.click();
+        }
+      });
+
       verifyBtn.addEventListener('click', function () {
         showMsg('');
-        var checkUrl = (urlInput.value || '').trim();
-        if (!checkUrl) {
-          showMsg('Masukkan alamat halaman yang sudah dipasang kode verifikasi.', 'err');
+        var rawInput = (urlInput.value || '').trim();
+        if (!rawInput) {
+          showMsg('Masukkan URL halaman yang sudah dipasang widget komen.web.id.', 'err');
           return;
         }
+        var normalizedUrl = /^https?:\\/\\//i.test(rawInput) ? rawInput : 'https://' + rawInput;
         verifyBtn.disabled = true;
         verifyBtn.textContent = 'Memeriksa halaman...';
         fetch('/api/owner/verify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ domain: state.domain, url: checkUrl })
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
+          body: JSON.stringify({ url: normalizedUrl })
         })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              var errText = (res.data && res.data.error) || 'Verifikasi gagal.';
+              var errText = (res.data && res.data.error) || 'Verifikasi belum berhasil. Periksa kembali URL Anda.';
               showMsg(errText, 'err');
-              if (metaFallback && state.verifyCode) {
-                metaFallback.classList.remove('hidden');
+              if (res.data && res.data.domain && res.data.verifyCode) {
+                populateRecovery(res.data.domain, res.data.verifyCode, res.data.suggestedPath);
+              } else {
+                hideRecovery();
               }
               return;
             }
-            if (metaFallback) metaFallback.classList.add('hidden');
+            hideRecovery();
             showMsg('Berhasil! Situs ' + res.data.domain + ' sudah terverifikasi.', 'ok');
             enterManageMode(res.data.domain);
           })
-          .catch(function () { showMsg('Koneksi bermasalah saat verifikasi.', 'err'); })
+          .catch(function () { showMsg('Koneksi bermasalah saat verifikasi. Coba lagi sebentar.', 'err'); })
           .finally(function () {
             verifyBtn.disabled = false;
             verifyBtn.textContent = 'Verifikasi & Buka Komentar';
@@ -580,19 +604,22 @@ export function getOwnerManageHTML(): string {
       });
 
       logoutBtn.addEventListener('click', function () {
-        fetch('/api/owner/logout', { method: 'POST' }).finally(function () {
+        fetch('/api/owner/logout', { method: 'POST', headers: { 'X-Requested-With': 'komen-owner' } }).finally(function () {
           state.domain = '';
+          state.verifyCode = '';
+          hideRecovery();
           manageView.classList.add('hidden');
           verifyView.classList.remove('hidden');
           logoutBtn.classList.add('hidden');
           navDomain.textContent = '';
+          prefillInitialUrl();
           showMsg('Anda sudah keluar dari sesi pengelolaan.', 'ok');
-          if (initialDomain) loadChallenge(initialDomain);
         });
       });
 
       function enterManageMode(dom) {
         state.domain = dom;
+        hideRecovery();
         verifyView.classList.add('hidden');
         manageView.classList.remove('hidden');
         logoutBtn.classList.remove('hidden');
@@ -611,7 +638,7 @@ export function getOwnerManageHTML(): string {
               verifyView.classList.remove('hidden');
               logoutBtn.classList.add('hidden');
               navDomain.textContent = '';
-              if (initialDomain) loadChallenge(initialDomain);
+              prefillInitialUrl();
               return null;
             }
             return r.json();
@@ -708,7 +735,7 @@ export function getOwnerManageHTML(): string {
         showMsg('');
         fetch('/api/owner/action', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
           body: JSON.stringify(payload)
         })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
@@ -791,7 +818,7 @@ export function getOwnerManageHTML(): string {
               var ep = sub ? sub.endpoint : state.pushEndpoint;
               return fetch('/api/owner/push/unsubscribe', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
                 body: JSON.stringify({ endpoint: ep })
               }).then(function () { return sub ? sub.unsubscribe() : true; });
             })
@@ -821,7 +848,7 @@ export function getOwnerManageHTML(): string {
             var json = sub.toJSON();
             return fetch('/api/owner/push/subscribe', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
               body: JSON.stringify({
                 endpoint: json.endpoint,
                 p256dh: json.keys && json.keys.p256dh,
@@ -843,7 +870,7 @@ export function getOwnerManageHTML(): string {
 
       pushTestBtn.addEventListener('click', function () {
         pushTestBtn.disabled = true;
-        fetch('/api/owner/push/test', { method: 'POST' })
+        fetch('/api/owner/push/test', { method: 'POST', headers: { 'X-Requested-With': 'komen-owner' } })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
@@ -864,12 +891,12 @@ export function getOwnerManageHTML(): string {
             enterManageMode(me.domain);
           } else {
             verifyView.classList.remove('hidden');
-            if (initialDomain) loadChallenge(initialDomain);
+            prefillInitialUrl();
           }
         })
         .catch(function () {
           verifyView.classList.remove('hidden');
-          if (initialDomain) loadChallenge(initialDomain);
+          prefillInitialUrl();
         });
     })();
   </script>
