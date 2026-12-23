@@ -6,6 +6,7 @@ import { CommentSeederPanel } from './components/CommentSeederPanel';
 import { DomainsPanel } from './components/DomainsPanel';
 import { SetupGuidePanel } from './components/SetupGuidePanel';
 import { FooterConfigPanel } from './components/FooterConfigPanel';
+import { SiteFooter } from './components/SiteFooter';
 import type { AdminStats, CommentRecord, DomainRecord, FooterConfig, NotificationLog, PublicConfig, TabKey } from './types';
 
 const INITIAL_STATS: AdminStats = {
@@ -18,7 +19,7 @@ const INITIAL_STATS: AdminStats = {
 
 function getInitialTab(): TabKey {
   const path = window.location.pathname;
-  if (path.startsWith('/admin')) return 'admin';
+  if (path.startsWith('/adminkomen')) return 'admin';
   if (path.startsWith('/seeder')) return 'seeder';
   if (path.startsWith('/domains')) return 'domains';
   if (path.startsWith('/setup')) return 'setup';
@@ -46,7 +47,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<{ domain: string; slug: string; lang?: 'id' | 'en'; tick: number } | null>(null);
   const [footerConfig, setFooterConfig] = useState<FooterConfig>({
-    customText: 'Form Komentar gratis yang ringan, cepat, dan terbuka.',
+    customText: '',
     customLinks: [],
   });
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
@@ -57,7 +58,7 @@ export default function App() {
 
   const loadFooterConfig = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/footer', { headers: authHeaders() });
+      const res = await fetch('/api/public-footer');
       if (res.ok) {
         const data = (await res.json()) as FooterConfig;
         setFooterConfig(data);
@@ -65,7 +66,7 @@ export default function App() {
     } catch {
       // ignore
     }
-  }, [authHeaders]);
+  }, []);
 
   const notify = useCallback((msg: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ msg, tone });
@@ -144,11 +145,19 @@ export default function App() {
     return () => window.removeEventListener('komen:submitted', onSubmitted);
   }, [loadAdminData]);
 
+  useEffect(() => {
+    const onPopState = () => {
+      setTab(getInitialTab());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const switchTab = (next: TabKey) => {
     setTab(next);
     const urlMap: Record<TabKey, string> = {
       preview: '/preview',
-      admin: '/admin',
+      admin: '/adminkomen',
       seeder: '/seeder',
       domains: '/domains',
       setup: '/setup',
@@ -263,7 +272,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex flex-col items-start gap-0.5">
@@ -313,7 +322,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         {tab === 'preview' && (
           <WidgetPreview
             apiBase={config.apiBase}
@@ -396,6 +405,8 @@ export default function App() {
           {toast.msg}
         </div>
       )}
+
+      <SiteFooter footerConfig={footerConfig} />
     </div>
   );
 }

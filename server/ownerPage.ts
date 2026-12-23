@@ -1,4 +1,5 @@
 import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export function getOwnerManageHTML(): string {
   return `<!doctype html>
@@ -312,8 +313,7 @@ export function getOwnerManageHTML(): string {
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .hidden { display: none !important; }
     .empty { text-align: center; color: var(--muted); padding: 32px 14px; font-size: 16px; }
-    .foot { text-align: center; font-size: 14px; color: var(--muted); margin-top: 28px; }
-    .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    ${SHARED_FOOTER_CSS}
   </style>
 </head>
 <body>
@@ -411,10 +411,9 @@ export function getOwnerManageHTML(): string {
       <div id="comments-box"></div>
     </section>
 
-    <div class="foot">
-      komen.web.id &bull; <a href="/">Panduan Utama</a>
-    </div>
   </main>
+
+  ${renderSharedFooterHTML('', 'id')}
 
   <script>
     (function () {

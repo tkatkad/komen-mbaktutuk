@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LayoutTemplate, Plus, Trash2, Save, ExternalLink } from 'lucide-react';
 import type { FooterConfig, FooterCustomLink } from '../types';
 
@@ -25,6 +25,11 @@ export function FooterConfigPanel({
   const [newUrl, setNewUrl] = useState('');
   const [newCol, setNewCol] = useState<1 | 2 | 3>(2);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setCustomText(footerConfig.customText || '');
+    setLinks(footerConfig.customLinks || []);
+  }, [footerConfig]);
 
   const handleAddLink = () => {
     if (!newLabel.trim() || !newUrl.trim()) {

@@ -34,7 +34,7 @@ export function getCloudflareWorkerSource(): string {
 // - Landing page at GET /
 // - Dedicated Trending 100 SEO pages at GET /trending-topics-100-indonesia & GET /trending-topics-100-english
 // - Trust & AdSense compliance pages (/tentang, /kontak, /privasi, /ketentuan, /disclaimer, /robots.txt, /sitemap.xml)
-// - Protected Admin Dashboard at GET /admin (Moderation + Domain Whitelist GUI)
+// - Protected Admin Dashboard at GET /adminkomen (Moderation + Domain Whitelist GUI)
 // - Auto-bootstraps D1 schema (comments, domains, settings)
 // - Bilingual ID/EN embed widget (/embed.js) with lazy Turnstile & SPA cleanup
 // - Edge Cache + instant cache purge on Approve / Delete / Reply
@@ -443,8 +443,8 @@ export default {
         });
       }
 
-      // 3. Built-in Admin Dashboard (/admin)
-      if ((path === "/admin" || path === "/admin/") && request.method === "GET") {
+      // 3. Built-in Admin Dashboard (/adminkomen)
+      if ((path === "/adminkomen" || path === "/adminkomen/") && request.method === "GET") {
         return new Response(getAdminHTML(), {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
@@ -1781,8 +1781,8 @@ function renderWorkerTrendingHTML(lang, origin, data) {
       }).join("") + "</ol>"
     : '<div class="empty-box">' +
         (isEn
-          ? "No approved public articles match this filter yet. Install KOMEN and enable public directory in /admin to appear here."
-          : "Belum ada artikel publik yang disetujui pada kategori ini. Pasang KOMEN dan aktifkan tampil publik di /admin agar muncul di daftar.") +
+          ? "No approved public articles match this filter yet. Install KOMEN and enable public directory in the admin panel to appear here."
+          : "Belum ada artikel publik yang disetujui pada kategori ini. Pasang KOMEN dan aktifkan tampil publik di panel admin agar muncul di daftar.") +
       "</div>";
 
   const paginationHtml = totalPages > 1

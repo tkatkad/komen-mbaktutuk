@@ -1,4 +1,5 @@
 import { ADSENSE_HEAD_TAGS, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export interface TopCommentPreview {
   id?: number;
@@ -1063,33 +1064,7 @@ export function getWorkerLandingTemplate(origin: string): string {
       color: #0f172a;
     }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 32px 0 44px;
-      color: var(--muted);
-      font-size: 16px;
-    }
-    .foot-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px 20px;
-    }
-    footer a {
-      color: var(--body);
-      text-decoration: none;
-      font-weight: 500;
-    }
-    footer a:hover {
-      color: var(--accent);
-      text-decoration: underline;
-    }
-    .foot-op {
-      font-size: 14.5px;
-      color: var(--muted);
-    }
-    .foot-op a { color: var(--body); }
+    ${SHARED_FOOTER_CSS}
 
     /* Closing CTA before footer */
     .closing-cta {
@@ -1140,7 +1115,6 @@ export function getWorkerLandingTemplate(origin: string): string {
       ${getBrandLockupHTML('/')}
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <a class="btn btn-ghost" href="/kelola">Kelola Komentar</a>
-        <a class="btn" href="/admin" style="font-size:15px;padding:9px 16px;">Admin &amp; Simulator &rarr;</a>
       </div>
     </div>
   </header>
@@ -1601,12 +1575,7 @@ export function getWorkerLandingTemplate(origin: string): string {
     </section>
   </main>
 
-  <footer>
-    <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="#cara-pasang">Pasang Widget</a> &bull; <a href="/tentang">Tentang Kami</a> &bull; <a href="/kontak">Kontak</a> &bull; <a href="/privasi">Kebijakan Privasi</a> &bull; <a href="/ketentuan">Syarat &amp; Ketentuan</a> &bull; <a href="/disclaimer">Disclaimer</a> &bull; <a href="/trending-topics-100-indonesia">Trending 100</a> &bull; <a href="/pengguna">Situs Pengguna</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
-      <span class="foot-op">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
-    </div>
-  </footer>
+  ${renderSharedFooterHTML(safeOrigin, 'id')}
 
   <script>
     var btn = document.getElementById('copy-btn');
@@ -2151,7 +2120,7 @@ function isSafePublicDomain(domain: string): boolean {
   return /^[a-z0-9.-]+$/.test(d);
 }
 
-export function getPublicUsersTemplate(): string {
+export function getPublicUsersTemplate(origin: string = ''): string {
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -2270,19 +2239,7 @@ export function getPublicUsersTemplate(): string {
       font-size: 16px;
       color: var(--muted);
     }
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 26px 0 38px;
-      font-size: 16px;
-      color: var(--muted);
-    }
-    .foot-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
+    ${SHARED_FOOTER_CSS}
     @media (max-width: 640px) {
       body { font-size: 17px; }
       main { padding: 28px 0 48px; }
@@ -2311,17 +2268,12 @@ export function getPublicUsersTemplate(): string {
     __KOMEN_SITE_LIST__
   </main>
 
-  <footer>
-    <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="/">Pasang Widget</a> &bull; <a href="/tentang">Tentang Kami</a> &bull; <a href="/kontak">Kontak</a> &bull; <a href="/privasi">Kebijakan Privasi</a> &bull; <a href="/ketentuan">Syarat &amp; Ketentuan</a> &bull; <a href="/disclaimer">Disclaimer</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
-      <span style="font-size:14.5px;color:var(--muted);">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
-    </div>
-  </footer>
+  ${renderSharedFooterHTML(origin, 'id')}
 </body>
 </html>`;
 }
 
-export function getPublicUsersHTML(_origin: string, sites: Array<{ domain: string; label?: string }>): string {
+export function getPublicUsersHTML(origin: string, sites: Array<{ domain: string; label?: string }>): string {
   const safeSites = (sites || []).filter((s) => isSafePublicDomain(s.domain));
   const body = safeSites.length
     ? `<ul class="site-grid">${safeSites.map((s) => {
@@ -2330,7 +2282,7 @@ export function getPublicUsersHTML(_origin: string, sites: Array<{ domain: strin
         return `<li class="site-card"><a class="site-link" href="https://${dom}" target="_blank" rel="nofollow noreferrer">${dom}</a>${lbl}</li>`;
       }).join('')}</ul>`
     : `<div class="empty-state">Belum ada situs yang ditampilkan di direktori publik saat ini.</div>`;
-  return getPublicUsersTemplate().replace('__KOMEN_SITE_LIST__', body);
+  return getPublicUsersTemplate(origin).replace('__KOMEN_SITE_LIST__', body);
 }
 
 export function getWorkerAdminHTML(): string {
@@ -2339,6 +2291,7 @@ export function getWorkerAdminHTML(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Admin — KOMEN (komen.web.id)</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   ${BRAND_FONT_LINK}
@@ -2574,6 +2527,7 @@ export function getWorkerAdminHTML(): string {
       .comment-card, .card { padding: 16px; }
       .stat .val { font-size: 26px; }
     }
+    ${SHARED_FOOTER_CSS}
   </style>
 </head>
 <body>
@@ -2611,7 +2565,7 @@ export function getWorkerAdminHTML(): string {
       <div id="view-comments">
         <div class="card" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-size:16px;padding:16px 20px;margin-bottom:18px;">
           <strong>Catatan Moderasi:</strong> Komentar baru berstatus <em>pending</em> dan baru tayang setelah disetujui.
-          Anda bisa menyetujui dari <strong>halaman /admin ini</strong> (klik <em>Approve</em> atau <em>Balas (Admin)</em>) maupun langsung dari tombol <strong>Approve di Telegram</strong> — keduanya langsung menerbitkan komentar dan membersihkan cache.
+          Anda bisa menyetujui dari <strong>halaman /adminkomen ini</strong> (klik <em>Approve</em> atau <em>Balas (Admin)</em>) maupun langsung dari tombol <strong>Approve di Telegram</strong> — keduanya langsung menerbitkan komentar dan membersihkan cache.
         </div>
         <div class="toolbar">
           <div class="toolbar-group">
@@ -2776,6 +2730,8 @@ export function getWorkerAdminHTML(): string {
       </div>
     </section>
   </main>
+
+  ${renderSharedFooterHTML('', 'id')}
 
   <div id="toast" class="toast hidden"></div>
 

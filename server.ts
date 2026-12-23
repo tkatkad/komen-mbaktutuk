@@ -1089,6 +1089,10 @@ async function createApp(): Promise<void> {
     });
   });
 
+  app.get('/api/public-footer', (_req, res) => {
+    res.json(currentFooterConfig);
+  });
+
   // 4. GET /api/comments?domain=...&slug=...&page=1&limit=10 (parent-aware pagination + Edge Cache)
   app.get('/api/comments', (req, res) => {
     const domain = normalizeDomain(String(req.query.domain || ''));
@@ -2015,6 +2019,11 @@ async function createApp(): Promise<void> {
       insertedReplies,
       totalInserted: insertedParents + insertedReplies,
     });
+  });
+
+  // Block old guessable /admin route (moved to /adminkomen)
+  app.get(['/admin', '/admin/'], (_req, res) => {
+    res.status(404).type('text/plain').send('Not Found');
   });
 
   // Frontend serving (Vite middleware in dev, dist/ in production)

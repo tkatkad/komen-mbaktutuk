@@ -1,4 +1,5 @@
 import { ADSENSE_HEAD_TAGS, ADSENSE_PUBLISHER_ID, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer';
 
@@ -17,9 +18,9 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
     path: '/tentang',
     title: 'Tentang Kami & Profil Pendiri — KOMEN (komen.web.id)',
     description:
-      'Mengenal visi komen.web.id sebagai sistem komentar web ringan di bawah 4 KB gzip dan profil Andreas Wikan sebagai Founder & Lead Architect.',
+      'Arsitektur infrastruktur komentar web ringan (< 4 KB gzip), tata kelola data teraudit, dan profil Andreas Wikan sebagai Founder & Lead Architect komen.web.id.',
     h1: 'Tentang komen.web.id',
-    lead: 'Sistem komentar web ringan (< 4 KB gzip), bebas pelacakan iklan, dan siap pakai untuk blogger, UMKM, serta penerbit independen Indonesia dan global.',
+    lead: 'Infrastruktur komentar web berkinerja tinggi (< 4 KB gzip) yang dibangun dengan standar keandalan pengguna, privasi terisolasi, dan efisiensi modal jangka panjang.',
   },
   kontak: {
     slug: 'kontak',
@@ -69,34 +70,34 @@ function sanitizeOrigin(origin: string): string {
 function renderAboutBody(): string {
   return `
     <article class="doc-card">
-      <h2>Misi &amp; Arsitektur Ringan komen.web.id</h2>
+      <h2>Misi Produk &amp; Keandalan Arsitektur</h2>
       <p>
-        <strong>komen.web.id</strong> lahir dari kebutuhan nyata para penulis, pemilik blog, UMKM, dan pengembang web:
-        menghadirkan ruang diskusi pembaca yang sehat tanpa memperlambat waktu muat halaman dan tanpa mewajibkan pengunjung membuat akun baru.
+        <strong>komen.web.id</strong> dibangun untuk menjawab dua tantangan utama ekosistem web modern: membantu pemilik situs
+        membangun diskusi pembaca yang sehat tanpa mengorbankan kecepatan halaman (<em>Core Web Vitals</em>), serta menghadirkan
+        infrastruktur komunikasi <em>multi-tenant</em> yang hemat sumber daya dan siap bertumbuh pada skala ribuan domain.
       </p>
       <p>
-        Berbeda dari plugin komentar berat atau widget sosial lawas yang memuat ratusan kilobyte skrip pelacak,
-        <strong>komen.web.id</strong> dirancang dengan ukuran muatan di bawah <strong>4 KB (gzip)</strong> dalam <em>iframe</em> terisolasi.
-        Arsitektur ini menjaga skor Core Web Vitals situs pengguna tetap tinggi, melindungi situs dari spam otomatis,
-        serta memudahkan moderasi satu klik untuk pemilik situs.
+        Berbeda dari plugin komentar konvensional yang membebani halaman dengan ratusan kilobyte skrip pelacak dan permintaan basis data berat,
+        <strong>komen.web.id</strong> beroperasi melalui <em>loader</em> di bawah <strong>4 KB (gzip)</strong> dalam <em>iframe</em> terisolasi.
+        Pendekatan ini melindungi privasi pembaca, mempertahankan skor SEO situs mitra, dan memberikan kendali moderasi penuh satu klik kepada pemilik domain.
       </p>
 
-      <div class="stat-strip" aria-label="Ringkasan pilar layanan">
+      <div class="stat-strip" aria-label="Ringkasan kapabilitas platform">
         <div class="stat-pill">
           <strong>&lt; 4 KB</strong>
-          <span>Ukuran loader gzip</span>
+          <span>Loader terisolasi (gzip)</span>
         </div>
         <div class="stat-pill">
-          <strong>Tanpa DB Pengguna</strong>
-          <span>Cukup 2 baris HTML</span>
+          <strong>15+ Tahun</strong>
+          <span>Rekam jejak rekayasa web</span>
         </div>
         <div class="stat-pill">
-          <strong>ID &amp; EN</strong>
-          <span>Dukungan dwibahasa</span>
+          <strong>Edge-Native</strong>
+          <span>Skalabilitas lintas domain</span>
         </div>
         <div class="stat-pill">
-          <strong>Moderasi Terkontrol</strong>
-          <span>Panel pemilik /kelola</span>
+          <strong>Zero Tracker</strong>
+          <span>Privasi situs mitra terjaga</span>
         </div>
       </div>
     </article>
@@ -104,62 +105,91 @@ function renderAboutBody(): string {
     <article class="doc-card bio-card">
       <div class="bio-head">
         <div class="bio-avatar" aria-hidden="true">AW</div>
-        <div>
-          <span class="bio-kicker">Profil Pendiri &amp; Pengelola</span>
-          <h2 style="margin:4px 0 4px;">Andreas Wikan</h2>
-          <p class="bio-role">Founder &amp; Lead Architect, komen.web.id</p>
+        <div class="bio-meta">
+          <span class="bio-kicker">Founder &amp; Lead Architect</span>
+          <h2 style="margin:6px 0 4px;">Andreas Wikan</h2>
+          <p class="bio-role">Senior Web Developer &amp; Data Systems Architect &bull; Indonesia (Global Remote)</p>
+          <div class="bio-links" aria-label="Tautan profil profesional">
+            <a class="bio-icon-link bio-icon-linkedin" href="https://linkedin.com/in/andreas-wikan-3659a0305" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+              </svg>
+            </a>
+            <a class="bio-icon-link bio-icon-github" href="https://github.com/roywikan" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+              </svg>
+            </a>
+          </div>
         </div>
       </div>
 
       <p>
-        <strong>komen.web.id</strong> dirancang, dibangun, dan dikelola secara independen oleh <strong>Andreas Wikan</strong>
-        dengan fokus pada keandalan produk digital, efisiensi infrastruktur, serta keberlanjutan operasional jangka panjang.
+        <strong>komen.web.id</strong> dirancang, dibangun, dan dipimpin secara penuh oleh <strong>Andreas Wikan</strong> —
+        praktisi rekayasa web senior dengan lebih dari <strong>15 tahun pengalaman membangun sistem web berbasis data</strong>,
+        tata kelola integritas dataset, serta produk digital lintas sektor untuk audiens domestik maupun klien internasional (termasuk Amerika Utara).
       </p>
 
       <div class="pillar-grid">
         <section class="pillar">
-          <h3>15+ Tahun Rekam Jejak Web &amp; Produk Digital</h3>
+          <h3>Rekam Jejak Eksekusi Lintas Sektor</h3>
           <p>
-            Berpengalaman lebih dari 15 tahun merancang, membangun, dan mengelola platform trafik tinggi lintas sektor —
-            mulai dari <em>e-commerce</em> (<strong>Njual.com</strong>), portal berita (<strong>BeritaNet.com</strong>),
-            hingga platform komunitas dan <em>matchmaking</em> (<strong>Jodoh.Net</strong>, <strong>OLMP.org</strong>).
+            Sejak awal dekade 2000-an telah merancang dan mengelola arsitektur aplikasi produksi bertrafik tinggi di berbagai vertikal —
+            mulai dari platform <em>e-commerce</em>, sistem penerbitan konten dan media digital, basis data komunitas berskala demografis luas,
+            hingga proyek web jarak jauh lintas negara dengan standar tata kelola data yang ketat.
           </p>
         </section>
 
         <section class="pillar">
-          <h3>Full-Stack &amp; Efisiensi Infrastruktur</h3>
+          <h3>Arsitektur Data, SQL &amp; Performa UX</h3>
           <p>
-            Menguasai pengembangan <em>end-to-end</em> (HTML, CSS, JS, PHP, MySQL, Linux/RHEL) yang menjadi fondasi
-            arsitektur ringan komen.web.id (&lt; 4 KB gzip, tanpa perlu mengelola server atau database berat di sisi pengguna).
+            Menguasai pengembangan <em>full-stack</em> dan manajemen basis data (HTML, JavaScript, PHP, SQL/MySQL, pemodelan data,
+            klasifikasi dataset, serta <em>performance tuning</em>) untuk memastikan sistem komentar berjalan responsif, terstruktur rapi,
+            dan aman dari ketergantungan infrastruktur berat di sisi pengguna.
           </p>
         </section>
 
         <section class="pillar">
-          <h3>Pakar SEO &amp; Growth Organik</h3>
+          <h3>Fondasi Akuntansi &amp; Efisiensi Modal</h3>
           <p>
-            Terbukti meningkatkan visibilitas mesin pencari, retensi pembaca, dan performa situs — keahlian inti yang
-            mendorong pertumbuhan organik berbasis produk (<em>product-led growth</em>) bagi komen.web.id dan penggunanya.
+            Memiliki latar belakang pendidikan sarjana Akuntansi serta manajemen proyek keuangan dan audit operasional.
+            Kombinasi keahlian teknik dan disiplin finansial ini menghasilkan arsitektur bisnis yang sangat efisien secara modal
+            (<em>capital-efficient</em>), dengan <em>burn rate</em> rendah dan skalabilitas biaya per domain yang terukur bagi pemangku kepentingan maupun investor.
           </p>
         </section>
 
         <section class="pillar">
-          <h3>Disiplin Finansial &amp; Operasional</h3>
+          <h3>Technical SEO &amp; Product-Led Growth</h3>
           <p>
-            Didukung latar belakang pembukuan, audit keuangan, dan perencanaan strategis untuk memastikan pengelolaan
-            modal serta biaya infrastruktur yang efisien (<em>capital-efficient</em>), sehingga layanan inti tetap gratis dan stabil.
+            Terbukti mendorong pertumbuhan organik berbasis segmentasi data, kategorisasi konten, dan optimasi mesin pencari.
+            Setiap pemasangan widget di ekosistem <strong>komen.web.id</strong> membentuk efek jaringan (<em>network effect</em>) organik
+            melalui direktori penerbit dan kurasi artikel terpopuler tanpa ketergantungan pada belanja akuisisi berbayar.
           </p>
         </section>
       </div>
     </article>
 
-    <article class="doc-card">
-      <h2>Standar Kualitas &amp; Transparansi Editorial</h2>
-      <ul class="doc-list">
-        <li><strong>Privasi Pengunjung Dihormati:</strong> Widget komentar tidak menyisipkan pelacak periklanan lintas situs ke blog mitra.</li>
-        <li><strong>Moderasi Aktif &amp; Verifikasi Kepemilikan:</strong> Hanya pemilik domain terverifikasi yang dapat menyetujui komentar atau mengatur tampil di direktori publik.</li>
-        <li><strong>Saluran Pengaduan Terbuka:</strong> Setiap masukan, laporan penyalahgunaan, maupun permintaan penghapusan data ditangani langsung melalui halaman <a href="/kontak">Kontak</a> atau email <a href="mailto:admin@komen.web.id">admin@komen.web.id</a>.</li>
-      </ul>
-    </article>
+    <div class="trust-dual-grid">
+      <article class="doc-card">
+        <h2>Komitmen Kepercayaan Pengguna &amp; Penerbit</h2>
+        <ul class="doc-list">
+          <li><strong>Privasi Terisolasi:</strong> Widget tidak menyisipkan pelacak iklan lintas situs ke halaman penerbit dan tidak memaksa pembaca membuat akun.</li>
+          <li><strong>Integritas &amp; Audit Data:</strong> Setiap domain baru bersifat privat secara default dan hanya tampil di direktori publik atas persetujuan pemilik terverifikasi melalui <a href="/kelola">/kelola</a>.</li>
+          <li><strong>Perlindungan Anti-Spam &amp; Keamanan:</strong> Dilengkapi verifikasi anti-bot <em>Turnstile</em>, pembatasan laju permintaan (<em>rate limiting</em>), serta kontrol moderasi instan.</li>
+          <li><strong>Akuntabilitas Manusia Nyata:</strong> Permintaan bantuan teknis, penghapusan komentar, dan pelaporan hak cipta (DMCA) ditangani langsung melalui <a href="/kontak">/kontak</a> atau <a href="mailto:admin@komen.web.id">admin@komen.web.id</a>.</li>
+        </ul>
+      </article>
+
+      <article class="doc-card">
+        <h2>Tata Kelola &amp; Kesiapan Skala Investor</h2>
+        <ul class="doc-list">
+          <li><strong>Ekonomi Unit yang Sehat:</strong> Arsitektur <em>edge</em> berjejak memori kecil menjaga biaya operasional tetap rendah seiring bertambahnya ribuan tenant aktif.</li>
+          <li><strong>Kualitas &amp; Struktur Data Tinggi:</strong> Penerapan kategorisasi, segmentasi, dan audit data berkala menjaga kebersihan ekosistem konten serta meminimalkan risiko kepatuhan.</li>
+          <li><strong>Distribusi Organik Terukur:</strong> Siklus adopsi dua baris HTML menciptakan akuisisi berbasis produk (<em>PLG</em>) dengan friksi integrasi hampir nol bagi pengembang maupun UMKM.</li>
+          <li><strong>Transparansi Hukum &amp; Kebijakan:</strong> Seluruh operasional dipayungi dokumen <a href="/privasi">Kebijakan Privasi</a>, <a href="/ketentuan">Syarat &amp; Ketentuan</a>, serta <a href="/disclaimer">Disclaimer</a> yang jelas.</li>
+        </ul>
+      </article>
+    </div>
   `;
 }
 
@@ -583,6 +613,35 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
       font-weight: 600;
       color: var(--muted) !important;
     }
+    .bio-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .bio-icon-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .bio-icon-link:hover {
+      transform: translateY(-1px);
+      opacity: 0.88;
+      text-decoration: none;
+    }
+    .bio-icon-linkedin {
+      background: #0a66c2;
+      color: #ffffff;
+    }
+    .bio-icon-github {
+      background: #111827;
+      color: #ffffff;
+    }
     .pillar-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -607,6 +666,13 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
       line-height: 1.6;
       color: var(--body);
     }
+    .trust-dual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+    .trust-dual-grid .doc-card { margin-bottom: 0; }
     /* Contact Grid */
     .contact-grid {
       display: grid;
@@ -639,34 +705,10 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
       padding: 18px 20px;
       background: #fcfcfd;
     }
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 0 42px;
-      color: var(--muted);
-      font-size: 15.5px;
-    }
-    .foot-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px 24px;
-    }
-    .foot-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
-    }
-    footer a {
-      color: var(--body);
-      text-decoration: none;
-      font-weight: 500;
-    }
-    footer a:hover { color: var(--accent); text-decoration: underline; }
+    ${SHARED_FOOTER_CSS}
     @media (max-width: 960px) {
       .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .pillar-grid, .contact-grid { grid-template-columns: 1fr; }
+      .pillar-grid, .trust-dual-grid, .contact-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 720px) {
       .wrap { width: min(1320px, calc(100% - 32px)); }
@@ -698,22 +740,7 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
     ${bodyHtml}
   </main>
 
-  <footer>
-    <div class="wrap foot-row">
-      <div class="foot-links">
-        <span>komen.web.id</span>
-        <span>&bull;</span>
-        <a href="/tentang">Tentang Kami</a>
-        <a href="/kontak">Kontak</a>
-        <a href="/privasi">Kebijakan Privasi</a>
-        <a href="/ketentuan">Syarat &amp; Ketentuan</a>
-        <a href="/disclaimer">Disclaimer</a>
-        <a href="/trending-topics-100-indonesia">Trending 100</a>
-        <a href="/pengguna">Situs Pengguna</a>
-      </div>
-      <span>Form Komentar gratis yang ringan, dan cepat.</span>
-    </div>
-  </footer>
+  ${renderSharedFooterHTML(safeOrigin, 'id')}
 </body>
 </html>`;
 }
@@ -722,7 +749,6 @@ export function getRobotsTxt(origin: string): string {
   const safeOrigin = sanitizeOrigin(origin);
   return `User-agent: *
 Allow: /
-Disallow: /admin
 Disallow: /kelola
 Disallow: /api/
 

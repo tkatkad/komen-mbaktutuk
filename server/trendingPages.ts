@@ -1,4 +1,5 @@
 import { ADSENSE_HEAD_TAGS, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export type TrendingLang = 'id' | 'en';
 export type TrendingSort = 'best' | 'latest';
@@ -741,25 +742,7 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
       font-size: 17.5px;
     }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 0 42px;
-      color: var(--muted);
-      font-size: 15.5px;
-    }
-    .foot-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 20px;
-    }
-    footer a {
-      color: var(--body);
-      text-decoration: none;
-      font-weight: 500;
-    }
-    footer a:hover { color: var(--accent); text-decoration: underline; }
+    ${SHARED_FOOTER_CSS}
 
     @media (max-width: 1020px) {
       .trend-layout { grid-template-columns: 1fr; }
@@ -829,12 +812,7 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
     </section>
   </main>
 
-  <footer>
-    <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="/">${t.navHome}</a> &bull; <a href="/tentang">${isEn ? 'About' : 'Tentang Kami'}</a> &bull; <a href="/kontak">${isEn ? 'Contact' : 'Kontak'}</a> &bull; <a href="/privasi">${isEn ? 'Privacy' : 'Privasi'}</a> &bull; <a href="/ketentuan">${isEn ? 'Terms' : 'Ketentuan'}</a> &bull; <a href="/disclaimer">Disclaimer</a> &bull; <a href="/pengguna">${t.navDir}</a> &bull; <a href="/kelola">${t.navManage}</a></span>
-      <span>${t.footRight}</span>
-    </div>
-  </footer>
+  ${renderSharedFooterHTML(safeOrigin, lang)}
 </body>
 </html>`;
 }

@@ -12,26 +12,43 @@ export interface FooterConfig {
 }
 
 export const DEFAULT_FOOTER_CONFIG: FooterConfig = {
-  customText: 'Form Komentar gratis yang ringan, cepat, dan terbuka.',
+  customText: '',
   customLinks: [],
 };
 
 // Global in-memory storage for local Node.js server
 export let currentFooterConfig: FooterConfig = { ...DEFAULT_FOOTER_CONFIG };
 
+function sanitizeFooterUrl(rawUrl: string): string {
+  const u = String(rawUrl || '').trim().slice(0, 300);
+  if (!u) return '/';
+  if (
+    u.startsWith('/') ||
+    u.startsWith('#') ||
+    /^https?:\/\//i.test(u) ||
+    /^mailto:/i.test(u)
+  ) {
+    return u;
+  }
+  return '/';
+}
+
 export function updateCurrentFooterConfig(next: Partial<FooterConfig>): FooterConfig {
   currentFooterConfig = {
-    customText: typeof next.customText === 'string' ? next.customText.trim() : currentFooterConfig.customText,
+    customText: typeof next.customText === 'string' ? next.customText.trim().slice(0, 500) : currentFooterConfig.customText,
     customLinks: Array.isArray(next.customLinks)
       ? next.customLinks
-          .filter((item) => item && typeof item.label === 'string' && typeof item.url === 'string')
-          .map((item) => ({
-            id: String(item.id || `f-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
-            label: String(item.label).trim().slice(0, 60),
-            url: String(item.url).trim().slice(0, 300),
-            column: (item.column === 1 || item.column === 2 || item.column === 3 ? item.column : 2) as 1 | 2 | 3,
-            isExternal: Boolean(item.isExternal || /^https?:\/\//i.test(item.url)),
-          }))
+          .filter((item) => item && typeof item.label === 'string' && typeof item.url === 'string' && item.label.trim())
+          .map((item) => {
+            const safeUrl = sanitizeFooterUrl(item.url);
+            return {
+              id: String(item.id || `f-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+              label: String(item.label).trim().slice(0, 60),
+              url: safeUrl,
+              column: (item.column === 1 || item.column === 2 || item.column === 3 ? item.column : 2) as 1 | 2 | 3,
+              isExternal: Boolean(item.isExternal || /^https?:\/\//i.test(safeUrl)),
+            };
+          })
       : currentFooterConfig.customLinks || [],
   };
   return currentFooterConfig;
@@ -39,29 +56,32 @@ export function updateCurrentFooterConfig(next: Partial<FooterConfig>): FooterCo
 
 export const SHARED_FOOTER_CSS = `
   /* Sticky Layout & Unified 3-Column Dark Responsive Footer */
-  html, body {
-    min-height: 100vh;
+  html {
+    min-height: 100%;
   }
   body {
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
   }
   main {
     flex: 1 0 auto;
+    width: 100%;
   }
   .site-footer {
+    width: 100%;
     margin-top: auto;
-    background: #090d16;
+    background: linear-gradient(180deg, #0b1120 0%, #070b14 100%);
     color: #94a3b8;
     border-top: 1px solid #1e293b;
     font-size: 15.5px;
     line-height: 1.6;
-    padding: 56px 0 32px;
+    padding: 52px 0 28px;
   }
   .site-footer a {
     color: #cbd5e1;
     text-decoration: none;
-    transition: color 0.15s ease, transform 0.15s ease;
+    transition: color 0.15s ease;
   }
   .site-footer a:hover {
     color: #60a5fa;
@@ -69,10 +89,10 @@ export const SHARED_FOOTER_CSS = `
   }
   .footer-grid {
     display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: 1.35fr 1fr 1fr;
     gap: 40px;
     align-items: start;
-    margin-bottom: 40px;
+    margin-bottom: 36px;
   }
   .footer-col {
     display: flex;
@@ -80,7 +100,7 @@ export const SHARED_FOOTER_CSS = `
     gap: 12px;
   }
   .footer-heading {
-    font-size: 14.5px;
+    font-size: 13.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -103,28 +123,8 @@ export const SHARED_FOOTER_CSS = `
     color: #94a3b8;
     font-size: 15px;
     line-height: 1.65;
-    margin: 10px 0 0;
-  }
-  .footer-status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #34d399;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    padding: 4px 12px;
-    border-radius: 999px;
-    margin-top: 10px;
-    width: fit-content;
-  }
-  .footer-status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 8px #10b981;
+    margin: 8px 0 0;
+    max-width: 380px;
   }
   .footer-custom-badge {
     font-size: 11px;
@@ -134,14 +134,24 @@ export const SHARED_FOOTER_CSS = `
     border-radius: 4px;
     margin-left: 6px;
   }
+  .footer-notice-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 14.5px;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
   .footer-bottom-bar {
     border-top: 1px solid #1e293b;
-    padding-top: 24px;
+    padding-top: 22px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px 24px;
     font-size: 14px;
     color: #64748b;
   }
@@ -151,30 +161,38 @@ export const SHARED_FOOTER_CSS = `
   .footer-bottom-bar a:hover {
     color: #60a5fa;
   }
-  .footer-notice-box {
-    background: #0f172a;
-    border: 1px solid #1e293b;
-    border-radius: 8px;
-    padding: 10px 14px;
-    margin-top: 14px;
-    font-size: 13.5px;
-    color: #94a3b8;
-    line-height: 1.5;
-  }
   .footer-brand-wrap .brand-word .bw-a {
     color: #f8fafc !important;
+  }
+  .footer-brand-wrap .brand-word .bw-b {
+    color: #60a5fa !important;
+  }
+  .footer-brand-wrap .brand-word::after {
+    background: linear-gradient(90deg, #f8fafc 0%, #f8fafc 39%, #60a5fa 39%, #60a5fa 100%) !important;
   }
   .footer-brand-wrap .brand-sub {
     color: #94a3b8 !important;
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 900px) {
     .footer-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 32px;
     }
+    .footer-col:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 600px) {
+    .footer-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .footer-col:first-child {
+      grid-column: auto;
+    }
     .site-footer {
-      padding: 42px 0 28px;
+      padding: 40px 0 24px;
     }
   }
 `.trim();
@@ -186,7 +204,7 @@ function escHtml(str: string | null | undefined): string {
 }
 
 export function renderSharedFooterHTML(
-  origin: string = '',
+  _origin: string = '',
   lang: 'id' | 'en' = 'id',
   cfg?: FooterConfig,
 ): string {
@@ -199,11 +217,18 @@ export function renderSharedFooterHTML(
 
   const customText = (effectiveCfg.customText || '').trim();
 
+  const renderCustomItem = (l: FooterCustomLink) => `
+    <li>
+      <a href="${escHtml(sanitizeFooterUrl(l.url))}"${l.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>
+        ${escHtml(l.label)}${l.isExternal ? '<span class="footer-custom-badge">&nearr;</span>' : ''}
+      </a>
+    </li>`;
+
   return `
   <footer class="site-footer" role="contentinfo">
     <div class="wrap">
       <div class="footer-grid">
-        <!-- Kolom 1: Brand & Visi -->
+        <!-- Kolom 1: Brand & Deskripsi -->
         <div class="footer-col">
           <div class="footer-brand-wrap">
             <a class="brand" href="/" aria-label="KOMEN — komen.web.id">
@@ -213,25 +238,14 @@ export function renderSharedFooterHTML(
           </div>
           <p class="footer-brand-desc">
             ${isEn
-              ? 'Ultra-lightweight (< 4 KB gzip), fast, and privacy-first comment widget for websites and blogs. Zero accounts needed for readers, spam-free moderation, and developer-friendly.'
-              : 'Form Komentar gratis yang super ringan (&lt; 4 KB gzip), cepat, dan terbuka untuk blog serta website. Tanpa registrasi akun pembaca, bebas spam, dan privasi terjaga.'
+              ? 'Ultra-lightweight (&lt; 4 KB gzip), fast, and privacy-first comment widget for websites and blogs. Zero accounts needed for readers, spam-free moderation, and ad-free.'
+              : 'Form Komentar gratis yang super ringan (&lt; 4 KB gzip), cepat, dan bebas iklan untuk blog serta website. Tanpa registrasi akun pembaca, bebas spam, dan privasi terjaga.'
             }
           </p>
-          <div class="footer-status-pill">
-            <span class="footer-status-dot" aria-hidden="true"></span>
-            <span>${isEn ? 'Systems Operational &bull; Global Edge' : 'Sistem Normal &bull; Edge Cache Global'}</span>
-          </div>
           ${col1Custom.length ? `
-            <div style="margin-top: 10px;">
+            <div style="margin-top: 8px;">
               <ul class="footer-links-list">
-                ${col1Custom.map((l) => `
-                  <li>
-                    <a href="${escHtml(l.url)}"${l.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>
-                      ${escHtml(l.label)}
-                      ${l.isExternal ? '<span class="footer-custom-badge">&nearr;</span>' : ''}
-                    </a>
-                  </li>
-                `).join('')}
+                ${col1Custom.map(renderCustomItem).join('')}
               </ul>
             </div>
           ` : ''}
@@ -241,42 +255,27 @@ export function renderSharedFooterHTML(
         <div class="footer-col">
           <h3 class="footer-heading">${isEn ? 'Features &amp; Directory' : 'Fitur &amp; Navigasi'}</h3>
           <ul class="footer-links-list">
+            <li><a href="/">${isEn ? 'Home' : 'Beranda'}</a></li>
             <li><a href="/#cara-pasang">${isEn ? 'Install Widget' : 'Pasang Widget'}</a></li>
             <li><a href="/kelola">${isEn ? 'Owner Moderation' : 'Kelola Komentar'}</a></li>
-            <li><a href="/pengguna">${isEn ? 'User Sites Directory' : 'Direktori Pengguna'}</a></li>
-            <li><a href="/trending-topics-100-indonesia">${isEn ? 'Trending Top 100 (ID)' : 'Top 100 Indonesia'}</a></li>
-            <li><a href="/trending-topics-100-english">${isEn ? 'Trending Top 100 (EN)' : 'Top 100 English'}</a></li>
-            <li><a href="/preview">${isEn ? 'Widget Simulator' : 'Widget Simulator'}</a></li>
-            ${col2Custom.map((l) => `
-              <li>
-                <a href="${escHtml(l.url)}"${l.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>
-                  ${escHtml(l.label)}
-                  ${l.isExternal ? '<span class="footer-custom-badge">&nearr;</span>' : ''}
-                </a>
-              </li>
-            `).join('')}
+            <li><a href="/pengguna">${isEn ? 'User Sites Directory' : 'Situs Pengguna'}</a></li>
+            <li><a href="/trending-topics-100-indonesia">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>
+            <li><a href="/trending-topics-100-english">${isEn ? 'Trending Top 100 (EN)' : 'Trending 100 English'}</a></li>
+            ${col2Custom.map(renderCustomItem).join('')}
           </ul>
         </div>
 
-        <!-- Kolom 3: Kebijakan & Transparansi AdSense -->
+        <!-- Kolom 3: Informasi, Kebijakan & Transparansi -->
         <div class="footer-col">
-          <h3 class="footer-heading">${isEn ? 'Legal &amp; Transparency' : 'Informasi &amp; Legal'}</h3>
+          <h3 class="footer-heading">${isEn ? 'Legal &amp; Information' : 'Informasi &amp; Legal'}</h3>
           <ul class="footer-links-list">
             <li><a href="/tentang">${isEn ? 'About Us' : 'Tentang Kami'}</a></li>
             <li><a href="/kontak">${isEn ? 'Contact' : 'Kontak'}</a></li>
             <li><a href="/privasi">${isEn ? 'Privacy Policy' : 'Kebijakan Privasi'}</a></li>
             <li><a href="/ketentuan">${isEn ? 'Terms of Service' : 'Syarat &amp; Ketentuan'}</a></li>
             <li><a href="/disclaimer">Disclaimer</a></li>
-            <li><a href="/ads.txt">ads.txt</a></li>
             <li><a href="/sitemap.xml">Sitemap (XML)</a></li>
-            ${col3Custom.map((l) => `
-              <li>
-                <a href="${escHtml(l.url)}"${l.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>
-                  ${escHtml(l.label)}
-                  ${l.isExternal ? '<span class="footer-custom-badge">&nearr;</span>' : ''}
-                </a>
-              </li>
-            `).join('')}
+            ${col3Custom.map(renderCustomItem).join('')}
           </ul>
         </div>
       </div>
@@ -289,7 +288,7 @@ export function renderSharedFooterHTML(
 
       <div class="footer-bottom-bar">
         <span>&copy; 2026 komen.web.id &bull; ${isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
-        <span>${isEn ? 'Capital-efficient open comment infrastructure.' : 'Form Komentar gratis yang ringan, dan cepat.'}</span>
+        <span>${isEn ? 'Lightweight, fast, and ad-free comment engine.' : 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'}</span>
       </div>
     </div>
   </footer>

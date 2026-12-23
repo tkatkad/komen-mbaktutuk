@@ -102,7 +102,7 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
     'https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=https://komen.web.id/api/telegram-webhook/<ADMIN_SECRET>';
 
   const secrets = [
-    ['ADMIN_SECRET', 'Random strong secret for /admin Bearer auth and Telegram webhook path'],
+    ['ADMIN_SECRET', 'Random strong secret for /adminkomen Bearer auth and Telegram webhook path'],
     ['TELEGRAM_BOT_TOKEN', 'Bot API token from @BotFather (optional if using Resend)'],
     ['TELEGRAM_CHAT_ID', 'Your Telegram numeric user ID from @userinfobot'],
     ['TURNSTILE_SITE_KEY', 'Public key from Cloudflare Turnstile (interaction-only)'],
