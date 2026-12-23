@@ -978,11 +978,6 @@ async function createApp(): Promise<void> {
     res.redirect(301, '/demo-widget.html');
   });
 
-  app.get('/demo-widget.html', (_req, res, next) => {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    next();
-  });
-
   app.get('/favicon.ico', (_req, res) => {
     res.setHeader('Content-Type', 'image/x-icon');
     res.setHeader('Cache-Control', 'public, max-age=86400');

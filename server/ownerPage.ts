@@ -1,4 +1,4 @@
-import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, GOOGLE_TAG_HEAD_SCRIPT } from './brandAssets.ts';
+import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, GOOGLE_TAG_HEAD_SCRIPT, SITE_LANG_TOGGLE_CSS, getSiteLangToggleHTML, getSiteI18nScript } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export function getOwnerManageHTML(): string {
@@ -311,9 +311,10 @@ export function getOwnerManageHTML(): string {
     .push-info { flex: 1; min-width: 220px; }
     .push-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
     .push-desc { font-size: 14px; color: var(--muted); margin: 0; }
-    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .hidden { display: none !important; }
     .empty { text-align: center; color: var(--muted); padding: 32px 14px; font-size: 16px; }
+    ${SITE_LANG_TOGGLE_CSS}
     ${SHARED_FOOTER_CSS}
   </style>
 </head>
@@ -323,7 +324,8 @@ export function getOwnerManageHTML(): string {
       ${getBrandLockupHTML('/')}
       <div class="row-actions">
         <span id="nav-domain" style="font-size:15px;color:var(--muted);font-family:monospace;"></span>
-        <button type="button" id="logout-btn" class="btn btn-sm hidden">Keluar</button>
+        <button type="button" id="logout-btn" class="btn btn-sm hidden" data-k-i18n="logout">Keluar</button>
+        ${getSiteLangToggleHTML()}
       </div>
     </div>
   </header>
@@ -334,44 +336,44 @@ export function getOwnerManageHTML(): string {
     <!-- Step 1: Verify View (single URL verification with progressive-disclosure recovery) -->
     <section id="verify-view" class="hidden">
       <div class="card">
-        <h1>Kelola Komentar Website Anda</h1>
-        <p class="sub">
+        <h1 data-k-i18n="verifyH1">Kelola Komentar Website Anda</h1>
+        <p class="sub" data-k-i18n="verifySub">
           Sistem akan memeriksa kecocokan domain URL, keberadaan widget komen.web.id di halaman tersebut, serta mengikat akses ke sesi browser 90 hari.
         </p>
 
         <div class="field">
-          <label for="url-input">URL halaman terpasang</label>
+          <label for="url-input" data-k-i18n="urlLabel">URL halaman terpasang</label>
           <input id="url-input" type="url" placeholder="https://blog.com/" autocomplete="url" />
         </div>
 
-        <button type="button" id="verify-btn" class="btn btn-primary btn-block" style="font-size:16px;padding:14px 18px;">Verifikasi &amp; Buka Komentar</button>
-        <p class="note-muted">
+        <button type="button" id="verify-btn" class="btn btn-primary btn-block" style="font-size:16px;padding:14px 18px;" data-k-i18n="verifyBtn">Verifikasi &amp; Buka Komentar</button>
+        <p class="note-muted" data-k-i18n="verifyNote">
           Setelah terverifikasi, sesi browser ini diingat selama 90 hari.
         </p>
 
         <div id="recovery-box" class="recovery-box hidden">
           <details id="recovery-details" class="recovery-details">
-            <summary>Opsi pemulihan verifikasi (bila gagal otomatis)</summary>
+            <summary data-k-i18n="recSummary">Opsi pemulihan verifikasi (bila gagal otomatis)</summary>
 
             <div class="recovery-option">
-              <p class="recovery-title">a) Buat halaman khusus di domain yang sama</p>
+              <p class="recovery-title" data-k-i18n="recATitle">a) Buat halaman khusus di domain yang sama</p>
               <p class="recovery-desc">
-                Buat 1 halaman/slug baru misalnya <span class="recovery-slug" id="recovery-slug-example"></span> yang memuat kode di bawah, lalu masukkan URL halaman tersebut di kolom atas dan klik verifikasi lagi.
+                <span data-k-i18n="recADescPre">Buat 1 halaman/slug baru misalnya</span> <span class="recovery-slug" id="recovery-slug-example"></span> <span data-k-i18n="recADescPost">yang memuat kode di bawah, lalu masukkan URL halaman tersebut di kolom atas dan klik verifikasi lagi.</span>
               </p>
               <div class="code-row" style="margin:0;">
                 <code class="code-text" id="recovery-page-code"></code>
-                <button type="button" id="copy-page-btn" class="btn btn-copy-dark">Salin Kode Halaman</button>
+                <button type="button" id="copy-page-btn" class="btn btn-copy-dark" data-k-i18n="copyPage">Salin Kode Halaman</button>
               </div>
             </div>
 
             <div class="recovery-option">
-              <p class="recovery-title">b) Pasang 1 baris tag &lt;meta&gt; di &lt;head&gt;</p>
+              <p class="recovery-title" data-k-i18n="recBTitle">b) Pasang 1 baris tag &lt;meta&gt; di &lt;head&gt;</p>
               <p class="recovery-desc">
-                Khusus kasus sulit (misalnya tema dinamis), letakkan tag berikut di bagian kepala (<code>&lt;head&gt;</code>) situs <strong id="recovery-domain-label"></strong>, simpan, lalu klik verifikasi lagi.
+                <span data-k-i18n="recBDescPre">Khusus kasus sulit (misalnya tema dinamis), letakkan tag berikut di bagian kepala (<code>&lt;head&gt;</code>) situs</span> <strong id="recovery-domain-label"></strong><span data-k-i18n="recBDescPost">, simpan, lalu klik verifikasi lagi.</span>
               </p>
               <div class="code-row" style="margin:0;">
                 <code class="code-text" id="meta-code"></code>
-                <button type="button" id="copy-meta-btn" class="btn btn-copy-dark">Salin Tag Meta</button>
+                <button type="button" id="copy-meta-btn" class="btn btn-copy-dark" data-k-i18n="copyMeta">Salin Tag Meta</button>
               </div>
             </div>
           </details>
@@ -384,29 +386,29 @@ export function getOwnerManageHTML(): string {
       <div class="card" style="padding:20px 24px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <h1 style="font-size:22px;margin:0;">Komentar di <span id="active-domain" style="color:var(--accent);"></span></h1>
-            <p style="font-size:15px;color:var(--muted);margin:4px 0 0;">Hanya komentar yang Anda setujui yang akan tampil di situs Anda. Kontak tamu tetap privat.</p>
+            <h1 style="font-size:22px;margin:0;"><span data-k-i18n="commentsOn">Komentar di</span> <span id="active-domain" style="color:var(--accent);"></span></h1>
+            <p style="font-size:15px;color:var(--muted);margin:4px 0 0;" data-k-i18n="manageSub">Hanya komentar yang Anda setujui yang akan tampil di situs Anda. Kontak tamu tetap privat.</p>
           </div>
-          <button type="button" id="refresh-btn" class="btn btn-sm">Muat Ulang</button>
+          <button type="button" id="refresh-btn" class="btn btn-sm" data-k-i18n="refresh">Muat Ulang</button>
         </div>
       </div>
 
       <!-- Subdomain-wide Web Push (default on until turned off) -->
       <div id="push-bar" class="push-bar">
         <div class="push-info">
-          <p class="push-title">Notifikasi Browser</p>
-          <p class="push-desc" id="push-desc">Otomatis aktif untuk seluruh halaman domain/subdomain ini sampai Anda mematikannya.</p>
+          <p class="push-title" data-k-i18n="pushTitle">Notifikasi Browser</p>
+          <p class="push-desc" id="push-desc" data-k-i18n="pushInitDesc">Otomatis aktif untuk seluruh halaman domain/subdomain ini sampai Anda mematikannya.</p>
         </div>
         <div class="row-actions">
-          <button type="button" id="push-test-btn" class="btn btn-sm hidden">Tes Notifikasi</button>
-          <button type="button" id="push-toggle-btn" class="btn btn-primary btn-sm">Aktifkan</button>
+          <button type="button" id="push-test-btn" class="btn btn-sm hidden" data-k-i18n="pushTest">Tes Notifikasi</button>
+          <button type="button" id="push-toggle-btn" class="btn btn-primary btn-sm" data-k-i18n="pushEnable">Aktifkan</button>
         </div>
       </div>
 
       <div class="tabs">
-        <button type="button" class="tab active" data-filter="pending">Menunggu (<span id="count-pending">0</span>)</button>
-        <button type="button" class="tab" data-filter="approved">Tayang (<span id="count-approved">0</span>)</button>
-        <button type="button" class="tab" data-filter="all">Semua (<span id="count-all">0</span>)</button>
+        <button type="button" class="tab active" data-filter="pending"><span data-k-i18n="tabPending">Menunggu</span> (<span id="count-pending">0</span>)</button>
+        <button type="button" class="tab" data-filter="approved"><span data-k-i18n="tabApproved">Tayang</span> (<span id="count-approved">0</span>)</button>
+        <button type="button" class="tab" data-filter="all"><span data-k-i18n="tabAll">Semua</span> (<span id="count-all">0</span>)</button>
       </div>
 
       <div id="comments-box"></div>
@@ -416,6 +418,7 @@ export function getOwnerManageHTML(): string {
 
   ${renderSharedFooterHTML('', 'id')}
 
+  ${getSiteI18nScript()}
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search || '');
@@ -451,16 +454,184 @@ export function getOwnerManageHTML(): string {
       var pushToggleBtn = document.getElementById('push-toggle-btn');
       var pushTestBtn = document.getElementById('push-test-btn');
 
+      var OWNER_I18N = {
+        id: {
+          docTitle: 'Kelola Komentar — KOMEN (komen.web.id)',
+          logout: 'Keluar',
+          verifyH1: 'Kelola Komentar Website Anda',
+          verifySub: 'Sistem akan memeriksa kecocokan domain URL, keberadaan widget komen.web.id di halaman tersebut, serta mengikat akses ke sesi browser 90 hari.',
+          urlLabel: 'URL halaman terpasang',
+          verifyBtn: 'Verifikasi & Buka Komentar',
+          verifyChecking: 'Memeriksa halaman...',
+          verifyNote: 'Setelah terverifikasi, sesi browser ini diingat selama 90 hari.',
+          recSummary: 'Opsi pemulihan verifikasi (bila gagal otomatis)',
+          recATitle: 'a) Buat halaman khusus di domain yang sama',
+          recADescPre: 'Buat 1 halaman/slug baru misalnya',
+          recADescPost: 'yang memuat kode di bawah, lalu masukkan URL halaman tersebut di kolom atas dan klik verifikasi lagi.',
+          copyPage: 'Salin Kode Halaman',
+          recBTitle: 'b) Pasang 1 baris tag <meta> di <head>',
+          recBDescPre: 'Khusus kasus sulit (misalnya tema dinamis), letakkan tag berikut di bagian kepala (<head>) situs',
+          recBDescPost: ', simpan, lalu klik verifikasi lagi.',
+          copyMeta: 'Salin Tag Meta',
+          commentsOn: 'Komentar di',
+          manageSub: 'Hanya komentar yang Anda setujui yang akan tampil di situs Anda. Kontak tamu tetap privat.',
+          refresh: 'Muat Ulang',
+          pushTitle: 'Notifikasi Browser',
+          pushInitDesc: 'Otomatis aktif untuk seluruh halaman domain/subdomain ini sampai Anda mematikannya.',
+          pushTest: 'Tes Notifikasi',
+          pushEnable: 'Aktifkan',
+          pushDisable: 'Matikan',
+          pushBlockedBtn: 'Diblokir Browser',
+          pushUnsupportedBtn: 'Tidak Didukung',
+          pushNotReadyBtn: 'Belum Aktif',
+          tabPending: 'Menunggu',
+          tabApproved: 'Tayang',
+          tabAll: 'Semua',
+          copied: 'Tersalin!',
+          errEnterUrl: 'Masukkan URL halaman yang sudah dipasang widget komen.web.id.',
+          errVerify: 'Verifikasi belum berhasil. Periksa kembali URL Anda.',
+          okVerified: 'Berhasil! Situs {dom} sudah terverifikasi.',
+          errConnVerify: 'Koneksi bermasalah saat verifikasi. Coba lagi sebentar.',
+          okLogout: 'Anda sudah keluar dari sesi pengelolaan.',
+          loadingComments: 'Memuat komentar...',
+          errLoadComments: 'Gagal memuat daftar komentar.',
+          emptyPending: 'Tidak ada komentar yang menunggu persetujuan. Semua beres!',
+          emptyOther: 'Belum ada komentar di kategori ini.',
+          statusPending: 'Menunggu',
+          statusApproved: 'Tayang',
+          btnApprove: 'Tayangkan',
+          btnReply: 'Balas',
+          btnConfirmDelete: 'Yakin Hapus?',
+          btnCancel: 'Batal',
+          btnDelete: 'Hapus',
+          replyPlaceholder: 'Tulis balasan Anda sebagai pemilik situs...',
+          btnSendReply: 'Kirim Balasan',
+          btnClose: 'Tutup',
+          okApproved: 'Komentar ditayangkan!',
+          okDeleted: 'Komentar dihapus.',
+          errEmptyReply: 'Tulis isi balasan terlebih dahulu.',
+          okReplied: 'Balasan terkirim dan komentar ditayangkan!',
+          errAction: 'Aksi gagal.',
+          errConn: 'Koneksi bermasalah.',
+          pushActiveDesc: 'Aktif untuk seluruh halaman di {dom}. Browser ini akan memberi tahu saat ada komentar baru.',
+          pushOptOutDesc: 'Notifikasi browser dimatikan untuk {dom}. Klik Aktifkan bila ingin menyalakannya kembali.',
+          pushDeniedDesc: 'Izin notifikasi diblokir di pengaturan browser Anda. Aktifkan kembali lewat ikon gembok di bilah alamat untuk menerima pemberitahuan di {dom}.',
+          pushGestureDesc: 'Klik Aktifkan sekali untuk mengizinkan browser ini menerima pemberitahuan otomatis di seluruh halaman {dom}.',
+          pushSaveErr: 'Gagal menyimpan langganan notifikasi.',
+          pushDeniedErr: 'Izin notifikasi ditolak di browser.',
+          pushEnabledOk: 'Notifikasi browser aktif untuk seluruh halaman {dom}!',
+          pushEnableErr: 'Gagal mengaktifkan notifikasi browser.',
+          pushUnsupportedDesc: 'Browser ini belum mendukung Web Push notification.',
+          pushNoVapidDesc: 'Fitur Web Push belum diaktifkan oleh pengelola server (VAPID key belum diisi).',
+          pushStatusErr: 'Status notifikasi tidak dapat dimuat.',
+          pushDisabledOk: 'Notifikasi browser dimatikan untuk perangkat ini.',
+          pushDisableErr: 'Gagal mematikan notifikasi.',
+          pushTestErr: 'Gagal mengirim tes notifikasi.',
+          pushTestOk: 'Tes notifikasi terkirim ({n} perangkat).'
+        },
+        en: {
+          docTitle: 'Manage Comments — KOMEN (komen.web.id)',
+          logout: 'Sign Out',
+          verifyH1: 'Manage Your Website Comments',
+          verifySub: 'We verify your page URL domain, check for the komen.web.id widget on that page, and keep your moderation session active for 90 days.',
+          urlLabel: 'Installed page URL',
+          verifyBtn: 'Verify & Open Comments',
+          verifyChecking: 'Checking page...',
+          verifyNote: 'Once verified, this browser session stays signed in for 90 days.',
+          recSummary: 'Verification recovery options (if auto-check fails)',
+          recATitle: 'a) Create a dedicated page on the same domain',
+          recADescPre: 'Create one new page/slug such as',
+          recADescPost: 'containing the code below, then paste that page URL above and click verify again.',
+          copyPage: 'Copy Page Code',
+          recBTitle: 'b) Add 1 <meta> tag inside <head>',
+          recBDescPre: 'For tricky setups (such as dynamic themes), place this tag in the <head> section of',
+          recBDescPost: ', save, and click verify again.',
+          copyMeta: 'Copy Meta Tag',
+          commentsOn: 'Comments on',
+          manageSub: 'Only comments you approve will appear on your site. Guest contact info stays private.',
+          refresh: 'Refresh',
+          pushTitle: 'Browser Notifications',
+          pushInitDesc: 'Active across all pages of this domain/subdomain until you turn it off.',
+          pushTest: 'Send Test',
+          pushEnable: 'Enable',
+          pushDisable: 'Disable',
+          pushBlockedBtn: 'Blocked in Browser',
+          pushUnsupportedBtn: 'Not Supported',
+          pushNotReadyBtn: 'Unavailable',
+          tabPending: 'Pending',
+          tabApproved: 'Approved',
+          tabAll: 'All',
+          copied: 'Copied!',
+          errEnterUrl: 'Enter the URL of a page where the komen.web.id widget is installed.',
+          errVerify: 'Verification failed. Please double-check your page URL.',
+          okVerified: 'Verified! {dom} is ready to moderate.',
+          errConnVerify: 'Network issue during verification. Please try again shortly.',
+          okLogout: 'You have signed out of the moderation session.',
+          loadingComments: 'Loading comments...',
+          errLoadComments: 'Failed to load comments.',
+          emptyPending: 'No comments awaiting approval. All caught up!',
+          emptyOther: 'No comments in this view yet.',
+          statusPending: 'Pending',
+          statusApproved: 'Approved',
+          btnApprove: 'Approve',
+          btnReply: 'Reply',
+          btnConfirmDelete: 'Confirm Delete?',
+          btnCancel: 'Cancel',
+          btnDelete: 'Delete',
+          replyPlaceholder: 'Write your reply as the site owner...',
+          btnSendReply: 'Send Reply',
+          btnClose: 'Close',
+          okApproved: 'Comment approved and published!',
+          okDeleted: 'Comment deleted.',
+          errEmptyReply: 'Please write a reply first.',
+          okReplied: 'Reply sent and comment approved!',
+          errAction: 'Action failed.',
+          errConn: 'Network error.',
+          pushActiveDesc: 'Active across all pages on {dom}. This browser will notify you when new comments arrive.',
+          pushOptOutDesc: 'Browser notifications are turned off for {dom}. Click Enable to turn them back on.',
+          pushDeniedDesc: 'Notification permission is blocked in your browser settings. Re-enable it via the lock icon in your address bar for {dom}.',
+          pushGestureDesc: 'Click Enable once to allow this browser to receive automatic notifications across {dom}.',
+          pushSaveErr: 'Failed to save notification subscription.',
+          pushDeniedErr: 'Notification permission was denied in the browser.',
+          pushEnabledOk: 'Browser notifications enabled across {dom}!',
+          pushEnableErr: 'Failed to enable browser notifications.',
+          pushUnsupportedDesc: 'This browser does not support Web Push notifications.',
+          pushNoVapidDesc: 'Web Push notifications are not configured on this server yet (missing VAPID key).',
+          pushStatusErr: 'Could not load notification status.',
+          pushDisabledOk: 'Browser notifications turned off for this device.',
+          pushDisableErr: 'Failed to disable notifications.',
+          pushTestErr: 'Failed to send test notification.',
+          pushTestOk: 'Test notification sent ({n} devices).'
+        }
+      };
+
+      function getLang() {
+        return window.__komenGetSiteLang ? window.__komenGetSiteLang() : 'id';
+      }
+
+      function tr(key, vars) {
+        var lang = getLang();
+        var str = (OWNER_I18N[lang] && OWNER_I18N[lang][key]) || OWNER_I18N.id[key] || key;
+        if (vars) {
+          Object.keys(vars).forEach(function (k) {
+            str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k]));
+          });
+        }
+        return str;
+      }
+
       var state = {
         domain: '',
         verifyCode: '',
         comments: [],
+        commentsLoaded: false,
         filter: 'pending',
         confirmDeleteId: null,
         pushEnabled: false,
         vapidPublicKey: '',
         pushSubscribed: false,
-        pushEndpoint: ''
+        pushEndpoint: '',
+        pushMode: ''
       };
 
       function prefillInitialUrl() {
@@ -491,7 +662,7 @@ export function getOwnerManageHTML(): string {
         try {
           var s = String(raw || '');
           var iso = /Z$|[+-]\\d{2}:\\d{2}$/.test(s) ? s : s.replace(' ', 'T') + 'Z';
-          return new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          return new Date(iso).toLocaleDateString(getLang() === 'en' ? 'en-US' : 'id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         } catch (e) { return String(raw || ''); }
       }
 
@@ -504,11 +675,11 @@ export function getOwnerManageHTML(): string {
         return out;
       }
 
-      function copyText(text, btn, defaultLabel) {
+      function copyText(text, btn, labelKey) {
         if (!navigator.clipboard) return;
         navigator.clipboard.writeText(text).then(function () {
-          btn.textContent = 'Tersalin!';
-          setTimeout(function () { btn.textContent = defaultLabel; }, 1500);
+          btn.textContent = tr('copied');
+          setTimeout(function () { btn.textContent = tr(labelKey); }, 1500);
         });
       }
 
@@ -534,11 +705,11 @@ export function getOwnerManageHTML(): string {
 
       copyPageBtn.addEventListener('click', function () {
         var pageSnippet = '<div id="komen-thread" data-domain="' + state.domain + '" data-verify="' + state.verifyCode + '"></div>';
-        copyText(pageSnippet, copyPageBtn, 'Salin Kode Halaman');
+        copyText(pageSnippet, copyPageBtn, 'copyPage');
       });
 
       copyMetaBtn.addEventListener('click', function () {
-        copyText('<meta name="komen-verify" content="' + state.verifyCode + '">', copyMetaBtn, 'Salin Tag Meta');
+        copyText('<meta name="komen-verify" content="' + state.verifyCode + '">', copyMetaBtn, 'copyMeta');
       });
 
       urlInput.addEventListener('keydown', function (e) {
@@ -552,12 +723,12 @@ export function getOwnerManageHTML(): string {
         showMsg('');
         var rawInput = (urlInput.value || '').trim();
         if (!rawInput) {
-          showMsg('Masukkan URL halaman yang sudah dipasang widget komen.web.id.', 'err');
+          showMsg(tr('errEnterUrl'), 'err');
           return;
         }
         var normalizedUrl = /^https?:\\/\\//i.test(rawInput) ? rawInput : 'https://' + rawInput;
         verifyBtn.disabled = true;
-        verifyBtn.textContent = 'Memeriksa halaman...';
+        verifyBtn.textContent = tr('verifyChecking');
         fetch('/api/owner/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
@@ -566,7 +737,7 @@ export function getOwnerManageHTML(): string {
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              var errText = (res.data && res.data.error) || 'Verifikasi belum berhasil. Periksa kembali URL Anda.';
+              var errText = (res.data && res.data.error) || tr('errVerify');
               showMsg(errText, 'err');
               if (res.data && res.data.domain && res.data.verifyCode) {
                 populateRecovery(res.data.domain, res.data.verifyCode, res.data.suggestedPath);
@@ -576,13 +747,13 @@ export function getOwnerManageHTML(): string {
               return;
             }
             hideRecovery();
-            showMsg('Berhasil! Situs ' + res.data.domain + ' sudah terverifikasi.', 'ok');
+            showMsg(tr('okVerified', { dom: res.data.domain }), 'ok');
             enterManageMode(res.data.domain);
           })
-          .catch(function () { showMsg('Koneksi bermasalah saat verifikasi. Coba lagi sebentar.', 'err'); })
+          .catch(function () { showMsg(tr('errConnVerify'), 'err'); })
           .finally(function () {
             verifyBtn.disabled = false;
-            verifyBtn.textContent = 'Verifikasi & Buka Komentar';
+            verifyBtn.textContent = tr('verifyBtn');
           });
       });
 
@@ -590,13 +761,15 @@ export function getOwnerManageHTML(): string {
         fetch('/api/owner/logout', { method: 'POST', headers: { 'X-Requested-With': 'komen-owner' } }).finally(function () {
           state.domain = '';
           state.verifyCode = '';
+          state.commentsLoaded = false;
+          state.pushMode = '';
           hideRecovery();
           manageView.classList.add('hidden');
           verifyView.classList.remove('hidden');
           logoutBtn.classList.add('hidden');
           navDomain.textContent = '';
           prefillInitialUrl();
-          showMsg('Anda sudah keluar dari sesi pengelolaan.', 'ok');
+          showMsg(tr('okLogout'), 'ok');
         });
       });
 
@@ -613,7 +786,8 @@ export function getOwnerManageHTML(): string {
       }
 
       function loadComments() {
-        commentsBox.innerHTML = '<div class="empty">Memuat komentar...</div>';
+        state.commentsLoaded = false;
+        commentsBox.innerHTML = '<div class="empty">' + escapeHtml(tr('loadingComments')) + '</div>';
         fetch('/api/owner/comments')
           .then(function (r) {
             if (r.status === 401) {
@@ -629,10 +803,11 @@ export function getOwnerManageHTML(): string {
           .then(function (data) {
             if (!data) return;
             state.comments = data.comments || [];
+            state.commentsLoaded = true;
             renderComments();
           })
           .catch(function () {
-            commentsBox.innerHTML = '<div class="alert alert-err">Gagal memuat daftar komentar.</div>';
+            commentsBox.innerHTML = '<div class="alert alert-err">' + escapeHtml(tr('errLoadComments')) + '</div>';
           });
       }
 
@@ -645,7 +820,7 @@ export function getOwnerManageHTML(): string {
 
         var list = state.filter === 'pending' ? pending : state.filter === 'approved' ? approved : state.comments;
         if (!list.length) {
-          commentsBox.innerHTML = '<div class="empty">' + (state.filter === 'pending' ? 'Tidak ada komentar yang menunggu persetujuan. Semua beres!' : 'Belum ada komentar di kategori ini.') + '</div>';
+          commentsBox.innerHTML = '<div class="empty">' + escapeHtml(state.filter === 'pending' ? tr('emptyPending') : tr('emptyOther')) + '</div>';
           return;
         }
 
@@ -656,24 +831,24 @@ export function getOwnerManageHTML(): string {
             '<div class="c-meta">' +
               '<span class="c-author">' + escapeHtml(c.author_name) + '</span>' +
               (c.is_admin ? '<span class="c-pill c-pill-admin">Admin</span>' : '') +
-              '<span class="c-pill ' + (isPending ? 'c-pill-pending' : 'c-pill-approved') + '">' + (isPending ? 'Menunggu' : 'Tayang') + '</span>' +
+              '<span class="c-pill ' + (isPending ? 'c-pill-pending' : 'c-pill-approved') + '">' + escapeHtml(isPending ? tr('statusPending') : tr('statusApproved')) + '</span>' +
               '<span>&bull; ' + escapeHtml(c.page_slug) + '</span>' +
               '<span>&bull; ' + escapeHtml(formatDate(c.created_at)) + '</span>' +
             '</div>' +
             '<div class="c-body">' + escapeHtml(c.content) + '</div>' +
             '<div class="c-actions">' +
-              (isPending ? '<button type="button" class="btn btn-ok btn-sm" data-action="approve" data-id="' + escapeHtml(c.id) + '">Tayangkan</button>' : '') +
-              '<button type="button" class="btn btn-sm" data-action="toggle-reply" data-id="' + escapeHtml(c.id) + '">Balas</button>' +
+              (isPending ? '<button type="button" class="btn btn-ok btn-sm" data-action="approve" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnApprove')) + '</button>' : '') +
+              '<button type="button" class="btn btn-sm" data-action="toggle-reply" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnReply')) + '</button>' +
               (isConfirm
-                ? '<button type="button" class="btn btn-danger-solid btn-sm" data-action="confirm-delete" data-id="' + escapeHtml(c.id) + '">Yakin Hapus?</button>' +
-                  '<button type="button" class="btn btn-sm" data-action="cancel-delete" data-id="' + escapeHtml(c.id) + '">Batal</button>'
-                : '<button type="button" class="btn btn-danger btn-sm" data-action="ask-delete" data-id="' + escapeHtml(c.id) + '">Hapus</button>') +
+                ? '<button type="button" class="btn btn-danger-solid btn-sm" data-action="confirm-delete" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnConfirmDelete')) + '</button>' +
+                  '<button type="button" class="btn btn-sm" data-action="cancel-delete" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnCancel')) + '</button>'
+                : '<button type="button" class="btn btn-danger btn-sm" data-action="ask-delete" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnDelete')) + '</button>') +
             '</div>' +
             '<div class="reply-box" id="reply-box-' + escapeHtml(c.id) + '">' +
-              '<textarea id="reply-text-' + escapeHtml(c.id) + '" rows="2" placeholder="Tulis balasan Anda sebagai pemilik situs..."></textarea>' +
+              '<textarea id="reply-text-' + escapeHtml(c.id) + '" rows="2" placeholder="' + escapeHtml(tr('replyPlaceholder')) + '"></textarea>' +
               '<div style="margin-top:8px;display:flex;gap:8px;">' +
-                '<button type="button" class="btn btn-primary btn-sm" data-action="send-reply" data-id="' + escapeHtml(c.id) + '">Kirim Balasan</button>' +
-                '<button type="button" class="btn btn-sm" data-action="toggle-reply" data-id="' + escapeHtml(c.id) + '">Tutup</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" data-action="send-reply" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnSendReply')) + '</button>' +
+                '<button type="button" class="btn btn-sm" data-action="toggle-reply" data-id="' + escapeHtml(c.id) + '">' + escapeHtml(tr('btnClose')) + '</button>' +
               '</div>' +
             '</div>' +
           '</div>';
@@ -699,18 +874,18 @@ export function getOwnerManageHTML(): string {
           var box = document.getElementById('reply-box-' + id);
           if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
         } else if (action === 'approve') {
-          runOwnerAction({ action: 'approve', id: id }, 'Komentar ditayangkan!');
+          runOwnerAction({ action: 'approve', id: id }, tr('okApproved'));
         } else if (action === 'confirm-delete') {
           state.confirmDeleteId = null;
-          runOwnerAction({ action: 'delete', id: id }, 'Komentar dihapus.');
+          runOwnerAction({ action: 'delete', id: id }, tr('okDeleted'));
         } else if (action === 'send-reply') {
           var ta = document.getElementById('reply-text-' + id);
           var text = ta ? ta.value.trim() : '';
           if (!text) {
-            showMsg('Tulis isi balasan terlebih dahulu.', 'err');
+            showMsg(tr('errEmptyReply'), 'err');
             return;
           }
-          runOwnerAction({ action: 'reply', id: id, reply_content: text }, 'Balasan terkirim dan komentar ditayangkan!');
+          runOwnerAction({ action: 'reply', id: id, reply_content: text }, tr('okReplied'));
         }
       }
 
@@ -724,13 +899,13 @@ export function getOwnerManageHTML(): string {
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              showMsg((res.data && res.data.error) || 'Aksi gagal.', 'err');
+              showMsg((res.data && res.data.error) || tr('errAction'), 'err');
               return;
             }
             showMsg(okText, 'ok');
             loadComments();
           })
-          .catch(function () { showMsg('Koneksi bermasalah.', 'err'); });
+          .catch(function () { showMsg(tr('errConn'), 'err'); });
       }
 
       var tabButtons = document.querySelectorAll('.tab');
@@ -745,7 +920,7 @@ export function getOwnerManageHTML(): string {
 
       refreshBtn.addEventListener('click', loadComments);
 
-      // Web Push (subdomain-wide, default ON until user clicks Matikan)
+      // Web Push (subdomain-wide, default ON until user clicks Disable)
       var pushAutoAttemptedDomain = '';
       var pushSyncedEndpoint = '';
 
@@ -769,30 +944,43 @@ export function getOwnerManageHTML(): string {
       }
 
       function renderPushState(mode) {
+        state.pushMode = mode;
         if (mode === 'active') {
-          pushDesc.textContent = 'Aktif untuk seluruh halaman di ' + state.domain + '. Browser ini akan memberi tahu saat ada komentar baru.';
-          pushToggleBtn.textContent = 'Matikan';
+          pushDesc.textContent = tr('pushActiveDesc', { dom: state.domain });
+          pushToggleBtn.textContent = tr('pushDisable');
           pushToggleBtn.className = 'btn btn-sm';
           pushToggleBtn.disabled = false;
           pushTestBtn.classList.remove('hidden');
         } else if (mode === 'opted-out') {
-          pushDesc.textContent = 'Notifikasi browser dimatikan untuk ' + state.domain + '. Klik Aktifkan bila ingin menyalakannya kembali.';
-          pushToggleBtn.textContent = 'Aktifkan';
+          pushDesc.textContent = tr('pushOptOutDesc', { dom: state.domain });
+          pushToggleBtn.textContent = tr('pushEnable');
           pushToggleBtn.className = 'btn btn-primary btn-sm';
           pushToggleBtn.disabled = false;
           pushTestBtn.classList.add('hidden');
         } else if (mode === 'denied') {
-          pushDesc.textContent = 'Izin notifikasi diblokir di pengaturan browser Anda. Aktifkan kembali lewat ikon gembok di bilah alamat untuk menerima pemberitahuan di ' + state.domain + '.';
-          pushToggleBtn.textContent = 'Diblokir Browser';
+          pushDesc.textContent = tr('pushDeniedDesc', { dom: state.domain });
+          pushToggleBtn.textContent = tr('pushBlockedBtn');
           pushToggleBtn.className = 'btn btn-sm';
           pushToggleBtn.disabled = true;
           pushTestBtn.classList.add('hidden');
         } else if (mode === 'needs-gesture') {
-          pushDesc.textContent = 'Klik Aktifkan sekali untuk mengizinkan browser ini menerima pemberitahuan otomatis di seluruh halaman ' + state.domain + '.';
-          pushToggleBtn.textContent = 'Aktifkan';
+          pushDesc.textContent = tr('pushGestureDesc', { dom: state.domain });
+          pushToggleBtn.textContent = tr('pushEnable');
           pushToggleBtn.className = 'btn btn-primary btn-sm';
           pushToggleBtn.disabled = false;
           pushTestBtn.classList.add('hidden');
+        } else if (mode === 'unsupported') {
+          pushDesc.textContent = tr('pushUnsupportedDesc');
+          pushToggleBtn.disabled = true;
+          pushToggleBtn.textContent = tr('pushUnsupportedBtn');
+          pushTestBtn.classList.add('hidden');
+        } else if (mode === 'no-vapid') {
+          pushDesc.textContent = tr('pushNoVapidDesc');
+          pushToggleBtn.disabled = true;
+          pushToggleBtn.textContent = tr('pushNotReadyBtn');
+          pushTestBtn.classList.add('hidden');
+        } else if (mode === 'status-err') {
+          pushDesc.textContent = tr('pushStatusErr');
         }
       }
 
@@ -807,7 +995,7 @@ export function getOwnerManageHTML(): string {
             auth: json.keys && json.keys.auth
           })
         }).then(function (r) {
-          if (!r.ok) throw new Error('Gagal menyimpan langganan notifikasi.');
+          if (!r.ok) throw new Error(tr('pushSaveErr'));
           pushSyncedEndpoint = json.endpoint || '';
         });
       }
@@ -823,7 +1011,7 @@ export function getOwnerManageHTML(): string {
           .then(function (perm) {
             if (perm === 'denied') {
               renderPushState('denied');
-              if (!isAuto) throw new Error('Izin notifikasi ditolak di browser.');
+              if (!isAuto) throw new Error(tr('pushDeniedErr'));
               return null;
             }
             if (perm !== 'granted') {
@@ -850,7 +1038,7 @@ export function getOwnerManageHTML(): string {
                 setPushOptOut(state.domain, false);
                 renderPushState('active');
                 if (!isAuto) {
-                  showMsg('Notifikasi browser aktif untuk seluruh halaman ' + state.domain + '!', 'ok');
+                  showMsg(tr('pushEnabledOk', { dom: state.domain }), 'ok');
                 }
               });
           })
@@ -860,7 +1048,7 @@ export function getOwnerManageHTML(): string {
               else renderPushState('needs-gesture');
               return;
             }
-            showMsg((err && err.message) || 'Gagal mengaktifkan notifikasi browser.', 'err');
+            showMsg((err && err.message) || tr('pushEnableErr'), 'err');
             if (Notification.permission === 'denied') renderPushState('denied');
             else renderPushState('needs-gesture');
           })
@@ -871,10 +1059,7 @@ export function getOwnerManageHTML(): string {
 
       function initPushUI() {
         if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-          pushDesc.textContent = 'Browser ini belum mendukung Web Push notification.';
-          pushToggleBtn.disabled = true;
-          pushToggleBtn.textContent = 'Tidak Didukung';
-          pushTestBtn.classList.add('hidden');
+          renderPushState('unsupported');
           return;
         }
         fetch('/api/owner/push/config')
@@ -883,10 +1068,7 @@ export function getOwnerManageHTML(): string {
             state.pushEnabled = !!cfg.enabled;
             state.vapidPublicKey = cfg.publicKey || '';
             if (!state.pushEnabled) {
-              pushDesc.textContent = 'Fitur Web Push belum diaktifkan oleh pengelola server (VAPID key belum diisi).';
-              pushToggleBtn.disabled = true;
-              pushToggleBtn.textContent = 'Belum Aktif';
-              pushTestBtn.classList.add('hidden');
+              renderPushState('no-vapid');
               return;
             }
             var optedOut = isPushOptedOut(state.domain);
@@ -924,7 +1106,7 @@ export function getOwnerManageHTML(): string {
               });
           })
           .catch(function () {
-            pushDesc.textContent = 'Status notifikasi tidak dapat dimuat.';
+            renderPushState('status-err');
           });
       }
 
@@ -947,10 +1129,10 @@ export function getOwnerManageHTML(): string {
               state.pushEndpoint = '';
               pushSyncedEndpoint = '';
               setPushOptOut(state.domain, true);
-              showMsg('Notifikasi browser dimatikan untuk perangkat ini.', 'ok');
+              showMsg(tr('pushDisabledOk'), 'ok');
               renderPushState('opted-out');
             })
-            .catch(function () { showMsg('Gagal mematikan notifikasi.', 'err'); })
+            .catch(function () { showMsg(tr('pushDisableErr'), 'err'); })
             .finally(function () { pushToggleBtn.disabled = false; });
           return;
         }
@@ -965,14 +1147,29 @@ export function getOwnerManageHTML(): string {
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              showMsg((res.data && res.data.error) || 'Gagal mengirim tes notifikasi.', 'err');
+              showMsg((res.data && res.data.error) || tr('pushTestErr'), 'err');
               return;
             }
-            showMsg('Tes notifikasi terkirim (' + (res.data.sent || 0) + ' perangkat).', 'ok');
+            showMsg(tr('pushTestOk', { n: res.data.sent || 0 }), 'ok');
           })
-          .catch(function () { showMsg('Gagal mengirim tes notifikasi.', 'err'); })
+          .catch(function () { showMsg(tr('pushTestErr'), 'err'); })
           .finally(function () { pushTestBtn.disabled = false; });
       });
+
+      window.__komenApplyPageLang = function (lang) {
+        var dict = OWNER_I18N[lang === 'en' ? 'en' : 'id'];
+        document.title = dict.docTitle;
+        var nodes = document.querySelectorAll('[data-k-i18n]');
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute('data-k-i18n');
+          if (key && Object.prototype.hasOwnProperty.call(dict, key)) {
+            nodes[i].textContent = dict[key];
+          }
+        }
+        if (state.commentsLoaded) renderComments();
+        if (state.pushMode) renderPushState(state.pushMode);
+      };
+      window.__komenApplyPageLang(getLang());
 
       // Boot: check existing 90-day session cookie first
       fetch('/api/owner/me')

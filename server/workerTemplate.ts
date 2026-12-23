@@ -480,7 +480,7 @@ export default {
         });
       }
 
-      // 3c. Demo & Tester Page (/demo-widget, /demo-widget.html) with X-Robots-Tag: noindex, nofollow
+      // 3c. Demo & Tester Page (/demo-widget, /demo-widget.html)
       if (
         (path === "/demo-widget" ||
           path === "/demo-widget/" ||
@@ -491,7 +491,6 @@ export default {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=300",
-            "X-Robots-Tag": "noindex, nofollow",
           },
         });
       }

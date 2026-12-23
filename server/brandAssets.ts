@@ -77,3 +77,187 @@ export const ADSENSE_HEAD_TAGS =
   `  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" crossorigin="anonymous"></script>\n` +
   `  ${GOOGLE_TAG_HEAD_SCRIPT}`;
 
+export const SITE_ID_FLAG_SVG =
+  '<svg class="site-flag-svg" width="22" height="15" viewBox="0 0 22 15" aria-hidden="true">' +
+  '<rect width="22" height="7.5" fill="#dc2626"/>' +
+  '<rect y="7.5" width="22" height="7.5" fill="#ffffff"/>' +
+  '<rect x="0.35" y="0.35" width="21.3" height="14.3" rx="1.6" fill="none" stroke="rgba(15,23,42,0.18)" stroke-width="0.7"/>' +
+  '</svg>';
+
+export const SITE_EN_FLAG_SVG =
+  '<svg class="site-flag-svg" width="22" height="15" viewBox="0 0 22 15" aria-hidden="true">' +
+  '<rect width="22" height="15" fill="#1d4ed8"/>' +
+  '<path d="M0 0L22 15M22 0L0 15" stroke="#ffffff" stroke-width="2.7"/>' +
+  '<path d="M0 0L22 15M22 0L0 15" stroke="#dc2626" stroke-width="1.35"/>' +
+  '<path d="M11 0V15M0 7.5H22" stroke="#ffffff" stroke-width="4.4"/>' +
+  '<path d="M11 0V15M0 7.5H22" stroke="#dc2626" stroke-width="2.5"/>' +
+  '<rect x="0.35" y="0.35" width="21.3" height="14.3" rx="1.6" fill="none" stroke="rgba(15,23,42,0.18)" stroke-width="0.7"/>' +
+  '</svg>';
+
+export const SITE_LANG_TOGGLE_CSS = `
+    .site-lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .site-lang-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      min-height: 36px;
+      padding: 4px 7px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+      opacity: 0.56;
+      transition: opacity 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .site-lang-btn:hover {
+      opacity: 0.95;
+      background: #f1f5f9;
+    }
+    .site-lang-btn.active {
+      opacity: 1;
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 1px #93c5fd;
+    }
+    .site-flag-svg {
+      display: block;
+      border-radius: 2px;
+    }
+`.trim();
+
+export function getSiteLangToggleHTML(): string {
+  return `<div class="site-lang-toggle" role="group" aria-label="Pilih bahasa / Language">
+        <button type="button" class="site-lang-btn active" data-site-lang="id" aria-label="Bahasa Indonesia" aria-pressed="true" title="Bahasa Indonesia">${SITE_ID_FLAG_SVG}</button>
+        <button type="button" class="site-lang-btn" data-site-lang="en" aria-label="English" aria-pressed="false" title="English">${SITE_EN_FLAG_SVG}</button>
+      </div>`;
+}
+
+export function getSiteI18nScript(): string {
+  return `<script>
+    (function () {
+      var STORAGE_KEY = 'komen_ui_lang';
+      var FOOTER_DICT = {
+        id: {
+          desc: 'Form Komentar gratis yang super ringan (< 4 KB gzip), cepat, dan bebas iklan untuk blog serta website. Tanpa registrasi akun pembaca, bebas spam, dan privasi terjaga.',
+          col2: 'Fitur & Navigasi',
+          home: 'Beranda',
+          install: 'Pasang Widget',
+          demo: 'Demo Free Comment Widget',
+          manage: 'Kelola Komentar',
+          dir: 'Situs Pengguna',
+          trendId: 'Trending 100 Indonesia',
+          trendEn: 'Trending 100 English',
+          col3: 'Informasi & Legal',
+          about: 'Tentang Kami',
+          contact: 'Kontak',
+          privacy: 'Kebijakan Privasi',
+          terms: 'Syarat & Ketentuan',
+          rights: '© 2026 komen.web.id • Hak cipta dilindungi.',
+          tagline: 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'
+        },
+        en: {
+          desc: 'Ultra-lightweight (< 4 KB gzip), fast, and privacy-first comment widget for websites and blogs. Zero accounts needed for readers, spam-free moderation, and ad-free.',
+          col2: 'Features & Directory',
+          home: 'Home',
+          install: 'Install Widget',
+          demo: 'Free Comment Widget Demo',
+          manage: 'Owner Moderation',
+          dir: 'User Sites Directory',
+          trendId: 'Trending Top 100 (ID)',
+          trendEn: 'Trending Top 100 (EN)',
+          col3: 'Legal & Information',
+          about: 'About Us',
+          contact: 'Contact',
+          privacy: 'Privacy Policy',
+          terms: 'Terms of Service',
+          rights: '© 2026 komen.web.id • All rights reserved.',
+          tagline: 'Lightweight, fast, and ad-free comment engine.'
+        }
+      };
+
+      function readStoredLang() {
+        try {
+          var q = new URLSearchParams(window.location.search || '').get('lang');
+          if (q === 'en' || q === 'id') return q;
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === 'en' || saved === 'id') return saved;
+        } catch (e) {}
+        return 'id';
+      }
+
+      var currentLang = readStoredLang();
+
+      function applyLang(lang, persist) {
+        var next = lang === 'en' ? 'en' : 'id';
+        currentLang = next;
+        if (persist) {
+          try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
+        }
+        document.documentElement.lang = next;
+
+        var toggleBtns = document.querySelectorAll('[data-site-lang]');
+        for (var i = 0; i < toggleBtns.length; i++) {
+          var btn = toggleBtns[i];
+          var isMatch = btn.getAttribute('data-site-lang') === next;
+          btn.classList.toggle('active', isMatch);
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        }
+
+        var langViews = document.querySelectorAll('[data-lang-view]');
+        for (var v = 0; v < langViews.length; v++) {
+          var vw = langViews[v];
+          vw.hidden = vw.getAttribute('data-lang-view') !== next;
+        }
+
+        var fDict = FOOTER_DICT[next];
+        var fNodes = document.querySelectorAll('[data-fi18n]');
+        for (var f = 0; f < fNodes.length; f++) {
+          var fn = fNodes[f];
+          var fk = fn.getAttribute('data-fi18n');
+          if (fk && Object.prototype.hasOwnProperty.call(fDict, fk)) {
+            fn.textContent = fDict[fk];
+          }
+        }
+
+        if (window.__komenApplyPageLang) {
+          try { window.__komenApplyPageLang(next); } catch (e) {}
+        }
+        try {
+          window.dispatchEvent(new CustomEvent('komen:langchange', { detail: { lang: next } }));
+        } catch (e) {}
+      }
+
+      window.__komenGetSiteLang = function () { return currentLang; };
+      window.__komenSetSiteLang = function (lang) { applyLang(lang, true); };
+
+      document.addEventListener('click', function (e) {
+        var target = e.target && e.target.closest ? e.target.closest('[data-site-lang]') : null;
+        if (target) {
+          applyLang(target.getAttribute('data-site-lang'), true);
+          return;
+        }
+        var linkLang = e.target && e.target.closest ? e.target.closest('[data-save-ui-lang]') : null;
+        if (linkLang) {
+          try { localStorage.setItem(STORAGE_KEY, linkLang.getAttribute('data-save-ui-lang') === 'en' ? 'en' : 'id'); } catch (err) {}
+        }
+      });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { applyLang(currentLang, false); });
+      } else {
+        applyLang(currentLang, false);
+      }
+    })();
+  </script>`;
+}

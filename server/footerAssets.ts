@@ -244,7 +244,7 @@ export function renderSharedFooterHTML(
               <span class="brand-sub">komen.web.id</span>
             </a>
           </div>
-          <p class="footer-brand-desc">
+          <p class="footer-brand-desc" data-fi18n="desc">
             ${isEn
               ? 'Ultra-lightweight (&lt; 4 KB gzip), fast, and privacy-first comment widget for websites and blogs. Zero accounts needed for readers, spam-free moderation, and ad-free.'
               : 'Form Komentar gratis yang super ringan (&lt; 4 KB gzip), cepat, dan bebas iklan untuk blog serta website. Tanpa registrasi akun pembaca, bebas spam, dan privasi terjaga.'
@@ -261,27 +261,27 @@ export function renderSharedFooterHTML(
 
         <!-- Kolom 2: Navigasi & Fitur Utama (Tanpa link ke /adminkomen) -->
         <div class="footer-col">
-          <h3 class="footer-heading">${isEn ? 'Features &amp; Directory' : 'Fitur &amp; Navigasi'}</h3>
+          <h3 class="footer-heading" data-fi18n="col2">${isEn ? 'Features &amp; Directory' : 'Fitur &amp; Navigasi'}</h3>
           <ul class="footer-links-list">
-            <li><a href="/">${isEn ? 'Home' : 'Beranda'}</a></li>
-            <li><a href="/#cara-pasang">${isEn ? 'Install Widget' : 'Pasang Widget'}</a></li>
-            <li><a href="/demo-widget.html" rel="noindex nofollow">${isEn ? 'Test Widget' : 'Test Widget'}</a></li>
-            <li><a href="/kelola">${isEn ? 'Owner Moderation' : 'Kelola Komentar'}</a></li>
-            <li><a href="/pengguna">${isEn ? 'User Sites Directory' : 'Situs Pengguna'}</a></li>
-            <li><a href="/trending-topics-100-indonesia">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>
-            <li><a href="/trending-topics-100-english">${isEn ? 'Trending Top 100 (EN)' : 'Trending 100 English'}</a></li>
+            <li><a href="/" data-fi18n="home">${isEn ? 'Home' : 'Beranda'}</a></li>
+            <li><a href="/#cara-pasang" data-fi18n="install">${isEn ? 'Install Widget' : 'Pasang Widget'}</a></li>
+            <li><a href="/demo-widget.html" data-fi18n="demo">${isEn ? 'Free Comment Widget Demo' : 'Demo Free Comment Widget'}</a></li>
+            <li><a href="/kelola" data-fi18n="manage">${isEn ? 'Owner Moderation' : 'Kelola Komentar'}</a></li>
+            <li><a href="/pengguna" data-fi18n="dir">${isEn ? 'User Sites Directory' : 'Situs Pengguna'}</a></li>
+            <li><a href="/trending-topics-100-indonesia" data-fi18n="trendId">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>
+            <li><a href="/trending-topics-100-english" data-fi18n="trendEn">${isEn ? 'Trending Top 100 (EN)' : 'Trending 100 English'}</a></li>
             ${col2Custom.map(renderCustomItem).join('')}
           </ul>
         </div>
 
         <!-- Kolom 3: Informasi, Kebijakan & Transparansi -->
         <div class="footer-col">
-          <h3 class="footer-heading">${isEn ? 'Legal &amp; Information' : 'Informasi &amp; Legal'}</h3>
+          <h3 class="footer-heading" data-fi18n="col3">${isEn ? 'Legal &amp; Information' : 'Informasi &amp; Legal'}</h3>
           <ul class="footer-links-list">
-            <li><a href="/tentang">${isEn ? 'About Us' : 'Tentang Kami'}</a></li>
-            <li><a href="/kontak">${isEn ? 'Contact' : 'Kontak'}</a></li>
-            <li><a href="/privasi">${isEn ? 'Privacy Policy' : 'Kebijakan Privasi'}</a></li>
-            <li><a href="/ketentuan">${isEn ? 'Terms of Service' : 'Syarat &amp; Ketentuan'}</a></li>
+            <li><a href="/tentang" data-fi18n="about">${isEn ? 'About Us' : 'Tentang Kami'}</a></li>
+            <li><a href="/kontak" data-fi18n="contact">${isEn ? 'Contact' : 'Kontak'}</a></li>
+            <li><a href="/privasi" data-fi18n="privacy">${isEn ? 'Privacy Policy' : 'Kebijakan Privasi'}</a></li>
+            <li><a href="/ketentuan" data-fi18n="terms">${isEn ? 'Terms of Service' : 'Syarat &amp; Ketentuan'}</a></li>
             <li><a href="/disclaimer">Disclaimer</a></li>
             <li><a href="/sitemap.xml">Sitemap (XML)</a></li>
             ${col3Custom.map(renderCustomItem).join('')}
@@ -296,8 +296,8 @@ export function renderSharedFooterHTML(
       ` : ''}
 
       <div class="footer-bottom-bar">
-        <span>&copy; 2026 komen.web.id &bull; ${isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
-        <span>${isEn ? 'Lightweight, fast, and ad-free comment engine.' : 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'}</span>
+        <span data-fi18n="rights">&copy; 2026 komen.web.id &bull; ${isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
+        <span data-fi18n="tagline">${isEn ? 'Lightweight, fast, and ad-free comment engine.' : 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'}</span>
       </div>
     </div>
   </footer>

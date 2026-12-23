@@ -178,6 +178,37 @@
       gap: 14px;
       flex-wrap: wrap;
     }
+    .site-lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .site-lang-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      min-height: 36px;
+      padding: 4px 7px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+      opacity: 0.56;
+      transition: opacity 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .site-lang-btn:hover { opacity: 0.95; background: #f1f5f9; }
+    .site-lang-btn.active {
+      opacity: 1;
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 1px #93c5fd;
+    }
+    .site-flag-svg { display: block; border-radius: 2px; }
     @media (max-width: 640px) {
       body { font-size: 17px; }
       main { padding: 28px 0 48px; }
@@ -189,12 +220,12 @@
 <body>
 <div style="background:#0f172a;color:#f8fafc;font-family:Plus Jakarta Sans,system-ui,-apple-system,sans-serif;font-size:15px;padding:10px 0;border-bottom:1px solid #334155;">
   <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;">
-    <span><strong>PREVIEW DATA CONTOH</strong> &mdash; Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span>
+    <span><strong data-u-i18n="previewBadge">PREVIEW DATA CONTOH</strong> &mdash; <span data-u-i18n="previewDesc">Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span></span>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
       <a href="./preview-front.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Front Page (/)</a>
-      <a href="./preview-trending-id.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending ID</a>
-      <a href="./preview-trending-en.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending EN</a>
-      <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;">Direktori (/pengguna)</a>
+      <a href="./preview-trending-id.html" data-save-ui-lang="id" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending ID</a>
+      <a href="./preview-trending-en.html" data-save-ui-lang="en" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending EN</a>
+      <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;" data-u-i18n="previewDir">Direktori (/pengguna)</a>
     </div>
   </div>
 </div>
@@ -205,15 +236,19 @@
         <span class="brand-sub">komen.web.id</span>
       </a>
       <nav class="nav-links">
-        <a href="./preview-front.html">Beranda</a>
-        <a href="/kelola">Kelola Komentar</a>
+        <a href="./preview-front.html" data-u-i18n="navHome">Beranda</a>
+        <a href="/kelola" data-u-i18n="navManage">Kelola Komentar</a>
+        <div class="site-lang-toggle" role="group" aria-label="Pilih bahasa / Language">
+          <button type="button" class="site-lang-btn active" data-site-lang="id" aria-label="Bahasa Indonesia" aria-pressed="true" title="Bahasa Indonesia"><svg class="site-flag-svg" width="22" height="15" viewBox="0 0 22 15" aria-hidden="true"><rect width="22" height="7.5" fill="#dc2626"/><rect y="7.5" width="22" height="7.5" fill="#ffffff"/><rect x="0.35" y="0.35" width="21.3" height="14.3" rx="1.6" fill="none" stroke="rgba(15,23,42,0.18)" stroke-width="0.7"/></svg></button>
+          <button type="button" class="site-lang-btn" data-site-lang="en" aria-label="English" aria-pressed="false" title="English"><svg class="site-flag-svg" width="22" height="15" viewBox="0 0 22 15" aria-hidden="true"><rect width="22" height="15" fill="#1d4ed8"/><path d="M0 0L22 15M22 0L0 15" stroke="#ffffff" stroke-width="2.7"/><path d="M0 0L22 15M22 0L0 15" stroke="#dc2626" stroke-width="1.35"/><path d="M11 0V15M0 7.5H22" stroke="#ffffff" stroke-width="4.4"/><path d="M11 0V15M0 7.5H22" stroke="#dc2626" stroke-width="2.5"/><rect x="0.35" y="0.35" width="21.3" height="14.3" rx="1.6" fill="none" stroke="rgba(15,23,42,0.18)" stroke-width="0.7"/></svg></button>
+        </div>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <h1>Situs Pengguna</h1>
-    <p class="lead">
+    <h1 data-u-i18n="h1">Situs Pengguna</h1>
+    <p class="lead" data-u-i18n="lead">
       Daftar situs yang memakai widget komentar komen.web.id dan disetujui tampil di direktori publik.
       Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.
     </p>
@@ -222,9 +257,92 @@
 
   <footer>
     <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="./preview-front.html">Pasang Widget</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
-      <span style="font-size:14.5px;color:var(--muted);">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
+      <span>komen.web.id &bull; <a href="./preview-front.html" data-u-i18n="footInstall">Pasang Widget</a> &bull; <a href="/kelola" data-u-i18n="footManage">Kelola Komentar</a></span>
+      <span style="font-size:14.5px;color:var(--muted);" data-u-i18n="footRight">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'komen_ui_lang';
+      var DIR_I18N = {
+        id: {
+          docTitle: 'Situs Pengguna — KOMEN (komen.web.id)',
+          previewBadge: 'PREVIEW DATA CONTOH',
+          previewDesc: 'Semua domain & komentar di bawah hanya simulasi tampilan lokal.',
+          previewDir: 'Direktori (/pengguna)',
+          navHome: 'Beranda',
+          navManage: 'Kelola Komentar',
+          h1: 'Situs Pengguna',
+          lead: 'Daftar situs yang memakai widget komentar komen.web.id dan disetujui tampil di direktori publik. Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.',
+          footInstall: 'Pasang Widget',
+          footManage: 'Kelola Komentar',
+          footRight: 'Gratis, ringan, dan bebas iklan untuk website Anda.'
+        },
+        en: {
+          docTitle: 'User Sites Directory — KOMEN (komen.web.id)',
+          previewBadge: 'SAMPLE DATA PREVIEW',
+          previewDesc: 'All domains & comments below are local preview simulations only.',
+          previewDir: 'Directory (/pengguna)',
+          navHome: 'Home',
+          navManage: 'Manage Comments',
+          h1: 'User Sites Directory',
+          lead: 'Directory of websites using the komen.web.id comment widget that have been approved for public listing. New domains stay private by default until approved.',
+          footInstall: 'Install Widget',
+          footManage: 'Manage Comments',
+          footRight: 'Free, lightweight, and ad-free comments for your website.'
+        }
+      };
+
+      function readLang() {
+        try {
+          var q = new URLSearchParams(window.location.search || '').get('lang');
+          if (q === 'en' || q === 'id') return q;
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === 'en' || saved === 'id') return saved;
+        } catch (e) {}
+        return 'id';
+      }
+
+      function applyLang(lang, persist) {
+        var next = lang === 'en' ? 'en' : 'id';
+        if (persist) {
+          try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
+        }
+        document.documentElement.lang = next;
+        document.title = DIR_I18N[next].docTitle;
+        var btns = document.querySelectorAll('[data-site-lang]');
+        for (var i = 0; i < btns.length; i++) {
+          var m = btns[i].getAttribute('data-site-lang') === next;
+          btns[i].classList.toggle('active', m);
+          btns[i].setAttribute('aria-pressed', m ? 'true' : 'false');
+        }
+        var dict = DIR_I18N[next];
+        var nodes = document.querySelectorAll('[data-u-i18n]');
+        for (var n = 0; n < nodes.length; n++) {
+          var k = nodes[n].getAttribute('data-u-i18n');
+          if (k && Object.prototype.hasOwnProperty.call(dict, k)) {
+            nodes[n].textContent = dict[k];
+          }
+        }
+      }
+
+      document.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('[data-site-lang]') : null;
+        if (t) {
+          applyLang(t.getAttribute('data-site-lang'), true);
+          return;
+        }
+        var l = e.target && e.target.closest ? e.target.closest('[data-save-ui-lang]') : null;
+        if (l) {
+          try { localStorage.setItem(STORAGE_KEY, l.getAttribute('data-save-ui-lang') === 'en' ? 'en' : 'id'); } catch (err) {}
+        }
+      });
+
+      applyLang(readLang(), false);
+    })();
+  </script>
 </body>
 </html>

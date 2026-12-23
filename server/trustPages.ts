@@ -1,4 +1,4 @@
-import { ADSENSE_HEAD_TAGS, ADSENSE_PUBLISHER_ID, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import { ADSENSE_HEAD_TAGS, ADSENSE_PUBLISHER_ID, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, SITE_LANG_TOGGLE_CSS, getSiteLangToggleHTML, getSiteI18nScript } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer';
@@ -7,9 +7,12 @@ interface TrustPageMeta {
   slug: TrustPageSlug;
   path: string;
   title: string;
+  titleEn: string;
   description: string;
   h1: string;
+  h1En: string;
   lead: string;
+  leadEn: string;
 }
 
 const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
@@ -17,46 +20,61 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
     slug: 'tentang',
     path: '/tentang',
     title: 'Tentang Kami & Profil Pendiri — KOMEN (komen.web.id)',
+    titleEn: 'About Us & Founder Profile — KOMEN (komen.web.id)',
     description:
       'Arsitektur infrastruktur komentar web ringan (< 4 KB gzip), tata kelola data teraudit, dan profil Andreas Wikan sebagai Founder & Lead Architect komen.web.id.',
     h1: 'Tentang komen.web.id',
+    h1En: 'About komen.web.id',
     lead: 'Infrastruktur komentar web berkinerja tinggi (< 4 KB gzip) yang dibangun dengan standar keandalan pengguna, privasi terisolasi, dan efisiensi modal jangka panjang.',
+    leadEn: 'High-performance web commenting infrastructure (< 4 KB gzip) built for publisher reliability, isolated reader privacy, and long-term capital efficiency.',
   },
   kontak: {
     slug: 'kontak',
     path: '/kontak',
     title: 'Hubungi Kami — KOMEN (komen.web.id)',
+    titleEn: 'Contact Us — KOMEN (komen.web.id)',
     description:
       'Saluran komunikasi resmi komen.web.id untuk bantuan pemasangan, masukan produk, kerja sama, dan pelaporan konten atau pelanggaran.',
     h1: 'Hubungi Kami',
+    h1En: 'Contact Us',
     lead: 'Punya pertanyaan pemasangan widget, saran fitur, kerja sama, atau laporan konten? Kirim pesan langsung lewat formulir komentar resmi di halaman ini atau melalui email kami.',
+    leadEn: 'Have widget setup questions, feature requests, partnership inquiries, or abuse reports? Send us a message directly via the official contact form below or by email.',
   },
   privasi: {
     slug: 'privasi',
     path: '/privasi',
     title: 'Kebijakan Privasi — KOMEN (komen.web.id)',
+    titleEn: 'Privacy Policy — KOMEN (komen.web.id)',
     description:
       'Kebijakan privasi komen.web.id mengenai pengelolaan data komentar, keamanan anti-spam, cookie sesi, serta transparansi iklan pihak ketiga Google AdSense.',
     h1: 'Kebijakan Privasi',
+    h1En: 'Privacy Policy',
     lead: 'Penjelasan transparan mengenai data apa yang diproses saat Anda membaca situs ini, mengirim komentar, atau mengelola situs di komen.web.id.',
+    leadEn: 'A clear explanation of what data is processed when you read this site, post comments, or moderate a domain on komen.web.id.',
   },
   ketentuan: {
     slug: 'ketentuan',
     path: '/ketentuan',
     title: 'Syarat & Ketentuan — KOMEN (komen.web.id)',
+    titleEn: 'Terms of Service — KOMEN (komen.web.id)',
     description:
       'Syarat dan ketentuan penggunaan widget komentar komen.web.id, direktori situs pengguna, moderasi konten, dan batasan tanggung jawab layanan.',
     h1: 'Syarat & Ketentuan Layanan',
+    h1En: 'Terms of Service',
     lead: 'Aturan penggunaan layanan widget komentar gratis dan halaman direktori publik pada jaringan komen.web.id.',
+    leadEn: 'Terms governing the use of our free comment widget service and public directory pages on the komen.web.id network.',
   },
   disclaimer: {
     slug: 'disclaimer',
     path: '/disclaimer',
     title: 'Disclaimer (Penafian) — KOMEN (komen.web.id)',
+    titleEn: 'Disclaimer — KOMEN (komen.web.id)',
     description:
       'Penafian resmi komen.web.id terkait konten buatan pengguna (UGC), tautan eksternal pada direktori/trending, akurasi materi, dan prosedur pelaporan hak cipta.',
     h1: 'Disclaimer (Penafian)',
+    h1En: 'Disclaimer',
     lead: 'Batasan tanggung jawab terkait komentar pengguna, tautan eksternal, serta informasi teknis yang ditampilkan di komen.web.id.',
+    leadEn: 'Limits of liability regarding user-generated comments, external directory links, and technical guidance published on komen.web.id.',
   },
 };
 
@@ -241,9 +259,9 @@ function renderContactBody(safeOrigin: string): string {
     </div>
 
     <section class="doc-card" id="formulir-kontak" style="margin-top:24px;">
-      <h2>Kirim Pesan Melalui Formulir Kontak KOMEN</h2>
-      <p>
-        Formulir kontak di bawah ini menggunakan langsung widget komentar <strong>komen.web.id</strong>.
+      <h2 data-t-i18n="contactFormH2">Kirim Pesan Melalui Formulir Kontak KOMEN</h2>
+      <p data-t-i18n="contactFormDesc">
+        Formulir kontak di bawah ini menggunakan langsung widget komentar komen.web.id.
         Setiap pesan masuk akan diperiksa oleh pengelola sebelum ditayangkan atau ditindaklanjuti secara langsung.
       </p>
       <div class="widget-shell">
@@ -251,6 +269,177 @@ function renderContactBody(safeOrigin: string): string {
         <script src="${safeOrigin}/embed.js" async></script>
       </div>
     </section>
+  `;
+}
+
+function renderAboutBodyEn(): string {
+  return `
+    <article class="doc-card">
+      <h2>Product Mission &amp; Architectural Reliability</h2>
+      <p>
+        <strong>komen.web.id</strong> was built to solve two core challenges of the modern web: helping publishers
+        foster healthy reader discussions without hurting page speed (<em>Core Web Vitals</em>), and delivering a
+        resource-efficient <em>multi-tenant</em> communication layer ready to scale across thousands of domains.
+      </p>
+      <p>
+        Unlike bloated legacy comment plugins that inject hundreds of kilobytes of tracking scripts and heavy database calls,
+        <strong>komen.web.id</strong> runs via an isolated <em>iframe</em> loader under <strong>4 KB (gzip)</strong>.
+        This protects reader privacy, preserves partner SEO scores, and gives site owners instant one-click moderation.
+      </p>
+
+      <div class="stat-strip" aria-label="Platform capability highlights">
+        <div class="stat-pill">
+          <strong>&lt; 4 KB</strong>
+          <span>Isolated loader (gzip)</span>
+        </div>
+        <div class="stat-pill">
+          <strong>15+ Years</strong>
+          <span>Web engineering track record</span>
+        </div>
+        <div class="stat-pill">
+          <strong>Edge-Native</strong>
+          <span>Cross-domain scalability</span>
+        </div>
+        <div class="stat-pill">
+          <strong>Zero Trackers</strong>
+          <span>Partner privacy preserved</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="doc-card bio-card">
+      <div class="bio-head">
+        <div class="bio-avatar" aria-hidden="true">AW</div>
+        <div class="bio-meta">
+          <span class="bio-kicker">Founder &amp; Lead Architect</span>
+          <h2 style="margin:6px 0 4px;">Andreas Wikan</h2>
+          <p class="bio-role">Senior Web Developer &amp; Data Systems Architect &bull; Indonesia (Global Remote)</p>
+          <div class="bio-links" aria-label="Professional profile links">
+            <a class="bio-icon-link bio-icon-linkedin" href="https://linkedin.com/in/andreas-wikan-3659a0305" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+              </svg>
+            </a>
+            <a class="bio-icon-link bio-icon-github" href="https://github.com/roywikan" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <p>
+        <strong>komen.web.id</strong> is designed, engineered, and led end-to-end by <strong>Andreas Wikan</strong> —
+        a senior web engineer with over <strong>15 years of experience building data-driven web systems</strong>,
+        dataset governance, and cross-sector digital products for domestic audiences as well as international clients (including North America).
+      </p>
+
+      <div class="pillar-grid">
+        <section class="pillar">
+          <h3>Cross-Industry Execution</h3>
+          <p>
+            Since the early 2000s, architected and operated high-traffic production applications across e-commerce platforms,
+            digital media publishing, demographic community databases, and cross-border remote web systems with strict data governance.
+          </p>
+        </section>
+
+        <section class="pillar">
+          <h3>Data Architecture, SQL &amp; UX Speed</h3>
+          <p>
+            Deep full-stack and database engineering expertise (HTML, JavaScript, PHP, SQL/MySQL, data modeling,
+            classification, and performance tuning) keeping comment threads fast, structured, and free from heavy client dependencies.
+          </p>
+        </section>
+
+        <section class="pillar">
+          <h3>Accounting Roots &amp; Capital Efficiency</h3>
+          <p>
+            Backed by an Accounting degree alongside financial project management and operational auditing.
+            Combining engineering rigor with financial discipline produces low-burn, capital-efficient unit economics at scale.
+          </p>
+        </section>
+
+        <section class="pillar">
+          <h3>Technical SEO &amp; Product-Led Growth</h3>
+          <p>
+            Proven organic growth driven by data segmentation, content taxonomy, and search engine optimization.
+            Every widget installation generates organic network effects across the publisher directory and top-article rankings.
+          </p>
+        </section>
+      </div>
+    </article>
+
+    <div class="trust-dual-grid">
+      <article class="doc-card">
+        <h2>User &amp; Publisher Trust Commitment</h2>
+        <ul class="doc-list">
+          <li><strong>Isolated Privacy:</strong> No cross-site ad trackers injected into publisher pages and no forced reader signups.</li>
+          <li><strong>Data Integrity &amp; Auditability:</strong> Every new domain stays private by default and appears in the public directory only when verified owners opt in via <a href="/kelola">/kelola</a>.</li>
+          <li><strong>Anti-Spam &amp; Security:</strong> Protected by <em>Turnstile</em> anti-bot verification, rate limiting, and instant moderation controls.</li>
+          <li><strong>Real Human Accountability:</strong> Support requests, comment removals, and DMCA notices are handled directly via <a href="/kontak">/kontak</a> or <a href="mailto:admin@komen.web.id">admin@komen.web.id</a>.</li>
+        </ul>
+      </article>
+
+      <article class="doc-card">
+        <h2>Governance &amp; Investor-Grade Scale</h2>
+        <ul class="doc-list">
+          <li><strong>Healthy Unit Economics:</strong> Small-footprint edge infrastructure keeps hosting costs low as active tenant domains grow into the thousands.</li>
+          <li><strong>High-Quality Structured Data:</strong> Consistent categorization, segmentation, and periodic dataset audits keep content ecosystems clean.</li>
+          <li><strong>Zero-Friction PLG Adoption:</strong> Two lines of HTML enable effortless product-led growth across developers, bloggers, and small businesses.</li>
+          <li><strong>Clear Legal Transparency:</strong> Operations are documented openly under our <a href="/privasi">Privacy Policy</a>, <a href="/ketentuan">Terms of Service</a>, and <a href="/disclaimer">Disclaimer</a>.</li>
+        </ul>
+      </article>
+    </div>
+  `;
+}
+
+function renderContactInfoEn(): string {
+  return `
+    <div class="contact-grid">
+      <article class="doc-card">
+        <h2>Official Contact Details</h2>
+        <p>
+          The <strong>komen.web.id</strong> team is ready to assist with widget installation questions, technical issues,
+          publisher partnerships, and content or copyright reports.
+        </p>
+        <ul class="contact-meta-list">
+          <li>
+            <strong>Maintainer / Lead Architect</strong>
+            <span>Andreas Wikan (komen.web.id)</span>
+          </li>
+          <li>
+            <strong>Official Email</strong>
+            <span><a href="mailto:admin@komen.web.id">admin@komen.web.id</a></span>
+          </li>
+          <li>
+            <strong>Operating Base</strong>
+            <span>Indonesia (Global Web Service)</span>
+          </li>
+          <li>
+            <strong>Hours &amp; Response Time</strong>
+            <span>Monday&ndash;Friday, 09:00&ndash;17:00 WIB (UTC+07:00 Jakarta &bull; typical reply in 1&ndash;2 business days)</span>
+          </li>
+          <li>
+            <strong>Self-Service Domain Moderation</strong>
+            <span>Use <a href="/kelola">Manage Comments</a> to approve comments or verify ownership of your site.</span>
+          </li>
+        </ul>
+      </article>
+
+      <article class="doc-card">
+        <h2>Topics You Can Send Us</h2>
+        <ul class="doc-list">
+          <li>Help installing the widget snippet on Blogger, WordPress, static HTML, or modern JS frameworks.</li>
+          <li>Comment removal requests, broken link reports, or copyright / DMCA takedown notices.</li>
+          <li>Feature suggestions, bug reports, and accessibility improvements.</li>
+          <li>Questions about our <a href="/privasi">Privacy Policy</a> and <a href="/ketentuan">Terms of Service</a>.</li>
+        </ul>
+        <p style="margin-bottom:0;color:var(--muted);font-size:16px;">
+          Tip: If you want a private reply, include your active email address in the optional contact field below, or email <a href="mailto:admin@komen.web.id">admin@komen.web.id</a> directly.
+        </p>
+      </article>
+    </div>
   `;
 }
 
@@ -397,17 +586,165 @@ function renderDisclaimerBody(): string {
   `;
 }
 
+function renderPrivacyBodyEn(): string {
+  return `
+    <article class="doc-card">
+      <p class="updated-badge">Last updated: December 22, 2026</p>
+      <p>
+        This Privacy Policy explains how <strong>komen.web.id</strong> (operated by Andreas Wikan)
+        collects, processes, and safeguards information when you visit our main website or interact with our commenting service.
+      </p>
+
+      <h2>1. Information We Process</h2>
+      <ul class="doc-list">
+        <li><strong>Comment &amp; Contact Submissions:</strong> When readers post a comment or message via our <a href="/kontak">Contact</a> page, we store the display name, message content, and optional private contact details (such as email, WhatsApp, or social handle) if provided.</li>
+        <li><strong>Technical &amp; Security Metadata:</strong> Our edge servers process standard technical metadata (such as browser user-agent, access timestamp, and host domain) to ensure service reliability, fight spam, and enforce rate limiting.</li>
+        <li><strong>Like (Heart) Votes:</strong> To prevent duplicate votes without login accounts, the system creates a one-way cryptographic hash without exposing raw IP addresses publicly.</li>
+      </ul>
+
+      <h2>2. Cookies &amp; Third-Party Advertising (Google AdSense)</h2>
+      <p>
+        To keep <strong>komen.web.id</strong> free for site owners and readers, public pages on our main domain
+        may display ads via <strong>Google AdSense</strong> (<code class="inline">${ADSENSE_PUBLISHER_ID}</code>):
+      </p>
+      <ul class="doc-list">
+        <li><strong>Essential Session Cookies:</strong> We set essential <em>HttpOnly</em> session cookies only when a site owner signs in to moderate comments (<a href="/kelola">/kelola</a> or admin panels).</li>
+        <li><strong>Google &amp; Third-Party Ad Cookies:</strong> Third-party vendors, including <strong>Google</strong>, use cookies (including Google/DART ad cookies) to serve ads based on a user&apos;s prior visits to this site or other websites.</li>
+        <li><strong>Ad Personalization Opt-Out:</strong> Users may opt out of personalized advertising anytime via <a href="https://adssettings.google.com" target="_blank" rel="nofollow noopener noreferrer">Google Ads Settings (adssettings.google.com)</a> or opt out of third-party vendor cookies at <a href="https://www.aboutads.info/choices/" target="_blank" rel="nofollow noopener noreferrer">www.aboutads.info</a>.</li>
+      </ul>
+
+      <h2>3. Anti-Bot Protection (Cloudflare Turnstile)</h2>
+      <p>
+        To block automated comment spam, the comment form on <strong>komen.web.id</strong> may use
+        <em>Cloudflare Turnstile</em> verification inside the isolated comment <em>iframe</em> without injecting ad trackers into publisher sites.
+      </p>
+
+      <h2>4. Data Storage on Publisher Websites</h2>
+      <p>
+        Site owners who embed our widget are responsible for moderating comments on their domains via <a href="/kelola">/kelola</a>.
+        New domains stay private by default and are not listed in the <a href="/pengguna">/pengguna</a> directory without approval.
+      </p>
+
+      <h2>5. User Rights &amp; Data Removal</h2>
+      <p>
+        You may request correction or deletion of any comment or contact details you submitted.
+        Please reach out via our <a href="/kontak">Contact page</a> or email <a href="mailto:admin@komen.web.id">admin@komen.web.id</a>
+        with the page URL and sender name.
+      </p>
+    </article>
+  `;
+}
+
+function renderTermsBodyEn(): string {
+  return `
+    <article class="doc-card">
+      <p class="updated-badge">Last updated: December 22, 2026</p>
+      <p>
+        By accessing <strong>komen.web.id</strong> or embedding our comment widget snippet on your website,
+        you acknowledge that you have read and agreed to the following Terms of Service.
+      </p>
+
+      <h2>1. Scope of Service</h2>
+      <p>
+        <strong>komen.web.id</strong> provides a lightweight HTML/JavaScript commenting widget and domain moderation dashboard.
+        Core features are offered free of charge without mandatory subscriptions or reader accounts.
+      </p>
+
+      <h2>2. Acceptable Use &amp; Content Rules</h2>
+      <p>Both site owners and commenters are strictly prohibited from using this service to:</p>
+      <ul class="doc-list">
+        <li>Send automated spam, unauthorized bulk promotions, phishing links, or malware.</li>
+        <li>Publish or promote hate speech, harassment, violent threats, explicit content, illegal gambling, or fraud.</li>
+        <li>Infringe copyrights, trademarks, personal privacy (<em>doxxing</em>), or applicable laws.</li>
+        <li>Attempt unauthorized access, abuse API endpoints, or spoof domain ownership.</li>
+      </ul>
+
+      <h2>3. Publisher Responsibility</h2>
+      <p>
+        Every website owner embedding the <strong>komen.web.id</strong> snippet is solely responsible for moderating comments on their own pages
+        and ensuring their site complies with applicable laws.
+      </p>
+
+      <h2>4. Site Directory &amp; Top 100 Lists</h2>
+      <p>
+        Inclusion on <a href="/pengguna">/pengguna</a>, <a href="/trending-topics-100-indonesia">Trending 100 Indonesia</a>,
+        and <a href="/trending-topics-100-english">Trending 100 English</a> is curated automatically based on public listing approval.
+        We reserve the right to delist or disable any domain violating these terms without prior notice.
+      </p>
+
+      <h2>5. Availability &amp; Limitation of Liability</h2>
+      <p>
+        The service is provided <em>&quot;as-is&quot;</em> and <em>&quot;as-available&quot;</em>.
+        While we strive for high availability, operators are not liable for direct or indirect damages arising from third-party network outages,
+        unexpected data loss, or user-submitted comments.
+      </p>
+
+      <h2>6. Updates to These Terms</h2>
+      <p>
+        We may update these Terms of Service from time to time as the platform evolves.
+        The latest revision date is displayed at the top of this page. Questions can be sent via our <a href="/kontak">Contact page</a>.
+      </p>
+    </article>
+  `;
+}
+
+function renderDisclaimerBodyEn(): string {
+  return `
+    <article class="doc-card">
+      <p class="updated-badge">Last updated: December 22, 2026</p>
+
+      <h2>1. User-Generated Content (UGC) Disclaimer</h2>
+      <p>
+        All reader comments submitted through the widget and comment excerpts displayed on
+        <a href="/trending-topics-100-indonesia">Top 100 Indonesia</a> and
+        <a href="/trending-topics-100-english">Top 100 English</a> represent the opinions and responsibility of each respective author and host site.
+        They do not represent the official views or endorsement of <strong>komen.web.id</strong> or its maintainers.
+      </p>
+
+      <h2>2. External Links &amp; Site Directory</h2>
+      <p>
+        This website links to third-party domains in our directory (<a href="/pengguna">/pengguna</a>)
+        and trending article lists with <code class="inline">rel=&quot;nofollow ugc noreferrer&quot;</code> attributes.
+        We have no control over the content, security, accuracy, or privacy practices of external sites.
+      </p>
+
+      <h2>3. Technical Guides &amp; Integration Docs</h2>
+      <p>
+        Installation snippets, CMS integration notes, and performance benchmarks shown on <strong>komen.web.id</strong>
+        are provided for general reference. Publishers should test compatibility in their own environment before production rollout.
+      </p>
+
+      <h2>4. Abuse Reports &amp; Takedown Requests (DMCA)</h2>
+      <p>
+        We respect intellectual property rights and individual privacy.
+        If you spot a link, comment excerpt, or material on the <strong>komen.web.id</strong> network that infringes copyright or applicable law,
+        please report it via our <a href="/kontak">Contact page</a> or email <a href="mailto:admin@komen.web.id">admin@komen.web.id</a> for prompt review.
+      </p>
+    </article>
+  `;
+}
+
 export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
   const meta = TRUST_PAGE_META[slug];
   const safeOrigin = sanitizeOrigin(origin);
   const canonical = `${safeOrigin}${meta.path}`;
 
   let bodyHtml = '';
-  if (slug === 'tentang') bodyHtml = renderAboutBody();
-  else if (slug === 'kontak') bodyHtml = renderContactBody(safeOrigin);
-  else if (slug === 'privasi') bodyHtml = renderPrivacyBody();
-  else if (slug === 'ketentuan') bodyHtml = renderTermsBody();
-  else bodyHtml = renderDisclaimerBody();
+  if (slug === 'tentang') {
+    bodyHtml = `<div data-lang-view="id">${renderAboutBody()}</div><div data-lang-view="en" hidden>${renderAboutBodyEn()}</div>`;
+  } else if (slug === 'kontak') {
+    const idHtml = renderContactBody(safeOrigin);
+    const idSplitIdx = idHtml.indexOf('<section class="doc-card" id="formulir-kontak"');
+    const idTopOnly = idSplitIdx >= 0 ? idHtml.slice(0, idSplitIdx) : idHtml;
+    const sharedForm = idSplitIdx >= 0 ? idHtml.slice(idSplitIdx) : '';
+    bodyHtml = `<div data-lang-view="id">${idTopOnly}</div><div data-lang-view="en" hidden>${renderContactInfoEn()}</div>${sharedForm}`;
+  } else if (slug === 'privasi') {
+    bodyHtml = `<div data-lang-view="id">${renderPrivacyBody()}</div><div data-lang-view="en" hidden>${renderPrivacyBodyEn()}</div>`;
+  } else if (slug === 'ketentuan') {
+    bodyHtml = `<div data-lang-view="id">${renderTermsBody()}</div><div data-lang-view="en" hidden>${renderTermsBodyEn()}</div>`;
+  } else {
+    bodyHtml = `<div data-lang-view="id">${renderDisclaimerBody()}</div><div data-lang-view="en" hidden>${renderDisclaimerBodyEn()}</div>`;
+  }
 
   return `<!doctype html>
 <html lang="id">
@@ -705,6 +1042,7 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
       padding: 18px 20px;
       background: #fcfcfd;
     }
+    ${SITE_LANG_TOGGLE_CSS}
     ${SHARED_FOOTER_CSS}
     @media (max-width: 960px) {
       .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -724,23 +1062,80 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
     <div class="wrap nav">
       ${getBrandLockupHTML('/')}
       <nav class="top-nav" aria-label="Navigasi utama">
-        <a class="top-link" href="/trending-topics-100-indonesia">Trending 100</a>
-        <a class="top-link" href="/pengguna">Direktori</a>
-        <a class="top-link" href="/kelola">Kelola Komentar</a>
+        <a class="top-link" href="/trending-topics-100-indonesia" data-t-i18n="navTrending">Trending 100</a>
+        <a class="top-link" href="/pengguna" data-t-i18n="navDir">Direktori</a>
+        <a class="top-link" href="/kelola" data-t-i18n="navManage">Kelola Komentar</a>
+        ${getSiteLangToggleHTML()}
       </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="page-head">
-      <h1>${meta.h1}</h1>
-      <p class="lead">${meta.lead}</p>
+      <h1 data-t-i18n="h1">${meta.h1}</h1>
+      <p class="lead" data-t-i18n="lead">${meta.lead}</p>
     </section>
 
     ${bodyHtml}
   </main>
 
   ${renderSharedFooterHTML(safeOrigin, 'id')}
+
+  ${getSiteI18nScript()}
+  <script>
+    (function () {
+      var TRUST_I18N = {
+        id: ${JSON.stringify({
+          docTitle: meta.title,
+          h1: meta.h1,
+          lead: meta.lead,
+          navTrending: 'Trending 100',
+          navDir: 'Direktori',
+          navManage: 'Kelola Komentar',
+          contactFormH2: 'Kirim Pesan Melalui Formulir Kontak KOMEN',
+          contactFormDesc: 'Formulir kontak di bawah ini menggunakan langsung widget komentar komen.web.id. Setiap pesan masuk akan diperiksa oleh pengelola sebelum ditayangkan atau ditindaklanjuti secara langsung.',
+        })},
+        en: ${JSON.stringify({
+          docTitle: meta.titleEn,
+          h1: meta.h1En,
+          lead: meta.leadEn,
+          navTrending: 'Trending 100',
+          navDir: 'Directory',
+          navManage: 'Manage Comments',
+          contactFormH2: 'Send a Message via KOMEN Contact Form',
+          contactFormDesc: 'The contact box below runs directly on the komen.web.id comment widget. Every incoming message is reviewed by our team before publishing or replying.',
+        })}
+      };
+
+      window.__komenApplyPageLang = function (lang) {
+        var next = lang === 'en' ? 'en' : 'id';
+        var dict = TRUST_I18N[next];
+        document.title = dict.docTitle;
+        var nodes = document.querySelectorAll('[data-t-i18n]');
+        for (var i = 0; i < nodes.length; i++) {
+          var k = nodes[i].getAttribute('data-t-i18n');
+          if (k && Object.prototype.hasOwnProperty.call(dict, k)) {
+            nodes[i].textContent = dict[k];
+          }
+        }
+        var threadEl = document.getElementById('komen-thread');
+        if (threadEl) {
+          threadEl.setAttribute('data-lang', next);
+          var iframe = document.querySelector('#formulir-kontak iframe');
+          if (iframe && iframe.src) {
+            try {
+              var u = new URL(iframe.src);
+              if (u.searchParams.get('lang') !== next) {
+                u.searchParams.set('lang', next);
+                iframe.src = u.toString();
+              }
+            } catch (e) {}
+          }
+        }
+      };
+      window.__komenApplyPageLang(window.__komenGetSiteLang ? window.__komenGetSiteLang() : 'id');
+    })();
+  </script>
 </body>
 </html>`;
 }
@@ -751,8 +1146,6 @@ export function getRobotsTxt(origin: string): string {
 Allow: /
 Disallow: /kelola
 Disallow: /api/
-Disallow: /demo-widget.html
-Disallow: /demo-widget
 
 Sitemap: ${safeOrigin}/sitemap.xml
 `;
@@ -762,6 +1155,7 @@ export function getSitemapXml(origin: string): string {
   const safeOrigin = sanitizeOrigin(origin);
   const paths = [
     '/',
+    '/demo-widget.html',
     '/trending-topics-100-indonesia',
     '/trending-topics-100-english',
     '/pengguna',
