@@ -6,6 +6,7 @@ export interface FooterCustomLink {
   url: string;
   column: 1 | 2 | 3;
   isExternal?: boolean;
+  isNoindex?: boolean;
 }
 
 export interface FooterConfig {

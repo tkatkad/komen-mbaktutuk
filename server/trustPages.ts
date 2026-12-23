@@ -751,6 +751,8 @@ export function getRobotsTxt(origin: string): string {
 Allow: /
 Disallow: /kelola
 Disallow: /api/
+Disallow: /demo-widget.html
+Disallow: /demo-widget
 
 Sitemap: ${safeOrigin}/sitemap.xml
 `;

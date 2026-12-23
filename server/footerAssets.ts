@@ -4,6 +4,7 @@ export interface FooterCustomLink {
   url: string;
   column: 1 | 2 | 3;
   isExternal?: boolean;
+  isNoindex?: boolean;
 }
 
 export interface FooterConfig {
@@ -217,12 +218,19 @@ export function renderSharedFooterHTML(
 
   const customText = (effectiveCfg.customText || '').trim();
 
-  const renderCustomItem = (l: FooterCustomLink) => `
+  const renderCustomItem = (l: FooterCustomLink) => {
+    const relParts: string[] = [];
+    if (l.isExternal) relParts.push('noopener', 'noreferrer');
+    if (l.isNoindex) relParts.push('noindex', 'nofollow');
+    const relAttr = relParts.length ? ` rel="${relParts.join(' ')}"` : '';
+    const targetAttr = l.isExternal ? ' target="_blank"' : '';
+    return `
     <li>
-      <a href="${escHtml(sanitizeFooterUrl(l.url))}"${l.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>
+      <a href="${escHtml(sanitizeFooterUrl(l.url))}"${targetAttr}${relAttr}>
         ${escHtml(l.label)}${l.isExternal ? '<span class="footer-custom-badge">&nearr;</span>' : ''}
       </a>
     </li>`;
+  };
 
   return `
   <footer class="site-footer" role="contentinfo">
@@ -257,6 +265,7 @@ export function renderSharedFooterHTML(
           <ul class="footer-links-list">
             <li><a href="/">${isEn ? 'Home' : 'Beranda'}</a></li>
             <li><a href="/#cara-pasang">${isEn ? 'Install Widget' : 'Pasang Widget'}</a></li>
+            <li><a href="/demo-widget.html" rel="noindex nofollow">${isEn ? 'Test Widget' : 'Test Widget'}</a></li>
             <li><a href="/kelola">${isEn ? 'Owner Moderation' : 'Kelola Komentar'}</a></li>
             <li><a href="/pengguna">${isEn ? 'User Sites Directory' : 'Situs Pengguna'}</a></li>
             <li><a href="/trending-topics-100-indonesia">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>

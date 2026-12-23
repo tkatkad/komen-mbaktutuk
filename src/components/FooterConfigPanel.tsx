@@ -24,6 +24,7 @@ export function FooterConfigPanel({
   const [newLabel, setNewLabel] = useState('');
   const [newUrl, setNewUrl] = useState('');
   const [newCol, setNewCol] = useState<1 | 2 | 3>(2);
+  const [newNoindex, setNewNoindex] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -42,11 +43,13 @@ export function FooterConfigPanel({
       url: newUrl.trim(),
       column: newCol,
       isExternal: /^https?:\/\//i.test(newUrl),
+      isNoindex: newNoindex,
     };
     const updated = [...links, item];
     setLinks(updated);
     setNewLabel('');
     setNewUrl('');
+    setNewNoindex(false);
   };
 
   const handleDeleteLink = (id: string) => {
@@ -167,6 +170,18 @@ export function FooterConfigPanel({
               </div>
             </div>
 
+            <div className="mt-2.5 flex items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newNoindex}
+                  onChange={(e) => setNewNoindex(e.target.checked)}
+                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span>Beri atribut noindex / nofollow (rel=&quot;noindex nofollow&quot;)</span>
+              </label>
+            </div>
+
             {links.length > 0 ? (
               <div className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50">
                 {links.map((link) => (
@@ -177,6 +192,11 @@ export function FooterConfigPanel({
                       </span>
                       <div>
                         <span className="font-semibold text-slate-900">{link.label}</span>
+                        {link.isNoindex && (
+                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            noindex
+                          </span>
+                        )}
                         <a
                           href={link.url}
                           target="_blank"

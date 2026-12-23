@@ -16,12 +16,15 @@ function sanitizeUrl(raw: string): string {
 function CustomLinkItem({ link }: { link: FooterCustomLink }) {
   const href = sanitizeUrl(link.url);
   const external = Boolean(link.isExternal || /^https?:\/\//i.test(href));
+  const relParts: string[] = [];
+  if (external) relParts.push('noopener', 'noreferrer');
+  if (link.isNoindex) relParts.push('noindex', 'nofollow');
   return (
     <li>
       <a
         href={href}
         target={external ? '_blank' : undefined}
-        rel={external ? 'noopener noreferrer' : undefined}
+        rel={relParts.length > 0 ? relParts.join(' ') : undefined}
         className="inline-flex items-center gap-1.5 text-slate-300 transition hover:text-blue-400 hover:underline"
       >
         <span>{link.label}</span>
@@ -88,6 +91,7 @@ export function SiteFooter({ footerConfig }: SiteFooterProps) {
             <ul className="flex flex-col gap-2 text-sm">
               <li><a href="/" className="text-slate-300 transition hover:text-blue-400 hover:underline">Beranda</a></li>
               <li><a href="/#cara-pasang" className="text-slate-300 transition hover:text-blue-400 hover:underline">Pasang Widget</a></li>
+              <li><a href="/demo-widget.html" rel="noindex nofollow" className="text-slate-300 transition hover:text-blue-400 hover:underline">Test Widget</a></li>
               <li><a href="/kelola" className="text-slate-300 transition hover:text-blue-400 hover:underline">Kelola Komentar</a></li>
               <li><a href="/pengguna" className="text-slate-300 transition hover:text-blue-400 hover:underline">Situs Pengguna</a></li>
               <li><a href="/trending-topics-100-indonesia" className="text-slate-300 transition hover:text-blue-400 hover:underline">Trending 100 Indonesia</a></li>

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { getEmbedScript } from './embedScript.ts';
 import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } from './workerPages.ts';
@@ -28,6 +30,9 @@ export function getCloudflareWorkerSource(): string {
   const swScriptLiteral = JSON.stringify(getServiceWorkerScript());
   const webPushRuntime = getWebPushRuntimeSnippet();
   const faviconBase64Literal = JSON.stringify(FAVICON_ICO_BASE64);
+  const demoWidgetHtmlLiteral = JSON.stringify(
+    fs.readFileSync(path.resolve(process.cwd(), 'public/demo-widget.html'), 'utf8')
+  );
 
   return `// komen.web.id — Production Cloudflare Worker + D1
 // Includes:
@@ -471,6 +476,22 @@ export default {
             "Content-Type": "application/javascript; charset=utf-8",
             "Cache-Control": "no-cache",
             "Service-Worker-Allowed": "/",
+          },
+        });
+      }
+
+      // 3c. Demo & Tester Page (/demo-widget, /demo-widget.html) with X-Robots-Tag: noindex, nofollow
+      if (
+        (path === "/demo-widget" ||
+          path === "/demo-widget/" ||
+          path === "/demo-widget.html") &&
+        request.method === "GET"
+      ) {
+        return new Response(${demoWidgetHtmlLiteral}, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+            "X-Robots-Tag": "noindex, nofollow",
           },
         });
       }
