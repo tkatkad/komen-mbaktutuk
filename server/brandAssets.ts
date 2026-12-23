@@ -60,7 +60,20 @@ export function getBrandLockupHTML(href = '/'): string {
 export const ADSENSE_PUBLISHER_ID = 'pub-2447926075248129';
 export const ADSENSE_CLIENT_ID = `ca-${ADSENSE_PUBLISHER_ID}`;
 export const ADSENSE_ADS_TXT = `google.com, ${ADSENSE_PUBLISHER_ID}, DIRECT, f08c47fec0942fa0\n`;
+
+export const GA_MEASUREMENT_ID = 'G-RMB3VPZPFW';
+export const GOOGLE_TAG_HEAD_SCRIPT =
+  `<!-- Google tag (gtag.js) -->\n` +
+  `  <script async src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"></script>\n` +
+  `  <script>\n` +
+  `    window.dataLayer = window.dataLayer || [];\n` +
+  `    function gtag(){dataLayer.push(arguments);}\n` +
+  `    gtag('js', new Date());\n` +
+  `    gtag('config', '${GA_MEASUREMENT_ID}');\n` +
+  `  </script>`;
+
 export const ADSENSE_HEAD_TAGS =
   `<meta name="google-adsense-account" content="${ADSENSE_CLIENT_ID}" />\n` +
-  `  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" crossorigin="anonymous"></script>`;
+  `  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}" crossorigin="anonymous"></script>\n` +
+  `  ${GOOGLE_TAG_HEAD_SCRIPT}`;
 

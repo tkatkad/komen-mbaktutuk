@@ -163,7 +163,11 @@ export default function App() {
       setup: '/setup',
       footer: '/footer',
     };
-    window.history.pushState({}, '', urlMap[next]);
+    const nextUrl = urlMap[next];
+    window.history.pushState({}, '', nextUrl);
+    if (typeof window.gtag === 'function') {
+      window.gtag('config', 'G-RMB3VPZPFW', { page_path: nextUrl });
+    }
     if (next === 'admin' || next === 'domains' || next === 'seeder') {
       void loadAdminData();
     }

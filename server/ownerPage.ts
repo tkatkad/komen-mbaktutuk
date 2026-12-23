@@ -1,4 +1,4 @@
-import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, GOOGLE_TAG_HEAD_SCRIPT } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export function getOwnerManageHTML(): string {
@@ -10,6 +10,7 @@ export function getOwnerManageHTML(): string {
   <title>Kelola Komentar — KOMEN (komen.web.id)</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   ${BRAND_FONT_LINK}
+  ${GOOGLE_TAG_HEAD_SCRIPT}
   <style>
     :root {
       --bg: #f8fafc;
