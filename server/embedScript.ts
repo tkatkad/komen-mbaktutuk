@@ -107,13 +107,15 @@ function getRawEmbedScriptTemplate(): string {
   function sendHostContext(shouldScroll) {
     if (!iframe || !iframe.contentWindow) return;
     try {
+      var fw = Math.round((iframe.getBoundingClientRect && iframe.getBoundingClientRect().width) || container.clientWidth || 0);
       iframe.contentWindow.postMessage({
         source: 'komen-host',
         type: 'host-context',
         baseUrl: window.location.origin + window.location.pathname,
         pageTitle: document.title || '',
         hash: window.location.hash || '',
-        scroll: !!shouldScroll
+        scroll: !!shouldScroll,
+        frameWidth: fw
       }, expectedOrigin);
     } catch (e) {}
   }
@@ -471,13 +473,24 @@ function getRawEmbedScriptTemplate(): string {
     }
   }
 
+  var resizeTimer = 0;
+  function onHostResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      sendHostContext(false);
+    }, 80);
+  }
+
   window.addEventListener('message', onMessage);
   window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('resize', onHostResize);
 
   var mountObserver = null;
   function cleanup() {
+    clearTimeout(resizeTimer);
     window.removeEventListener('message', onMessage);
     window.removeEventListener('hashchange', onHashChange);
+    window.removeEventListener('resize', onHostResize);
     removeJsonLd();
     removeElById(LINK_PREV_ID);
     removeElById(LINK_NEXT_ID);

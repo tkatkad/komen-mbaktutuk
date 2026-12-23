@@ -603,6 +603,7 @@ export function getEmbedFrameTemplate(): string {
       }
 
       var lastHeight = 0;
+      var hostFrameWidth = 0;
       function sendHeight() {
         if (!rootEl) return;
         var h = Math.ceil(rootEl.getBoundingClientRect().height + 4);
@@ -614,6 +615,38 @@ export function getEmbedFrameTemplate(): string {
           lastHeight = h;
           postToParent({ type: 'resize', height: h });
         }
+      }
+
+      function syncViewportWidth(rawWidth) {
+        if (typeof rawWidth === 'number' && isFinite(rawWidth) && rawWidth > 0) {
+          hostFrameWidth = Math.round(rawWidth);
+        }
+        if (!hostFrameWidth) return;
+        var docEl = document.documentElement;
+        var bodyEl = document.body;
+        if (!docEl || !bodyEl) return;
+        var vw = window.innerWidth || 0;
+        if (hostFrameWidth > 40 && vw > 0 && (hostFrameWidth - vw) > 12) {
+          var px = hostFrameWidth + 'px';
+          docEl.style.width = px;
+          docEl.style.minWidth = px;
+          docEl.style.maxWidth = 'none';
+          docEl.style.overflow = 'visible';
+          bodyEl.style.width = px;
+          bodyEl.style.minWidth = px;
+          bodyEl.style.maxWidth = 'none';
+          bodyEl.style.overflow = 'visible';
+        } else {
+          docEl.style.width = '';
+          docEl.style.minWidth = '';
+          docEl.style.maxWidth = '';
+          docEl.style.overflow = '';
+          bodyEl.style.width = '';
+          bodyEl.style.minWidth = '';
+          bodyEl.style.maxWidth = '';
+          bodyEl.style.overflow = '';
+        }
+        sendHeight();
       }
 
       if (typeof ResizeObserver === 'function' && rootEl) {
@@ -1224,6 +1257,9 @@ export function getEmbedFrameTemplate(): string {
             sendHeight();
           }
         } else if (event.data.type === 'host-context') {
+          if (typeof event.data.frameWidth === 'number' && event.data.frameWidth > 0) {
+            syncViewportWidth(event.data.frameWidth);
+          }
           if (typeof event.data.baseUrl === 'string' && event.data.baseUrl) {
             hostBaseUrl = event.data.baseUrl;
           }
@@ -1237,6 +1273,10 @@ export function getEmbedFrameTemplate(): string {
             }
           }
         }
+      });
+
+      window.addEventListener('resize', function () {
+        if (hostFrameWidth > 0) syncViewportWidth(hostFrameWidth);
       });
 
       loadComments();
