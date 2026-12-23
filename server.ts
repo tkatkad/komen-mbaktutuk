@@ -6,8 +6,27 @@ import { getEmbedScript } from './server/embedScript.ts';
 import { renderEmbedFrameHTML } from './server/embedFramePage.ts';
 import { getCloudflareWorkerSource } from './server/workerTemplate.ts';
 import { getOwnerManageHTML } from './server/ownerPage.ts';
-import { getPublicUsersHTML } from './server/workerPages.ts';
+import { getPublicUsersHTML, getWorkerLandingTemplate } from './server/workerPages.ts';
+import {
+  getSampleTrendingData,
+  renderTrendingPageHTML,
+  inferCategoryKey,
+  type TrendingArticleItem,
+  type TrendingDomainItem,
+  type TrendingLang,
+  type TrendingSort,
+} from './server/trendingPages.ts';
+import { getTrustPageHTML, getRobotsTxt, getSitemapXml, type TrustPageSlug } from './server/trustPages.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
+import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './server/brandAssets.ts';
+import { currentFooterConfig, updateCurrentFooterConfig, SHARED_FOOTER_CSS, renderSharedFooterHTML } from './server/footerAssets.ts';
+import {
+  fetchPageContextSafe,
+  generateSeedThreadsWithGemini,
+  normalizeSeedPayload,
+  type SeedStructure,
+  type SeedTone,
+} from './server/seedHelpers.ts';
 
 interface CommentRecord {
   id: number;
@@ -71,6 +90,7 @@ const NOTIFY_EMAIL = (process.env.NOTIFY_EMAIL || '').trim();
 const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || '').trim();
 const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
 const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:admin@komen.web.id').trim();
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 
 // In-memory store replacing Cloudflare D1 & Edge Cache for local Node.js runtime
 let nextCommentId = 9;
@@ -414,6 +434,7 @@ function purgeCommentCache(domain: string, slug: string): void {
 }
 
 function isDomainAllowed(domain: string): boolean {
+  if (normalizeDomain(domain) === 'komen.web.id') return true;
   if (!enforceWhitelist) return true;
   const record = domainsStore.get(domain.trim().toLowerCase());
   return Boolean(record && record.is_active);
@@ -757,6 +778,13 @@ async function createApp(): Promise<void> {
     res.send(html);
   });
 
+  // 1b-2. Public Frontpage Landing Page (/)
+  app.get(['/', '/frontpage'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=120');
+    res.send(getWorkerLandingTemplate(resolveOrigin(req)));
+  });
+
   // 1c. Public Opt-In Directory (/pengguna), Owner Moderation Page (/kelola) & Service Worker (/sw.js)
   app.get(['/pengguna', '/pengguna/'], (req, res) => {
     const approved = Array.from(domainsStore.values())
@@ -769,11 +797,187 @@ async function createApp(): Promise<void> {
     res.send(getPublicUsersHTML(resolveOrigin(req), approved));
   });
 
+  app.get(
+    [
+      '/trending-topics-100-indonesia',
+      '/trending-topics-100-indonesia/',
+      '/trending-topics-100-english',
+      '/trending-topics-100-english/',
+    ],
+    (req, res) => {
+      const lang: TrendingLang = req.path.includes('english') ? 'en' : 'id';
+      const sort: TrendingSort = req.query.sort === 'latest' ? 'latest' : 'best';
+      const category = String(req.query.cat || 'all').toLowerCase();
+      const rawPage = parseInt(String(req.query.page || '1'), 10);
+      const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.min(5, rawPage) : 1;
+
+      const eligibleDomains = new Map<string, DomainRecord>();
+      for (const d of domainsStore.values()) {
+        if (
+          d.show_public &&
+          d.is_active &&
+          isTrackableDomain(d.domain) &&
+          (d.default_lang === 'auto' || d.default_lang === lang)
+        ) {
+          eligibleDomains.set(d.domain, d);
+        }
+      }
+
+      const groupMap = new Map<string, {
+        domain: string;
+        page_slug: string;
+        label: string;
+        comments: CommentRecord[];
+        lastAt: string;
+        totalLikes: number;
+      }>();
+      const domAggMap = new Map<string, { domain: string; label: string; count: number; slugs: Set<string> }>();
+
+      for (const c of commentsStore) {
+        if (c.status !== 'approved') continue;
+        const domRec = eligibleDomains.get(c.domain);
+        if (!domRec) continue;
+
+        const slug = String(c.page_slug || '/').trim() || '/';
+        const key = `${c.domain}::${slug}`;
+        const likes = Math.max(0, Number(c.likes_count) || 0);
+        const existing = groupMap.get(key);
+        if (existing) {
+          existing.comments.push(c);
+          existing.totalLikes += likes;
+          if (c.created_at > existing.lastAt) existing.lastAt = c.created_at;
+        } else {
+          groupMap.set(key, {
+            domain: c.domain,
+            page_slug: slug,
+            label: domRec.label || '',
+            comments: [c],
+            lastAt: c.created_at,
+            totalLikes: likes,
+          });
+        }
+
+        const domAgg = domAggMap.get(c.domain);
+        if (domAgg) {
+          domAgg.count += 1;
+          domAgg.slugs.add(slug);
+        } else {
+          domAggMap.set(c.domain, {
+            domain: c.domain,
+            label: domRec.label || '',
+            count: 1,
+            slugs: new Set([slug]),
+          });
+        }
+      }
+
+      let items: TrendingArticleItem[];
+      let topDomains: TrendingDomainItem[];
+      let isSimulated = false;
+
+      if (groupMap.size > 0) {
+        items = Array.from(groupMap.values()).map((g) => ({
+          domain: g.domain,
+          page_slug: g.page_slug,
+          category: inferCategoryKey(g.domain, g.page_slug, g.label),
+          comment_count: g.comments.length,
+          total_likes: g.totalLikes,
+          last_comment_at: g.lastAt,
+          top_comments: g.comments.map((c) => ({
+            id: c.id,
+            author_name: c.author_name,
+            content: c.content,
+            likes_count: c.likes_count || 0,
+            is_admin: c.is_admin,
+            created_at: c.created_at,
+          })),
+        }));
+        topDomains = Array.from(domAggMap.values())
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 6)
+          .map((d) => ({
+            domain: d.domain,
+            label: d.label,
+            comment_count: d.count,
+            page_count: d.slugs.size,
+          }));
+      } else {
+        const sample = getSampleTrendingData(lang);
+        items = sample.items;
+        topDomains = sample.topDomains;
+        isSimulated = true;
+      }
+
+      const html = renderTrendingPageHTML({
+        lang,
+        origin: resolveOrigin(req),
+        sort,
+        category,
+        page,
+        perPage: 20,
+        totalUrls: items.length,
+        items,
+        topDomains,
+        isSimulated,
+      });
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=120');
+      res.send(html);
+    },
+  );
+
+  // 1d. Static AdSense Trust Pages, ads.txt, robots.txt & sitemap.xml
+  app.get('/ads.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(ADSENSE_ADS_TXT);
+  });
+
+  app.get('/robots.txt', (req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(getRobotsTxt(resolveOrigin(req)));
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(getSitemapXml(resolveOrigin(req)));
+  });
+
+  app.get(
+    [
+      '/tentang',
+      '/tentang/',
+      '/kontak',
+      '/kontak/',
+      '/privasi',
+      '/privasi/',
+      '/ketentuan',
+      '/ketentuan/',
+      '/disclaimer',
+      '/disclaimer/',
+    ],
+    (req, res) => {
+      const slug = req.path.replace(/^\/+|\/+$/g, '') as TrustPageSlug;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(getTrustPageHTML(slug, resolveOrigin(req)));
+    },
+  );
+
   app.get(['/kelola', '/kelola/'], (_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Frame-Options', 'DENY');
     res.send(getOwnerManageHTML());
+  });
+
+  app.get('/favicon.ico', (_req, res) => {
+    res.setHeader('Content-Type', 'image/x-icon');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(Buffer.from(FAVICON_ICO_BASE64, 'base64'));
   });
 
   app.get('/sw.js', (_req, res) => {
@@ -790,8 +994,11 @@ async function createApp(): Promise<void> {
     'server/embedScript.ts',
     'server/embedFramePage.ts',
     'server/workerPages.ts',
+    'server/trendingPages.ts',
+    'server/trustPages.ts',
     'server/ownerPage.ts',
     'server/webPush.ts',
+    'server/brandAssets.ts',
   ];
 
   async function getWorkerMeta() {
@@ -871,6 +1078,7 @@ async function createApp(): Promise<void> {
       apiBase: resolveOrigin(req),
       authRequired: Boolean(ADMIN_SECRET),
       enforceWhitelist,
+      hasGeminiKey: Boolean(GEMINI_API_KEY),
       cacheEntries: edgeCache.size,
       integrations: {
         turnstile: Boolean(TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY),
@@ -1568,6 +1776,245 @@ async function createApp(): Promise<void> {
       enforceWhitelist = req.body.enforceWhitelist;
     }
     res.json({ success: true, enforceWhitelist });
+  });
+
+  // Admin Footer Configuration APIs
+  app.get('/api/admin/footer', requireAdmin, (_req, res) => {
+    res.json(currentFooterConfig);
+  });
+
+  app.patch('/api/admin/footer', requireAdmin, (req, res) => {
+    const updated = updateCurrentFooterConfig(req.body || {});
+    res.json({ success: true, footer: updated });
+  });
+
+  // 7b. Admin Dummy Comment Seeder / Traction Kickstart APIs
+  app.get('/api/admin/seed-targets', requireAdmin, (_req, res) => {
+    const targetMap = new Map<
+      string,
+      {
+        domain: string;
+        slug: string;
+        url: string;
+        label: string;
+        defaultLang: 'auto' | 'id' | 'en';
+        approvedCount: number;
+        pendingCount: number;
+        totalCount: number;
+        hitCount: number;
+        lastActivityAt: string;
+      }
+    >();
+
+    for (const c of commentsStore) {
+      const dom = normalizeDomain(c.domain);
+      const slug = String(c.page_slug || '/').trim() || '/';
+      if (!dom) continue;
+      const key = `${dom}::${slug}`;
+      const domRec = domainsStore.get(dom);
+      const cur = targetMap.get(key) || {
+        domain: dom,
+        slug,
+        url: `https://${dom}${slug.startsWith('/') ? slug : `/${slug}`}`,
+        label: domRec?.label || '',
+        defaultLang: domRec?.default_lang || 'auto',
+        approvedCount: 0,
+        pendingCount: 0,
+        totalCount: 0,
+        hitCount: domRec?.hit_count || 0,
+        lastActivityAt: c.created_at,
+      };
+      if (c.status === 'approved') cur.approvedCount++;
+      else cur.pendingCount++;
+      cur.totalCount++;
+      if (c.created_at > cur.lastActivityAt) cur.lastActivityAt = c.created_at;
+      targetMap.set(key, cur);
+    }
+
+    for (const d of domainsStore.values()) {
+      const dom = normalizeDomain(d.domain);
+      const slug = String(d.last_slug || '').trim();
+      if (!dom || !slug) continue;
+      const key = `${dom}::${slug}`;
+      if (!targetMap.has(key)) {
+        targetMap.set(key, {
+          domain: dom,
+          slug,
+          url: `https://${dom}${slug.startsWith('/') ? slug : `/${slug}`}`,
+          label: d.label || '',
+          defaultLang: d.default_lang || 'auto',
+          approvedCount: 0,
+          pendingCount: 0,
+          totalCount: 0,
+          hitCount: d.hit_count || 0,
+          lastActivityAt: String(d.last_seen_at || d.created_at),
+        });
+      }
+    }
+
+    const targets = Array.from(targetMap.values()).sort((a, b) => {
+      if (a.approvedCount !== b.approvedCount) return a.approvedCount - b.approvedCount;
+      return b.lastActivityAt.localeCompare(a.lastActivityAt);
+    });
+
+    res.json({ targets, hasGeminiKey: Boolean(GEMINI_API_KEY) });
+  });
+
+  app.post('/api/admin/seed-context', requireAdmin, async (req, res) => {
+    const dom = normalizeDomain(req.body?.domain);
+    const rawSlug = String(req.body?.slug || '/').trim() || '/';
+    if (!dom || !dom.includes('.')) {
+      res.status(400).json({ error: 'Domain target tidak valid.' });
+      return;
+    }
+    const ctx = await fetchPageContextSafe(dom, rawSlug, isBlockedVerifyHost);
+    res.json(ctx);
+  });
+
+  app.post('/api/admin/seed-generate', requireAdmin, async (req, res) => {
+    if (!GEMINI_API_KEY) {
+      res.status(400).json({
+        error: 'GEMINI_API_KEY belum tersedia di server. Gunakan mode Prompt Chat AI 1-klik lalu tempel JSON hasilnya.',
+      });
+      return;
+    }
+    const dom = normalizeDomain(req.body?.domain);
+    const rawSlug = String(req.body?.slug || '/').trim() || '/';
+    const slug = rawSlug.startsWith('/') ? rawSlug : `/${rawSlug}`;
+    if (!dom || !dom.includes('.')) {
+      res.status(400).json({ error: 'Domain target tidak valid.' });
+      return;
+    }
+
+    const rawStruct = String(req.body?.structure || 'mixed');
+    const structure: SeedStructure =
+      rawStruct === 'plain' || rawStruct === 'nested' ? rawStruct : 'mixed';
+    const rawTone = String(req.body?.tone || 'natural');
+    const tone: SeedTone =
+      rawTone === 'curious' || rawTone === 'expert' || rawTone === 'supportive' ? rawTone : 'natural';
+    const lang: 'id' | 'en' = String(req.body?.lang || 'id').toLowerCase().startsWith('en') ? 'en' : 'id';
+    const count = Math.min(25, Math.max(1, Number(req.body?.count) || 6));
+    const includeAdminReplies = req.body?.includeAdminReplies !== false;
+    const customBrief = String(req.body?.customBrief || '').trim().slice(0, 600);
+    const fetchPageContext = req.body?.fetchPageContext !== false;
+
+    try {
+      const pageContext = fetchPageContext
+        ? await fetchPageContextSafe(dom, slug, isBlockedVerifyHost)
+        : undefined;
+      const threads = await generateSeedThreadsWithGemini({
+        apiKey: GEMINI_API_KEY,
+        domain: dom,
+        slug,
+        count,
+        structure,
+        lang,
+        tone,
+        includeAdminReplies,
+        customBrief,
+        pageContext,
+      });
+      res.json({
+        success: true,
+        domain: dom,
+        slug,
+        model: 'gemini-helium',
+        pageContext,
+        threads,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menghubungi Gemini API.';
+      res.status(502).json({ error: msg });
+    }
+  });
+
+  app.post('/api/admin/seed-import', requireAdmin, (req, res) => {
+    const dom = normalizeDomain(req.body?.domain);
+    const rawSlug = String(req.body?.slug || '/').trim() || '/';
+    const slug = (rawSlug.startsWith('/') ? rawSlug : `/${rawSlug}`).slice(0, 200);
+    if (!dom || !dom.includes('.')) {
+      res.status(400).json({ error: 'Domain target tidak valid.' });
+      return;
+    }
+
+    const status: 'approved' | 'pending' = req.body?.status === 'pending' ? 'pending' : 'approved';
+
+    let threads;
+    try {
+      const payload = req.body?.threads !== undefined ? { threads: req.body.threads } : req.body?.jsonText;
+      threads = normalizeSeedPayload(payload);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Format JSON komentar tidak valid.' });
+      return;
+    }
+
+    if (!domainsStore.has(dom)) {
+      domainsStore.set(dom, {
+        domain: dom,
+        label: '',
+        default_lang: 'auto',
+        is_active: true,
+        show_public: false,
+        hit_count: 0,
+        last_slug: slug,
+        created_at: new Date().toISOString(),
+      });
+    }
+
+    const nowMs = Date.now();
+    let insertedParents = 0;
+    let insertedReplies = 0;
+
+    for (const t of threads) {
+      const parentHours = Math.max(0.05, Number(t.hours_ago) || 12);
+      const parentCreatedAt = new Date(nowMs - parentHours * 3600 * 1000).toISOString();
+      const parentId = nextCommentId++;
+      commentsStore.push({
+        id: parentId,
+        domain: dom,
+        page_slug: slug,
+        parent_id: null,
+        author_name: t.author_name,
+        author_email: '',
+        content: t.content,
+        is_admin: t.is_admin ? 1 : 0,
+        likes_count: Math.max(0, Math.round(t.likes_count || 0)),
+        status,
+        created_at: parentCreatedAt,
+      });
+      insertedParents++;
+
+      for (const r of t.replies || []) {
+        const requestedHours = Math.max(0.02, Number(r.hours_ago) || parentHours * 0.65);
+        const safeReplyHours = requestedHours >= parentHours ? Math.max(0.02, parentHours * 0.65) : requestedHours;
+        const replyCreatedAt = new Date(nowMs - safeReplyHours * 3600 * 1000).toISOString();
+        commentsStore.push({
+          id: nextCommentId++,
+          domain: dom,
+          page_slug: slug,
+          parent_id: parentId,
+          author_name: r.author_name,
+          author_email: '',
+          content: r.content,
+          is_admin: r.is_admin ? 1 : 0,
+          likes_count: Math.max(0, Math.round(r.likes_count || 0)),
+          status,
+          created_at: replyCreatedAt,
+        });
+        insertedReplies++;
+      }
+    }
+
+    purgeCommentCache(dom, slug);
+    res.status(201).json({
+      success: true,
+      domain: dom,
+      slug,
+      status,
+      insertedParents,
+      insertedReplies,
+      totalInserted: insertedParents + insertedReplies,
+    });
   });
 
   // Frontend serving (Vite middleware in dev, dist/ in production)

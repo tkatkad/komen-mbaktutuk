@@ -1,4 +1,49 @@
-export type TabKey = 'preview' | 'admin' | 'domains' | 'setup';
+export type TabKey = 'preview' | 'admin' | 'seeder' | 'domains' | 'setup' | 'footer';
+
+export interface FooterCustomLink {
+  id: string;
+  label: string;
+  url: string;
+  column: 1 | 2 | 3;
+  isExternal?: boolean;
+}
+
+export interface FooterConfig {
+  customText?: string;
+  customLinks?: FooterCustomLink[];
+}
+export type SeedStructure = 'mixed' | 'plain' | 'nested';
+export type SeedTone = 'natural' | 'curious' | 'expert' | 'supportive';
+
+export interface SeedReplyInput {
+  author_name: string;
+  content: string;
+  is_admin?: boolean;
+  likes_count?: number;
+  hours_ago?: number;
+}
+
+export interface SeedThreadInput {
+  author_name: string;
+  content: string;
+  is_admin?: boolean;
+  likes_count?: number;
+  hours_ago?: number;
+  replies?: SeedReplyInput[];
+}
+
+export interface SeedTargetUrl {
+  domain: string;
+  slug: string;
+  url: string;
+  label: string;
+  defaultLang: 'auto' | 'id' | 'en';
+  approvedCount: number;
+  pendingCount: number;
+  totalCount: number;
+  hitCount: number;
+  lastActivityAt: string;
+}
 
 export interface CommentRecord {
   id: number;
@@ -9,6 +54,7 @@ export interface CommentRecord {
   author_email: string;
   content: string;
   is_admin: number;
+  likes_count?: number;
   status: 'pending' | 'approved';
   created_at: string;
 }
@@ -18,6 +64,12 @@ export interface DomainRecord {
   label: string;
   default_lang: 'auto' | 'id' | 'en';
   is_active: boolean;
+  show_public?: boolean;
+  verify_code?: string;
+  is_verified?: boolean;
+  last_slug?: string | null;
+  last_seen_at?: string | null;
+  hit_count?: number;
   created_at: string;
   commentCount?: number;
   pendingCount?: number;
@@ -40,6 +92,7 @@ export interface PublicConfig {
   apiBase: string;
   authRequired: boolean;
   enforceWhitelist: boolean;
+  hasGeminiKey?: boolean;
   cacheEntries: number;
   integrations: {
     turnstile: boolean;

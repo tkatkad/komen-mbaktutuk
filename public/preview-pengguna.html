@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Situs Pengguna — komen.web.id</title>
+  <title>Situs Pengguna — KOMEN (komen.web.id)</title>
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
   <meta name="description" content="Daftar situs yang menggunakan widget komentar komen.web.id dan memilih tampil di direktori publik." />
   <style>
     :root {
@@ -19,7 +23,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 18px;
@@ -28,10 +32,9 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .wrap {
-      width: 100%;
-      max-width: 100%;
+      width: min(1320px, calc(100% - clamp(52px, 14vw, 220px)));
       margin: 0 auto;
-      padding: 0 clamp(24px, 5vw, 96px);
+      padding: 0;
     }
     header {
       background: var(--surface);
@@ -42,17 +45,51 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      min-height: 76px;
+      min-height: 82px;
       padding: 14px 0;
       flex-wrap: wrap;
     }
     .brand {
-      font-weight: 800;
-      font-size: 22px;
-      color: var(--text);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
       text-decoration: none;
+      gap: 4px;
+      line-height: 1;
+      flex-shrink: 0;
     }
-    .brand span { color: var(--accent); }
+    .brand:hover { text-decoration: none; }
+    .brand-word {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      padding-bottom: 5px;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      line-height: 1;
+    }
+    .brand-word::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f172a 0%, #0f172a 39%, #2563eb 39%, #2563eb 100%);
+    }
+    .brand-word .bw-a { color: #0f172a; }
+    .brand-word .bw-b { color: #2563eb; }
+    .brand-sub {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #475569;
+      line-height: 1.1;
+    }
     .nav-links {
       display: flex;
       align-items: center;
@@ -142,17 +179,24 @@
   </style>
 </head>
 <body>
-<div style="background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:15px;padding:10px clamp(24px,5vw,96px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-bottom:1px solid #334155;">
-  <span><strong>PREVIEW DATA CONTOH</strong> &mdash; Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;">
-    <a href="./preview-front.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Front Page (/)</a>
-    <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;">Direktori (/pengguna)</a>
-    <a href="./preview-admin.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Admin Internal (/admin)</a>
+<div style="background:#0f172a;color:#f8fafc;font-family:Plus Jakarta Sans,system-ui,-apple-system,sans-serif;font-size:15px;padding:10px 0;border-bottom:1px solid #334155;">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;">
+    <span><strong>PREVIEW DATA CONTOH</strong> &mdash; Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="./preview-front.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Front Page (/)</a>
+      <a href="./preview-trending-id.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending ID</a>
+      <a href="./preview-trending-en.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending EN</a>
+      <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;">Direktori (/pengguna)</a>
+      <a href="./preview-admin.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Admin Internal (/admin)</a>
+    </div>
   </div>
 </div>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="./preview-front.html">komen<span>.web.id</span></a>
+      <a class="brand" href="./preview-front.html" aria-label="KOMEN — komen.web.id">
+        <span class="brand-word"><span class="bw-a">KO</span><span class="bw-b">MEN</span></span>
+        <span class="brand-sub">komen.web.id</span>
+      </a>
       <nav class="nav-links">
         <a href="./preview-front.html">Beranda</a>
         <a href="/kelola">Kelola Komentar</a>
@@ -172,7 +216,7 @@
   <footer>
     <div class="wrap foot-row">
       <span>komen.web.id &bull; <a href="./preview-front.html">Pasang Widget</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
-      <span><a href="./preview-admin.html">Dashboard Admin</a></span>
+      <span style="font-size:14.5px;color:var(--muted);">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
     </div>
   </footer>
 </body>

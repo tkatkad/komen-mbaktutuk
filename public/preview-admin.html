@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin — komen.web.id</title>
+  <title>Admin — KOMEN (komen.web.id)</title>
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
   <style>
     :root {
       color-scheme: light;
@@ -21,7 +25,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 17px;
@@ -33,10 +37,9 @@
       border-bottom: 1px solid var(--border);
     }
     .wrap {
-      width: 100%;
-      max-width: 100%;
+      width: min(1320px, calc(100% - clamp(52px, 14vw, 220px)));
       margin: 0 auto;
-      padding: 0 clamp(24px, 5vw, 96px);
+      padding: 0;
     }
     .nav {
       display: flex;
@@ -44,29 +47,49 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px 18px;
-      min-height: 74px;
+      min-height: 82px;
       padding: 12px 0;
     }
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: var(--text);
-      font-weight: 800;
-      font-size: 20px;
-    }
-    .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      background: var(--accent);
-      color: #fff;
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
+      align-items: flex-start;
+      text-decoration: none;
+      gap: 4px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-word {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      padding-bottom: 5px;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 27px;
       font-weight: 800;
-      font-size: 18px;
+      letter-spacing: 0.09em;
+      line-height: 1;
+    }
+    .brand-word::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f172a 0%, #0f172a 39%, #2563eb 39%, #2563eb 100%);
+    }
+    .brand-word .bw-a { color: #0f172a; }
+    .brand-word .bw-b { color: #2563eb; }
+    .brand-sub {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #475569;
+      line-height: 1.1;
     }
     .tabs {
       display: flex;
@@ -260,19 +283,23 @@
   </style>
 </head>
 <body>
-<div style="background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:15px;padding:10px clamp(24px,5vw,96px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border-bottom:1px solid #334155;">
-  <span><strong>PREVIEW DATA CONTOH</strong> &mdash; Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;">
-    <a href="./preview-front.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Front Page (/)</a>
-    <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Direktori (/pengguna)</a>
-    <a href="./preview-admin.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;">Admin Internal (/admin)</a>
+<div style="background:#0f172a;color:#f8fafc;font-family:Plus Jakarta Sans,system-ui,-apple-system,sans-serif;font-size:15px;padding:10px 0;border-bottom:1px solid #334155;">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;">
+    <span><strong>PREVIEW DATA CONTOH</strong> &mdash; Semua domain &amp; komentar di bawah hanya simulasi tampilan lokal.</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="./preview-front.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Front Page (/)</a>
+      <a href="./preview-trending-id.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending ID</a>
+      <a href="./preview-trending-en.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Trending EN</a>
+      <a href="./preview-pengguna.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#1e293b;color:#e2e8f0;">Direktori (/pengguna)</a>
+      <a href="./preview-admin.html" style="padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;background:#2563eb;color:#fff;">Admin Internal (/admin)</a>
+    </div>
   </div>
 </div>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="./preview-front.html">
-        <span class="logo">K</span>
-        <span>komen.web.id / admin</span>
+      <a class="brand" href="./preview-front.html" aria-label="KOMEN — komen.web.id">
+        <span class="brand-word"><span class="bw-a">KO</span><span class="bw-b">MEN</span></span>
+        <span class="brand-sub">komen.web.id</span>
       </a>
       <div class="tabs hidden" id="nav-controls">
         <button type="button" class="btn tab-active" id="tab-comments">Moderasi</button>
@@ -703,7 +730,7 @@
         var dt = new Date(iso);
         if (isNaN(dt.getTime())) return raw;
         try {
-          return dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          return dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB';
         } catch (_e) {
           return raw.slice(0, 16);
         }
@@ -740,7 +767,7 @@
             '<td><button type="button" class="btn ' + (active ? 'btn-green' : '') + '" data-dom-act="toggle" data-domain="' + esc(d.domain) + '" data-active="' + (active ? '1' : '0') + '">' + (active ? 'Aktif' : 'Pause') + '</button></td>' +
             '<td><button type="button" class="btn ' + (isPublic ? 'btn-green' : '') + '" data-dom-act="toggle-public" data-domain="' + esc(d.domain) + '" data-public="' + (isPublic ? '1' : '0') + '">' + (isPublic ? 'Publik' : 'Privat') + '</button></td>' +
             '<td style="text-align:right;white-space:nowrap;">' +
-              '<button type="button" class="btn" data-dom-act="copy" data-domain="' + esc(d.domain) + '" data-lang="' + esc(d.default_lang || 'auto') + '" style="margin-right:6px;">Snippet</button>' +
+              '<button type="button" class="btn" data-dom-act="copy" data-domain="' + esc(d.domain) + '" data-lang="' + esc(d.default_lang || 'auto') + '" data-verify="' + esc(d.verify_code || '') + '" style="margin-right:6px;">Snippet</button>' +
               '<button type="button" class="btn btn-red" data-dom-act="delete" data-domain="' + esc(d.domain) + '">Hapus</button>' +
             '</td>' +
           '</tr>';
@@ -885,10 +912,15 @@
         var dom = btn.dataset.domain;
 
         if (act === 'copy') {
-          var langAttr = btn.dataset.lang && btn.dataset.lang !== 'auto' ? ' data-lang="' + btn.dataset.lang + '"' : '';
-          var snip = '<div id="komen-thread" data-domain="' + dom + '"' + langAttr + '></div>\n<script src="' + window.location.origin + '/embed.js" async><\/script>';
+          var cleanAttr = function (v) { return String(v || '').replace(/["'<>\r\n]+/g, '').trim(); };
+          var safeDom = cleanAttr(dom);
+          var langVal = cleanAttr(btn.dataset.lang);
+          var verifyVal = cleanAttr(btn.dataset.verify);
+          var langAttr = langVal === 'id' || langVal === 'en' ? ' data-lang="' + langVal + '"' : '';
+          var verifyAttr = verifyVal ? ' data-verify="' + verifyVal + '"' : '';
+          var snip = '<div id="komen-thread" data-domain="' + safeDom + '"' + langAttr + verifyAttr + '></div>\n<script src="' + window.location.origin + '/embed.js" async><\/script>';
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(snip).then(function () { toast('Snippet ' + dom + ' disalin.'); });
+            navigator.clipboard.writeText(snip).then(function () { toast('Snippet ' + safeDom + ' disalin.'); });
           }
           return;
         }
