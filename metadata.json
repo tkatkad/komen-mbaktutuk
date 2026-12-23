@@ -1,5 +1,8 @@
 {
   "name": "komen.web.id",
   "description": "Multi-tenant comment engine for managing comments across hundreds of domains with nested 1-level replies, bilingual ID/EN embed widget, domain whitelist, Telegram/Resend moderation, and Cloudflare Worker + D1 blueprint.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

@@ -1,3 +1,5 @@
+import { ADSENSE_HEAD_TAGS, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+
 export interface TopCommentPreview {
   id?: number;
   author_name: string;
@@ -37,7 +39,10 @@ export function getWorkerLandingTemplate(origin: string): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>komen.web.id — Kolom Komentar Simpel untuk Website Anda</title>
+  <title>KOMEN (komen.web.id) — Terima Komentar Pembaca dalam 30 Detik</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  ${ADSENSE_HEAD_TAGS}
+  ${BRAND_FONT_LINK}
   <style>
     :root {
       color-scheme: light;
@@ -61,7 +66,7 @@ export function getWorkerLandingTemplate(origin: string): string {
     html { font-size: 16px; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 18px;
@@ -77,42 +82,20 @@ export function getWorkerLandingTemplate(origin: string): string {
       z-index: 10;
     }
     .wrap {
-      width: 100%;
-      max-width: 100%;
+      width: min(1320px, calc(100% - clamp(52px, 14vw, 220px)));
       margin: 0 auto;
-      padding: 0 clamp(24px, 5vw, 96px);
+      padding: 0;
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      min-height: 76px;
+      min-height: 82px;
       padding: 12px 0;
       gap: 12px 20px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: var(--text);
-      font-weight: 800;
-      font-size: 22px;
-      letter-spacing: -0.015em;
-    }
-    .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 20px;
-    }
+    ${BRAND_LOCKUP_CSS}
     .btn {
       display: inline-flex;
       align-items: center;
@@ -150,31 +133,306 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
     main { padding: 48px 0 72px; }
 
-    /* Hero */
+    /* Hero + Live Demo Split */
     .hero {
       text-align: left;
-      margin-bottom: 48px;
+      margin-bottom: 44px;
+    }
+    .hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 32px 44px;
+      align-items: start;
     }
     h1 {
-      font-size: clamp(30px, 3.6vw, 46px);
+      font-size: clamp(32px, 3.6vw, 46px);
       line-height: 1.18;
       margin: 0 0 18px;
       letter-spacing: -0.025em;
       color: var(--text);
-      max-width: 1120px;
+      text-wrap: balance;
     }
     .lead {
-      font-size: clamp(18.5px, 1.5vw, 22px);
+      font-size: clamp(18px, 1.45vw, 21px);
       line-height: 1.65;
       color: var(--body);
-      margin: 0 0 30px;
-      max-width: 1080px;
+      margin: 0 0 26px;
     }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 14px;
+    }
+    .hero-trust {
+      margin: 16px 0 0;
+      font-size: 15.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Interactive Live Demo Widget Card */
+    .demo-frame {
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+    .demo-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 14px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-head-title strong {
+      display: block;
+      font-size: 16.5px;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .demo-head-title span {
+      display: block;
+      font-size: 14.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .demo-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .demo-toggle-group {
+      display: inline-flex;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .demo-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border: none;
+      background: transparent;
+      color: var(--body);
+      font-size: 14.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .demo-toggle-btn svg {
+      flex-shrink: 0;
+      display: block;
+    }
+    .demo-flag {
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+    }
+    .demo-toggle-btn + .demo-toggle-btn {
+      border-left: 1px solid #cbd5e1;
+    }
+    .demo-toggle-btn.active {
+      background: var(--text);
+      color: #fff;
+    }
+    .demo-toggle-btn.active .demo-flag {
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+    .demo-widget {
+      --dw-bg: #ffffff;
+      --dw-surface: #f8fafc;
+      --dw-border: #e2e8f0;
+      --dw-input-border: #cbd5e1;
+      --dw-text: #0f172a;
+      --dw-body: #1e293b;
+      --dw-muted: #475569;
+      --dw-accent: #2563eb;
+      --dw-accent-hover: #1d4ed8;
+      --dw-badge-bg: #dbeafe;
+      --dw-badge-text: #1e40af;
+      --dw-ok-bg: #ecfdf5;
+      --dw-ok-text: #047857;
+      padding: 18px;
+      background: var(--dw-bg);
+      color: var(--dw-text);
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .demo-widget.is-dark {
+      --dw-bg: #0f172a;
+      --dw-surface: #1e293b;
+      --dw-border: #334155;
+      --dw-input-border: #475569;
+      --dw-text: #f8fafc;
+      --dw-body: #e2e8f0;
+      --dw-muted: #cbd5e1;
+      --dw-accent: #3b82f6;
+      --dw-accent-hover: #2563eb;
+      --dw-badge-bg: rgba(59, 130, 246, 0.24);
+      --dw-badge-text: #bfdbfe;
+      --dw-ok-bg: rgba(16, 185, 129, 0.18);
+      --dw-ok-text: #6ee7b7;
+    }
+    .demo-form {
+      background: var(--dw-surface);
+      border: 1px solid var(--dw-border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .demo-input, .demo-textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--dw-input-border);
+      border-radius: 8px;
+      background: var(--dw-bg);
+      color: var(--dw-text);
+      font-size: 16px;
+      font-family: inherit;
+      margin-bottom: 9px;
+    }
+    .demo-input::placeholder, .demo-textarea::placeholder {
+      color: var(--dw-muted);
+      opacity: 0.85;
+    }
+    .demo-input:focus, .demo-textarea:focus {
+      outline: none;
+      border-color: var(--dw-accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+    .demo-textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+    .demo-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .demo-submit {
+      min-height: 44px;
+      padding: 9px 18px;
+      border: none;
+      border-radius: 9px;
+      background: var(--dw-accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .demo-submit:hover { background: var(--dw-accent-hover); }
+    .demo-count {
+      font-size: 14.5px;
+      color: var(--dw-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .demo-status {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--dw-ok-bg);
+      color: var(--dw-ok-text);
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .demo-status.open { display: block; }
+    .demo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .demo-item {
+      padding: 12px 0;
+      border-top: 1px solid var(--dw-border);
+    }
+    .demo-item:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+    .demo-item:last-child { padding-bottom: 2px; }
+    .demo-child {
+      margin: 10px 0 0 18px;
+      padding: 10px 0 0 14px;
+      border-top: 1px solid var(--dw-border);
+      border-left: 2px solid var(--dw-border);
+    }
+    .demo-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .demo-author-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .demo-author {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--dw-text);
+    }
+    .demo-admin {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--dw-badge-bg);
+      color: var(--dw-badge-text);
+    }
+    .demo-time {
+      font-size: 14px;
+      color: var(--dw-muted);
+    }
+    .demo-text {
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--dw-body);
+      margin: 0 0 7px;
+      word-break: break-word;
+    }
+    .demo-love {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 4px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--dw-border);
+      background: var(--dw-surface);
+      color: var(--dw-muted);
+      font-size: 14.5px;
+      font-weight: 600;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .demo-love.loved {
+      color: #be123c;
+      background: #fff1f2;
+      border-color: #fda4af;
+    }
+
     .hero-benefits {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 18px 24px;
-      margin-top: 32px;
+      margin-top: 34px;
       padding-top: 28px;
       border-top: 1px solid var(--border);
     }
@@ -200,400 +458,115 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
     .benefit strong {
       display: block;
-      font-size: 19px;
+      font-size: 18.5px;
       line-height: 1.35;
       color: var(--text);
       margin-bottom: 4px;
     }
     .benefit span {
       display: block;
-      font-size: 16.5px;
+      font-size: 16px;
       color: var(--muted);
       line-height: 1.55;
     }
 
-    /* Live Leaderboard: TOP URL & TOP DOMAIN */
-    .board-section {
-      margin-bottom: 44px;
+    /* Trust & Pricing Section ("Gratis & Privasi") */
+    .trust-section {
+      margin-bottom: 32px;
+      scroll-margin-top: 88px;
     }
-    .board-head {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px 20px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .board-head h2 {
-      margin: 0;
-      font-size: clamp(24px, 2.3vw, 31px);
-      line-height: 1.25;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-    .board-head p {
-      margin: 5px 0 0;
-      font-size: 17.5px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-    .board-link {
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--accent);
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .board-link:hover { text-decoration: underline; }
-    .url-board {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-      margin-bottom: 28px;
-    }
-    .url-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .url-row {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 18px 22px;
-      border-bottom: 1px solid #f1f5f9;
-      text-decoration: none;
-      color: inherit;
-      transition: background 0.14s ease;
-    }
-    .url-row:last-child { border-bottom: none; }
-    .url-row:hover { background: #f8fafc; }
-    .rank-num {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: #f1f5f9;
-      color: #334155;
-      font-size: 16.5px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .rank-num.top1 {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #93c5fd;
-    }
-    .rank-num.top2 {
-      background: #f1f5f9;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
-    }
-    .rank-num.top3 {
-      background: #f8fafc;
-      color: #334155;
-      border: 1px solid #cbd5e1;
-    }
-    .url-info {
-      flex: 1;
-      min-width: 0;
-    }
-    .url-domain {
-      font-size: 15.5px;
-      font-weight: 600;
-      color: var(--muted);
-      line-height: 1.35;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .url-path {
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.35;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-    .url-row:hover .url-path { color: var(--accent); }
-    .url-bar-track {
-      margin-top: 8px;
-      height: 6px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      overflow: hidden;
-    }
-    .url-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--accent);
-      opacity: 0.9;
-    }
-    .url-stat {
-      text-align: right;
-      flex-shrink: 0;
-      min-width: 88px;
-    }
-    .url-count {
-      font-size: 24px;
-      font-weight: 800;
-      line-height: 1.15;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-    .url-count-label {
-      font-size: 15px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .dom-grid {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-      gap: 16px;
-    }
-    .dom-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 22px;
-      text-decoration: none;
-      color: inherit;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      height: 100%;
-      transition: border-color 0.14s ease, transform 0.14s ease;
-    }
-    .dom-card:hover {
-      border-color: #93c5fd;
-      transform: translateY(-1px);
-    }
-    .dom-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .dom-total {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .dom-total span {
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--muted);
-    }
-    .dom-name {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--accent);
-      line-height: 1.3;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .dom-label {
-      font-size: 16px;
-      color: var(--muted);
-      line-height: 1.5;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 48px;
-    }
-    .url-cards {
-      list-style: none;
-      margin: 0;
-      padding: 0;
+    .trust-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px;
-      align-items: start;
     }
-    .url-card {
+    .trust-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-      transition: border-color 0.14s ease;
+      border-radius: 18px;
+      padding: 28px 30px;
     }
-    .url-card:hover { border-color: #93c5fd; }
-    .url-snippets {
-      background: #f8fafc;
-      border-top: 1px solid var(--border);
-      padding: 16px 20px 18px;
+    .trust-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(21px, 1.9vw, 25px);
+      line-height: 1.3;
+      color: var(--text);
+      letter-spacing: -0.015em;
     }
-    .snip-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      font-size: 14.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 12px;
+    .trust-card p {
+      margin: 0 0 14px;
+      font-size: 17.5px;
+      line-height: 1.65;
+      color: var(--body);
     }
-    .snip-list {
+    .trust-list {
       list-style: none;
       margin: 0;
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-    .snip-item {
-      background: var(--surface);
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 12px 16px;
+      gap: 8px;
       font-size: 16.5px;
-      line-height: 1.6;
-      color: var(--body);
+      color: var(--text);
+      font-weight: 500;
     }
-    .snip-meta {
+    .trust-list li {
       display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.5;
+    }
+    .trust-mark {
+      color: var(--ok-text);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Compact Trending 100 Card on Front Page */
+    .trending-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 36px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      margin-bottom: 5px;
-      font-size: 15px;
+      gap: 20px 28px;
     }
-    .snip-author-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex-wrap: wrap;
+    .trending-copy {
+      flex: 1;
+      min-width: 260px;
     }
-    .snip-author {
-      font-size: 16px;
-      font-weight: 700;
+    .trending-copy h2 {
+      margin: 0 0 8px;
+      font-size: clamp(23px, 2.2vw, 30px);
+      line-height: 1.25;
       color: var(--text);
+      letter-spacing: -0.02em;
     }
-    .snip-admin {
-      font-size: 13.5px;
-      font-weight: 700;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: #dbeafe;
-      color: #1e40af;
-    }
-    .snip-love {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #be123c;
-      background: #fff1f2;
-      border: 1px solid #fda4af;
-      border-radius: 999px;
-      padding: 2px 10px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .snip-date {
-      font-size: 14.5px;
-      color: var(--muted);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .snip-text {
+    .trending-copy p {
+      margin: 0;
+      font-size: 17.5px;
       color: var(--body);
-      word-break: break-word;
+      line-height: 1.6;
+      max-width: 680px;
     }
-    .top-pager {
-      margin: 22px 0 36px;
+    .trending-actions {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
       align-items: center;
       gap: 12px;
     }
-    .pager-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .pager-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 46px;
-      height: 46px;
-      padding: 0 15px;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      background: var(--surface);
-      color: var(--text);
-      font-size: 17px;
+    .trending-dir-link {
+      font-size: 16px;
       font-weight: 600;
-      font-variant-numeric: tabular-nums;
+      color: var(--accent);
       text-decoration: none;
-      cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      margin-left: 4px;
     }
-    .pager-btn:hover { background: #f1f5f9; color: var(--text); border-color: #94a3b8; }
-    .pager-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .pager-btn.disabled {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .pager-meta {
-      font-size: 15.5px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-    }
-    .dom-meta {
-      margin-top: auto;
-      padding-top: 6px;
-      font-size: 15.5px;
-      color: var(--body);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-variant-numeric: tabular-nums;
-    }
-    .board-empty {
-      background: var(--surface);
-      border: 1px dashed #cbd5e1;
-      border-radius: 14px;
-      padding: 32px 24px;
-      text-align: center;
-      font-size: 17.5px;
-      color: var(--muted);
-    }
-    .board-note {
-      margin: 14px 0 0;
-      font-size: 15.5px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
+    .trending-dir-link:hover { text-decoration: underline; }
 
     /* Cards & Steps */
     .card {
@@ -724,15 +697,21 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
     .help-details summary::-webkit-details-marker { display: none; }
     .help-details summary:hover { text-decoration: underline; }
-    .help-details p {
+    .help-list {
       margin: 10px 0 0;
-      padding: 14px 18px;
+      padding: 14px 18px 14px 36px;
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 16px;
       color: var(--body);
       line-height: 1.65;
+    }
+    .help-list li + li { margin-top: 6px; }
+    .step-ready pre {
+      border: 2px solid var(--ok-text);
+      box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.1);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     /* Step 3 Install Method Tabs (Manual / AI Prompt / Popular CMS / Custom CMS) */
@@ -883,13 +862,18 @@ export function getWorkerLandingTemplate(origin: string): string {
       margin: 16px 0 0 !important;
     }
 
-    /* Advanced Developer Accordion (Closed by default) */
+    /* Advanced Developer Accordion (Optional & Closed by default) */
     .adv-details {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
       border-radius: 16px;
-      margin-bottom: 20px;
+      margin-bottom: 28px;
       overflow: hidden;
+      scroll-margin-top: 88px;
+    }
+    .adv-details[open] {
+      background: var(--surface);
+      border-style: solid;
     }
     .adv-details summary {
       padding: 20px 26px;
@@ -1107,30 +1091,42 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
     .foot-op a { color: var(--body); }
 
+    /* Closing CTA before footer */
+    .closing-cta {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 34px 36px;
+      text-align: center;
+      margin-top: 8px;
+    }
+    .closing-cta h2 {
+      margin: 0 0 18px;
+      font-size: clamp(23px, 2.2vw, 30px);
+      line-height: 1.3;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
     /* Tablet breakpoint */
     @media (max-width: 1180px) {
       .hero-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .url-cards { grid-template-columns: 1fr; }
       .adv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1020px) {
+      .hero-split { grid-template-columns: 1fr; gap: 28px; }
     }
     /* Mobile & small tablet breakpoint */
     @media (max-width: 720px) {
       body { font-size: 17px; }
       main { padding: 28px 0 52px; }
       .hero { margin-bottom: 36px; }
-      .hero-benefits { grid-template-columns: 1fr; gap: 16px; }
-      .dom-grid { grid-template-columns: 1fr; }
+      .hero-benefits, .trust-grid { grid-template-columns: 1fr; gap: 16px; }
       .adv-grid, .adv-checks, .adv-colors { grid-template-columns: 1fr; }
-      .card, .approve-card { padding: 22px 18px; border-radius: 14px; }
+      .card, .approve-card, .trust-card, .closing-cta, .trending-card { padding: 24px 18px; border-radius: 14px; }
       .adv-details summary { padding: 16px 18px; font-size: 17px; }
       .adv-body { padding: 16px 18px 20px; }
       .step { flex-direction: column; gap: 12px; }
-      .url-row { padding: 14px 16px; gap: 12px; }
-      .url-path { font-size: 17.5px; white-space: normal; word-break: break-word; }
-      .url-snippets { padding: 14px 14px 16px; }
-      .url-stat { min-width: 68px; }
-      .url-count { font-size: 20px; }
-      .pager-btn { min-width: 44px; height: 44px; padding: 0 12px; font-size: 16px; }
       .input-row { flex-direction: column; }
       .input-row .btn, .input-row .input-domain { width: 100%; }
       pre, .prompt-pre { font-size: 14.5px; padding: 14px; }
@@ -1141,59 +1137,128 @@ export function getWorkerLandingTemplate(origin: string): string {
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="/">
-        <span class="logo">K</span>
-        <span>komen.web.id</span>
-      </a>
-      <a class="btn btn-ghost" href="/kelola">Kelola Komentar</a>
+      ${getBrandLockupHTML('/')}
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-ghost" href="/kelola">Kelola Komentar</a>
+        <a class="btn" href="/admin" style="font-size:15px;padding:9px 16px;">Admin &amp; Simulator &rarr;</a>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- 1. Hero (Human Language, No Jargon) -->
+    <!-- 1. Hero Split + Live Widget Demo (First 5 Seconds) -->
     <section class="hero">
-      <h1>Kolom komentar simpel untuk website Anda.</h1>
-      <p class="lead">
-        Pasang di artikel atau halaman mana pun hanya dengan 2 baris kode. Tanpa bikin akun, tanpa atur database, dan langsung siap menerima komentar pembaca.
-      </p>
-      <a class="btn btn-primary" href="#cara-pasang">Pasang Sekarang</a>
+      <div class="hero-split">
+        <div class="hero-copy">
+          <h1>Terima komentar pembaca dalam 30 detik.</h1>
+          <p class="lead">
+            Cepat, ringan (&lt; 4 KB gzip), gratis, tanpa daftar akun. Kolom komentar langsung aktif di blog atau website Anda.
+          </p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="#cara-pasang">Pasang Sekarang</a>
+            <a class="btn btn-ghost" href="#gratis-privasi">Gratis &amp; Privasi</a>
+          </div>
+          <p class="hero-trust">Ukuran &lt; 4 KB gzip &bull; Cukup 2 baris kode &bull; 100% gratis &amp; bebas iklan</p>
+        </div>
+
+        <div class="demo-frame" id="live-demo" aria-label="Pratinjau langsung widget komentar">
+          <div class="demo-head">
+            <div class="demo-head-title">
+              <strong id="demo-head-label">Pratinjau Langsung Widget</strong>
+              <span id="demo-head-sub">Coba tulis komentar atau tekan tombol suka di bawah</span>
+            </div>
+            <div class="demo-controls">
+              <div class="demo-toggle-group" role="group" aria-label="Tema pratinjau">
+                <button type="button" class="demo-toggle-btn active" data-demo-theme="light">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                  <span>Terang</span>
+                </button>
+                <button type="button" class="demo-toggle-btn" data-demo-theme="dark">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <span>Gelap</span>
+                </button>
+              </div>
+              <div class="demo-toggle-group" role="group" aria-label="Bahasa pratinjau">
+                <button type="button" class="demo-toggle-btn active" data-demo-lang="id">
+                  <svg class="demo-flag" width="18" height="13" viewBox="0 0 18 13" aria-hidden="true"><rect width="18" height="6.5" fill="#dc2626"/><rect y="6.5" width="18" height="6.5" fill="#ffffff"/></svg>
+                  <span>ID</span>
+                </button>
+                <button type="button" class="demo-toggle-btn" data-demo-lang="en">
+                  <svg class="demo-flag" width="18" height="13" viewBox="0 0 18 13" aria-hidden="true"><rect width="18" height="13" fill="#1d4ed8"/><path d="M0 0L18 13M18 0L0 13" stroke="#ffffff" stroke-width="2.4"/><path d="M0 0L18 13M18 0L0 13" stroke="#dc2626" stroke-width="1.2"/><path d="M9 0V13M0 6.5H18" stroke="#ffffff" stroke-width="4"/><path d="M9 0V13M0 6.5H18" stroke="#dc2626" stroke-width="2.2"/></svg>
+                  <span>EN</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-widget" id="demo-widget">
+            <form class="demo-form" id="demo-form">
+              <input id="demo-name" class="demo-input" type="text" maxlength="60" placeholder="Nama Anda *" />
+              <textarea id="demo-text" class="demo-textarea" maxlength="400" placeholder="Tulis komentar percobaan di sini..."></textarea>
+              <div class="demo-actions">
+                <button type="submit" class="demo-submit" id="demo-submit">Kirim Komentar</button>
+                <span class="demo-count" id="demo-count">2 komentar</span>
+              </div>
+              <div class="demo-status" id="demo-status" role="status" aria-live="polite"></div>
+            </form>
+
+            <ul class="demo-list" id="demo-list">
+              <li class="demo-item">
+                <div class="demo-meta">
+                  <span class="demo-author-wrap"><span class="demo-author">Rina Kartika</span></span>
+                  <span class="demo-time">2 jam lalu</span>
+                </div>
+                <p class="demo-text" data-demo-sample="parent">Penjelasannya runtut dan langsung bisa saya terapkan di blog. Terima kasih!</p>
+                <button type="button" class="demo-love" data-demo-love="14" aria-pressed="false">&hearts; <span>14</span></button>
+
+                <div class="demo-child">
+                  <div class="demo-meta">
+                    <span class="demo-author-wrap"><span class="demo-author">Budi Santoso</span><span class="demo-admin">Admin</span></span>
+                    <span class="demo-time">1 jam lalu</span>
+                  </div>
+                  <p class="demo-text" data-demo-sample="reply">Sama-sama Mbak Rina, senang panduannya bermanfaat!</p>
+                  <button type="button" class="demo-love" data-demo-love="6" aria-pressed="false">&hearts; <span>6</span></button>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
 
       <div class="hero-benefits">
         <div class="benefit">
           <span class="check-dot" aria-hidden="true">&#10003;</span>
           <div>
-            <strong>Anti-spam otomatis</strong>
-            <span>Komentar baru ditahan dulu dan baru tayang setelah Anda setujui.</span>
+            <strong>Moderasi tanpa password</strong>
+            <span>Kelola komentar cukup dengan alamat halaman Anda — tidak perlu bikin atau ingat password lagi.</span>
           </div>
         </div>
         <div class="benefit">
           <span class="check-dot" aria-hidden="true">&#10003;</span>
           <div>
-            <strong>Ringan &amp; cepat</strong>
-            <span>Tidak membuat halaman artikel Anda terasa berat saat dibuka.</span>
+            <strong>Tidak bikin berat halaman</strong>
+            <span>Muatannya sangat ringan sehingga kecepatan buka artikel dan skor website Anda tetap terjaga.</span>
           </div>
         </div>
         <div class="benefit">
           <span class="check-dot" aria-hidden="true">&#10003;</span>
           <div>
-            <strong>Indonesia &amp; Inggris</strong>
-            <span>Otomatis menyesuaikan bahasa pengunjung website Anda.</span>
+            <strong>Bebas spam sejak awal</strong>
+            <span>Setiap komentar baru ditahan otomatis dan baru tayang setelah Anda setujui.</span>
           </div>
         </div>
         <div class="benefit">
           <span class="check-dot" aria-hidden="true">&#10003;</span>
           <div>
-            <strong>Untuk banyak website sekaligus</strong>
-            <span>Cocok untuk blog pribadi, halaman panduan, maupun website usaha.</span>
+            <strong>Jalan di website mana saja</strong>
+            <span>Langsung aktif di blog, panduan, maupun website usaha (otomatis Bahasa Indonesia &amp; Inggris).</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. Live Leaderboard: TOP URL & TOP DOMAIN -->
-    __KOMEN_LEADERBOARD__
-
-    <!-- 3. Progressive 3-Step Installation -->
+    <!-- 2. Progressive 3-Step Installation (Elevated right under Hero) -->
+    <span id="pasang" style="display:block;position:relative;top:-92px;visibility:hidden;" aria-hidden="true"></span>
     <section class="card" id="cara-pasang" style="scroll-margin-top:88px;">
       <h2 class="card-title">Cara Pasang dalam 3 Langkah</h2>
       <p class="card-sub">Ikuti urutan di bawah ini — tidak perlu pengalaman coding.</p>
@@ -1210,7 +1275,7 @@ export function getWorkerLandingTemplate(origin: string): string {
         </div>
       </div>
 
-      <div class="step">
+      <div class="step" id="step-2-copy" style="scroll-margin-top:96px;">
         <span class="step-num">2</span>
         <div class="step-body">
           <h3>Salin 2 baris kode di bawah</h3>
@@ -1222,9 +1287,10 @@ export function getWorkerLandingTemplate(origin: string): string {
           </div>
           <details class="help-details">
             <summary>Untuk apa kode ini?</summary>
-            <p>
-              Dua baris kode di atas menampilkan kolom komentar di halaman artikel Anda. Saat Anda mengisi alamat website di Langkah 1, sistem diam-diam menyelipkan kode pengenal unik (<code class="inline">data-verify</code>) agar nanti hanya Anda — sebagai pemilik website tersebut — yang bisa menyetujui, membalas, atau menghapus komentar di halaman <strong>Kelola Komentar</strong>, tanpa perlu membuat akun atau password.
-            </p>
+            <ul class="help-list">
+              <li>Menampilkan kolom komentar di bagian bawah artikel Anda.</li>
+              <li>Verifikasi otomatis (<code class="inline">data-verify</code>) supaya hanya Anda yang bisa menyetujui dan membalas komentar di <strong>Kelola Komentar</strong> tanpa password.</li>
+            </ul>
           </details>
         </div>
       </div>
@@ -1244,13 +1310,16 @@ export function getWorkerLandingTemplate(origin: string): string {
 
           <div class="install-panel active" id="panel-manual">
             <p>
-              Buka editor halaman atau template artikel Anda, lalu tempel 2 baris kode di Langkah 2 tepat di bawah tulisan. Simpan, dan kolom komentar langsung siap dipakai.
+              Buka <strong>mode HTML / Kode</strong> pada editor halaman atau file template artikel Anda, lalu tempel kode dari Langkah 2 di bagian paling bawah (tepat di bawah isi artikel atau sebelum tag <code class="inline">&lt;/article&gt;</code>). Simpan, dan kolom komentar langsung siap dipakai.
+            </p>
+            <p class="mini-note">
+              Pastikan kode tidak ditempel di mode teks visual biasa agar tidak muncul sebagai tulisan mentah.
             </p>
           </div>
 
           <div class="install-panel" id="panel-ai">
             <p>
-              Tidak mengedit kode sendiri? Salin prompt siap pakai di bawah lalu tempel ke AI pembuat website Anda (ChatGPT, Claude, Gemini, Cursor, Bolt, Lovable, v0, dan lainnya).
+              Klik tombol <strong>Salin Prompt AI</strong> di bawah, lalu kirimkan ke AI pembuat website atau coding yang biasa Anda pakai (ChatGPT, Claude, Gemini, Cursor, Bolt, Lovable, v0, dan lainnya). AI akan otomatis memasangkan kode dari Langkah 2 di posisi yang tepat di website Anda.
             </p>
             <label class="field-label" for="ai-stack">Website Anda dibuat dengan apa?</label>
             <select id="ai-stack" class="select-field">
@@ -1268,7 +1337,9 @@ export function getWorkerLandingTemplate(origin: string): string {
           </div>
 
           <div class="install-panel" id="panel-cms">
-            <p style="margin-bottom:8px;">Pilih platform CMS yang Anda pakai:</p>
+            <p style="margin-bottom:8px;">
+              Tambahkan blok <strong>Custom HTML</strong> di bagian paling bawah artikel (atau edit file template post pada tema Anda), lalu tempel kode dari Langkah 2 di dalamnya. Simpan atau perbarui halaman, dan kolom komentar akan langsung muncul. Pilih platform Anda:
+            </p>
             <div class="cms-pills" role="tablist" aria-label="Pilih platform CMS">
               <button type="button" class="cms-pill active" data-cms="wordpress">WordPress</button>
               <button type="button" class="cms-pill" data-cms="blogger">Blogger</button>
@@ -1325,10 +1396,10 @@ export function getWorkerLandingTemplate(origin: string): string {
 
           <div class="install-panel" id="panel-custom">
             <p>
-              Untuk CMS buatan sendiri (Laravel, Django, Rails, Express, Go, PHP native, atau headless CMS), cukup tempel 2 baris kode di template detail artikel Anda. Widget otomatis memisahkan komentar per URL halaman.
+              Tempel kode dari Langkah 2 di file template atau komponen halaman artikel Anda (Next.js, Laravel, PHP, Django, Rails, Express, Go, dan lainnya), tepat setelah blok isi artikel. Widget otomatis memisahkan komentar per URL halaman.
             </p>
             <p class="mini-note" style="margin-top:0 !important;margin-bottom:10px !important;">
-              Jika URL artikel bisa berubah atau memakai ID tertentu, tambahkan <code class="inline">data-slug="/artikel-anda"</code> pada elemen <code class="inline">&lt;div&gt;</code> agar komentar tetap menempel pada artikel yang sama.
+              Jika URL halaman bisa berubah atau memakai SPA, tambahkan atribut <code class="inline">data-slug="/artikel-anda"</code> di <a href="#pengaturan-lanjutan" style="color:var(--accent);font-weight:600;text-decoration:none;">Pengaturan Lanjutan</a> agar komentar tidak tercampur.
             </p>
             <pre class="prompt-pre"><code id="custom-ai-prompt-code"></code></pre>
             <div class="copy-bar">
@@ -1340,7 +1411,33 @@ export function getWorkerLandingTemplate(origin: string): string {
       </div>
     </section>
 
-    <!-- 3. Site Owner Comment Approval -->
+    <!-- 3. Clear Pricing & Privacy Guarantees -->
+    <section class="trust-section" id="gratis-privasi" aria-label="Gratis dan Keamanan Privasi Data">
+      <div class="trust-grid">
+        <div class="trust-card">
+          <h2>100% Gratis, Tanpa Batas Artikel</h2>
+          <p>
+            Seluruh fitur komentar inti bisa dipakai gratis selamanya untuk blog pribadi, catatan komunitas, maupun website usaha — tanpa batasan jumlah halaman atau jumlah komentar.
+          </p>
+          <ul class="trust-list">
+            <li><span class="trust-mark" aria-hidden="true">&#10003;</span><span>Tidak ada iklan atau tautan sponsor di dalam widget Anda</span></li>
+            <li><span class="trust-mark" aria-hidden="true">&#10003;</span><span>Tidak ada batasan kuota atau biaya langganan tersembunyi</span></li>
+          </ul>
+        </div>
+        <div class="trust-card">
+          <h2>Kode Terisolasi &amp; Privasi Data Terjaga</h2>
+          <p>
+            Widget dimuat dalam ruang terpisah sehingga tidak bisa membaca cookie, sesi login, atau isi form lain di website Anda. Data pembaca tidak dijual ke pihak ketiga.
+          </p>
+          <ul class="trust-list">
+            <li><span class="trust-mark" aria-hidden="true">&#10003;</span><span>Komentar baru ditahan terlebih dahulu sampai Anda setujui</span></li>
+            <li><span class="trust-mark" aria-hidden="true">&#10003;</span><span>Anda bebas mengedit, menghapus, atau mencopot kode kapan saja</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Site Owner Comment Approval -->
     <section class="approve-card" id="cara-approve" style="scroll-margin-top:88px;">
       <h2 class="card-title">Cara Menyetujui Komentar</h2>
       <p>
@@ -1352,10 +1449,34 @@ export function getWorkerLandingTemplate(origin: string): string {
       </p>
     </section>
 
-    <!-- 4. Advanced Developer Code Builder (Closed by Default) -->
+    <!-- 5. Compact Trending 100 URL Card (Links to dedicated ID & EN pages) -->
+    <section class="trending-card" id="trending-100" aria-label="Trending 100 URL">
+      <div class="trending-copy">
+        <h2>Trending 100 URL</h2>
+        <p>
+          Jelajahi 100 artikel paling ramai dikomentari di jaringan komen.web.id lengkap dengan kutipan diskusi terpilih dan daftar situs aktif.
+        </p>
+      </div>
+      <div class="trending-actions">
+        <a class="btn btn-primary" href="/trending-topics-100-indonesia">
+          <svg class="demo-flag" width="18" height="13" viewBox="0 0 18 13" aria-hidden="true"><rect width="18" height="6.5" fill="#dc2626"/><rect y="6.5" width="18" height="6.5" fill="#ffffff"/></svg>
+          <span>Trending Indonesia</span>
+        </a>
+        <a class="btn" href="/trending-topics-100-english">
+          <svg class="demo-flag" width="18" height="13" viewBox="0 0 18 13" aria-hidden="true"><rect width="18" height="13" fill="#1d4ed8"/><path d="M0 0L18 13M18 0L0 13" stroke="#ffffff" stroke-width="2.4"/><path d="M0 0L18 13M18 0L0 13" stroke="#dc2626" stroke-width="1.2"/><path d="M9 0V13M0 6.5H18" stroke="#ffffff" stroke-width="4"/><path d="M9 0V13M0 6.5H18" stroke="#dc2626" stroke-width="2.2"/></svg>
+          <span>Trending English</span>
+        </a>
+        <a class="trending-dir-link" href="/pengguna">Direktori situs &rarr;</a>
+      </div>
+    </section>
+
+    <!-- 6. Optional Developer & Theme Customization (Moved to bottom, distinct & clearly optional) -->
     <details class="adv-details" id="pengaturan-lanjutan">
       <summary>
-        <span>Pengaturan Lanjutan &amp; Pembuat Kode Widget (Developer)</span>
+        <div>
+          <span>Punya kebutuhan kustom? (Tema, warna, bahasa, &amp; pengaturan developer)</span>
+          <span class="board-details-sub">Opsional — tidak wajib dibuka jika hanya ingin memakai tampilan standar</span>
+        </div>
         <span class="adv-chevron" aria-hidden="true">&#9660;</span>
       </summary>
       <div class="adv-body">
@@ -1472,14 +1593,18 @@ export function getWorkerLandingTemplate(origin: string): string {
         </div>
       </div>
     </details>
+
+    <!-- 7. Closing Call-to-Action -->
+    <section class="closing-cta" aria-label="Ajakan memasang widget">
+      <h2>Siap menampung diskusi pembaca pertama Anda?</h2>
+      <a class="btn btn-primary" href="#cara-pasang">Pasang Sekarang &mdash; Gratis</a>
+    </section>
   </main>
 
   <footer>
     <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="/kelola">Kelola Komentar</a> &bull; <a href="/pengguna">Situs Pengguna</a></span>
-      <span class="foot-op">
-        Operator utama: <a href="/admin">Dashboard Admin (/admin)</a> &bull; Moderasi via bot Telegram (memakai ADMIN_SECRET)
-      </span>
+      <span>komen.web.id &bull; <a href="#cara-pasang">Pasang Widget</a> &bull; <a href="/tentang">Tentang Kami</a> &bull; <a href="/kontak">Kontak</a> &bull; <a href="/privasi">Kebijakan Privasi</a> &bull; <a href="/ketentuan">Syarat &amp; Ketentuan</a> &bull; <a href="/disclaimer">Disclaimer</a> &bull; <a href="/trending-topics-100-indonesia">Trending 100</a> &bull; <a href="/pengguna">Situs Pengguna</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
+      <span class="foot-op">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
     </div>
   </footer>
 
@@ -1754,6 +1879,7 @@ export function getWorkerLandingTemplate(origin: string): string {
         setGenNote('error', 'Masukkan alamat website yang benar (contoh: blogku.com).');
         return;
       }
+      var fromStep1 = !sourceInput || sourceInput === genDomain;
       if (genDomain && genDomain.value !== rawVal) genDomain.value = rawVal;
       if (advDomain && advDomain.value !== rawVal) advDomain.value = rawVal;
       setGenBusy(true);
@@ -1770,16 +1896,31 @@ export function getWorkerLandingTemplate(origin: string): string {
           if (advDomain) advDomain.value = currentDomain;
           syncWidgetSnippet();
           setGenNote('ready', 'Kode khusus untuk ' + res.data.domain + ' sudah siap! Tekan Salin Kode atau buka tab Pakai Prompt AI di Langkah 3.');
+          if (genBtn) genBtn.textContent = 'Kode Siap di Langkah 2 \u2193';
+          if (advGenBtn) advGenBtn.textContent = 'Kode Diperbarui \u2713';
+          var step2El = document.getElementById('step-2-copy');
+          if (step2El) {
+            step2El.classList.add('step-ready');
+            if (fromStep1 && step2El.scrollIntoView) {
+              step2El.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
         })
         .catch(function () {
           setGenNote('error', 'Koneksi bermasalah. Silakan coba lagi.');
         })
-        .finally(function () { setGenBusy(false); });
+        .finally(function () {
+          if (genBtn) genBtn.disabled = false;
+          if (advGenBtn) advGenBtn.disabled = false;
+          if (genBtn && genBtn.textContent === 'Membuat...') genBtn.textContent = 'Buat Kode';
+          if (advGenBtn && advGenBtn.textContent === 'Membuat...') advGenBtn.textContent = 'Buat Kode';
+        });
     }
 
     if (genDomain) {
       genDomain.addEventListener('input', function () {
         if (advDomain) advDomain.value = genDomain.value;
+        if (genBtn) genBtn.textContent = 'Buat Kode';
       });
       genDomain.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); generateForDomain(genDomain); }
@@ -1788,6 +1929,7 @@ export function getWorkerLandingTemplate(origin: string): string {
     if (advDomain) {
       advDomain.addEventListener('input', function () {
         if (genDomain) genDomain.value = advDomain.value;
+        if (advGenBtn) advGenBtn.textContent = 'Buat Kode';
       });
       advDomain.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); generateForDomain(advDomain); }
@@ -1795,6 +1937,176 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
     if (genBtn) genBtn.addEventListener('click', function () { generateForDomain(genDomain); });
     if (advGenBtn) advGenBtn.addEventListener('click', function () { generateForDomain(advDomain); });
+
+    // Interactive Live Demo in Hero + Hash helpers
+    (function () {
+      var advDetails = document.getElementById('pengaturan-lanjutan');
+      if (advDetails && window.location.hash === '#pengaturan-lanjutan') {
+        advDetails.open = true;
+      }
+      document.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href="#pengaturan-lanjutan"]') : null;
+        if (link && advDetails) {
+          advDetails.open = true;
+        }
+      });
+
+      var demoWidget = document.getElementById('demo-widget');
+      var demoForm = document.getElementById('demo-form');
+      var demoName = document.getElementById('demo-name');
+      var demoText = document.getElementById('demo-text');
+      var demoSubmit = document.getElementById('demo-submit');
+      var demoCount = document.getElementById('demo-count');
+      var demoStatus = document.getElementById('demo-status');
+      var demoList = document.getElementById('demo-list');
+      var demoHeadLabel = document.getElementById('demo-head-label');
+      var demoHeadSub = document.getElementById('demo-head-sub');
+      var themeBtns = document.querySelectorAll('[data-demo-theme]');
+      var langBtns = document.querySelectorAll('[data-demo-lang]');
+      var currentDemoLang = 'id';
+      var demoTotalCount = 2;
+
+      var i18n = {
+        id: {
+          headTitle: 'Pratinjau Langsung Widget',
+          headSub: 'Coba tulis komentar atau tekan tombol suka di bawah',
+          namePh: 'Nama Anda *',
+          textPh: 'Tulis komentar percobaan di sini...',
+          submit: 'Kirim Komentar',
+          countUnit: 'komentar',
+          justNow: 'Baru saja',
+          emptyErr: 'Isi nama dan komentar percobaan terlebih dahulu.',
+          postedOk: 'Terkirim di pratinjau! Di website asli, komentar menunggu persetujuan Anda di /kelola.',
+          sampleParent: 'Penjelasannya runtut dan langsung bisa saya terapkan di blog. Terima kasih!',
+          sampleReply: 'Sama-sama Mbak Rina, senang panduannya bermanfaat!'
+        },
+        en: {
+          headTitle: 'Live Widget Preview',
+          headSub: 'Try posting a test comment or clicking the like button below',
+          namePh: 'Your Name *',
+          textPh: 'Write a test comment here...',
+          submit: 'Post Comment',
+          countUnit: 'comments',
+          justNow: 'Just now',
+          emptyErr: 'Please enter both your name and a test comment.',
+          postedOk: 'Posted in preview! On your live site, new comments wait for your approval.',
+          sampleParent: 'Very clear explanation and easy to follow on my blog. Thank you!',
+          sampleReply: 'Glad it helped! Feel free to ask if you need anything else.'
+        }
+      };
+
+      function refreshCount() {
+        if (demoCount) {
+          demoCount.textContent = demoTotalCount + ' ' + i18n[currentDemoLang].countUnit;
+        }
+      }
+
+      for (var t = 0; t < themeBtns.length; t++) {
+        themeBtns[t].addEventListener('click', function () {
+          var mode = this.getAttribute('data-demo-theme');
+          for (var u = 0; u < themeBtns.length; u++) {
+            themeBtns[u].classList.toggle('active', themeBtns[u] === this);
+          }
+          if (demoWidget) demoWidget.classList.toggle('is-dark', mode === 'dark');
+        });
+      }
+
+      for (var l = 0; l < langBtns.length; l++) {
+        langBtns[l].addEventListener('click', function () {
+          var lang = this.getAttribute('data-demo-lang') === 'en' ? 'en' : 'id';
+          currentDemoLang = lang;
+          for (var k = 0; k < langBtns.length; k++) {
+            langBtns[k].classList.toggle('active', langBtns[k] === this);
+          }
+          var dict = i18n[lang];
+          if (demoHeadLabel) demoHeadLabel.textContent = dict.headTitle;
+          if (demoHeadSub) demoHeadSub.textContent = dict.headSub;
+          if (demoName) demoName.placeholder = dict.namePh;
+          if (demoText) demoText.placeholder = dict.textPh;
+          if (demoSubmit) demoSubmit.textContent = dict.submit;
+          var pEl = document.querySelector('[data-demo-sample="parent"]');
+          var rEl = document.querySelector('[data-demo-sample="reply"]');
+          if (pEl) pEl.textContent = dict.sampleParent;
+          if (rEl) rEl.textContent = dict.sampleReply;
+          refreshCount();
+        });
+      }
+
+      if (demoList) {
+        demoList.addEventListener('click', function (e) {
+          var target = e.target;
+          while (target && target !== demoList && (!target.classList || !target.classList.contains('demo-love'))) {
+            target = target.parentNode;
+          }
+          if (!target || target === demoList) return;
+          var countSpan = target.querySelector('span');
+          var base = parseInt(target.getAttribute('data-demo-love') || '0', 10) || 0;
+          var isLoved = target.classList.toggle('loved');
+          target.setAttribute('aria-pressed', isLoved ? 'true' : 'false');
+          if (countSpan) countSpan.textContent = String(isLoved ? base + 1 : base);
+        });
+      }
+
+      if (demoForm) {
+        demoForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var nameVal = demoName ? String(demoName.value || '').trim() : '';
+          var textVal = demoText ? String(demoText.value || '').trim() : '';
+          var dict = i18n[currentDemoLang];
+          if (!nameVal || !textVal) {
+            if (demoStatus) {
+              demoStatus.textContent = dict.emptyErr;
+              demoStatus.classList.add('open');
+            }
+            return;
+          }
+          if (demoList) {
+            var li = document.createElement('li');
+            li.className = 'demo-item';
+
+            var meta = document.createElement('div');
+            meta.className = 'demo-meta';
+
+            var authorWrap = document.createElement('span');
+            authorWrap.className = 'demo-author-wrap';
+            var authorEl = document.createElement('span');
+            authorEl.className = 'demo-author';
+            authorEl.textContent = nameVal;
+            authorWrap.appendChild(authorEl);
+
+            var timeEl = document.createElement('span');
+            timeEl.className = 'demo-time';
+            timeEl.textContent = dict.justNow;
+
+            meta.appendChild(authorWrap);
+            meta.appendChild(timeEl);
+
+            var p = document.createElement('p');
+            p.className = 'demo-text';
+            p.textContent = textVal;
+
+            var loveBtn = document.createElement('button');
+            loveBtn.type = 'button';
+            loveBtn.className = 'demo-love';
+            loveBtn.setAttribute('data-demo-love', '0');
+            loveBtn.setAttribute('aria-pressed', 'false');
+            loveBtn.innerHTML = '&hearts; <span>0</span>';
+
+            li.appendChild(meta);
+            li.appendChild(p);
+            li.appendChild(loveBtn);
+            demoList.insertBefore(li, demoList.firstChild);
+          }
+          demoTotalCount += 1;
+          refreshCount();
+          if (demoText) demoText.value = '';
+          if (demoStatus) {
+            demoStatus.textContent = dict.postedOk;
+            demoStatus.classList.add('open');
+          }
+        });
+      }
+    })();
   </script>
 </body>
 </html>`;
@@ -1814,137 +2126,14 @@ function formatPreviewShortDate(raw?: string): string {
     const iso = /Z$|[+-]\d{2}:\d{2}$/.test(s) ? s : s.replace(' ', 'T') + 'Z';
     const dt = new Date(iso);
     if (isNaN(dt.getTime())) return '';
-    return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
   } catch (_e) {
     return '';
   }
 }
 
-export function renderLandingLeaderboardHTML(data?: LandingLeaderboardData): string {
-  const perPage = Math.max(1, Math.min(20, Number(data?.perPage) || 10));
-  const rawTotal = Math.min(100, Number(data?.totalUrls ?? data?.topUrls?.length ?? 0) || 0);
-  const totalPages = Math.max(1, Math.ceil(rawTotal / perPage));
-  const page = Math.max(1, Math.min(totalPages, Number(data?.page) || 1));
-  const startRank = (page - 1) * perPage;
-
-  const topUrls = (data?.topUrls || []).filter((u) => isSafePublicDomain(u.domain) && Number(u.comment_count) > 0).slice(0, perPage);
-  const topDomains = (data?.topDomains || []).filter((d) => isSafePublicDomain(d.domain) && Number(d.comment_count) > 0).slice(0, 6);
-
-  const maxUrlCount = Math.max(1, Number(data?.maxCount) || topUrls.reduce((m, u) => Math.max(m, Number(u.comment_count) || 0), 1));
-  const maxDomCount = topDomains.reduce((m, d) => Math.max(m, Number(d.comment_count) || 0), 1);
-
-  const pagerHtml = totalPages > 1
-    ? `<nav class="top-pager" id="top-url-pagination" aria-label="Paginasi TOP URL">` +
-        `<div class="pager-row">` +
-          `<a class="pager-btn${page <= 1 ? ' disabled' : ''}" href="/?top_page=${Math.max(1, page - 1)}#top-url">&larr; Sebelumnya</a>` +
-          Array.from({ length: totalPages }, (_, i) => i + 1).map((p) =>
-            `<a class="pager-btn${p === page ? ' active' : ''}" href="/?top_page=${p}#top-url"${p === page ? ' aria-current="page"' : ''}>${p}</a>`
-          ).join('') +
-          `<a class="pager-btn${page >= totalPages ? ' disabled' : ''}" href="/?top_page=${Math.min(totalPages, page + 1)}#top-url">Berikutnya &rarr;</a>` +
-        `</div>` +
-        `<div class="pager-meta">Halaman ${page} dari ${totalPages} &bull; Menampilkan ${startRank + 1}&ndash;${Math.min(rawTotal, startRank + topUrls.length)} dari ${rawTotal} URL teratas (maks. 100)</div>` +
-      `</nav>`
-    : rawTotal > 0
-      ? `<div class="pager-meta" style="margin:12px 0 26px;">Menampilkan ${topUrls.length} dari ${rawTotal} URL teratas (maks. 100)</div>`
-      : '';
-
-  const urlBlock = topUrls.length
-    ? `<ul class="url-cards">${topUrls.map((u, idx) => {
-        const rank = startRank + idx + 1;
-        const dom = escapePublicHtml(String(u.domain).trim().toLowerCase());
-        const slug = sanitizeSafeSlug(u.page_slug);
-        const safeSlug = escapePublicHtml(slug);
-        const count = Number(u.comment_count) || 0;
-        const pct = Math.max(6, Math.round((count / maxUrlCount) * 100));
-        const rankCls = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
-
-        const comments = (u.top_comments || []).slice(0, 5);
-        const hasLoved = comments.some((c) => (Number(c.likes_count) || 0) > 0);
-        const snipTitle = hasLoved ? '5 Komentar Terbaik' : '5 Komentar Terkini';
-        const snipSub = hasLoved ? 'Diurutkan dari love terbanyak' : 'Terbaru disetujui';
-
-        const snipsHtml = comments.length
-          ? `<div class="url-snippets">` +
-              `<div class="snip-head"><span>${snipTitle}</span><span style="font-weight:500;text-transform:none;letter-spacing:0;">${snipSub}</span></div>` +
-              `<ul class="snip-list">${comments.map((c) => {
-                const author = escapePublicHtml(String(c.author_name || 'Tamu').trim() || 'Tamu');
-                const rawTxt = String(c.content || '').replace(/\s+/g, ' ').trim();
-                const shortTxt = rawTxt.length > 180 ? rawTxt.slice(0, 180) + '…' : rawTxt;
-                const safeTxt = escapePublicHtml(shortTxt);
-                const likes = Math.max(0, Number(c.likes_count) || 0);
-                const rightBadge = likes > 0
-                  ? `<span class="snip-love" title="${likes} love">&hearts; ${likes.toLocaleString('id-ID')}</span>`
-                  : `<span class="snip-date">${escapePublicHtml(formatPreviewShortDate(c.created_at))}</span>`;
-                return `<li class="snip-item">` +
-                  `<div class="snip-meta">` +
-                    `<span class="snip-author-wrap"><span class="snip-author">${author}</span>${c.is_admin ? '<span class="snip-admin">Admin</span>' : ''}</span>` +
-                    rightBadge +
-                  `</div>` +
-                  `<div class="snip-text">${safeTxt}</div>` +
-                `</li>`;
-              }).join('')}</ul>` +
-            `</div>`
-          : '';
-
-        return `<li class="url-card">` +
-          `<a class="url-row" href="https://${dom}${safeSlug}" target="_blank" rel="nofollow noreferrer">` +
-            `<span class="rank-num ${rankCls}">${rank}</span>` +
-            `<div class="url-info">` +
-              `<div class="url-domain">${dom}</div>` +
-              `<div class="url-path" title="${dom}${safeSlug}">${safeSlug}</div>` +
-              `<div class="url-bar-track"><div class="url-bar-fill" style="width:${pct}%"></div></div>` +
-            `</div>` +
-            `<div class="url-stat"><div class="url-count">${count.toLocaleString('id-ID')}</div><div class="url-count-label">komentar</div></div>` +
-          `</a>` +
-          snipsHtml +
-        `</li>`;
-      }).join('')}</ul>${pagerHtml}`
-    : `<div class="board-empty" style="margin-bottom:24px;">Belum ada artikel publik yang memiliki komentar disetujui. Pasang widget di bawah untuk mulai masuk peringkat.</div>`;
-
-  const domainBlock = topDomains.length
-    ? `<ul class="dom-grid">${topDomains.map((d, idx) => {
-        const dom = escapePublicHtml(String(d.domain).trim().toLowerCase());
-        const lbl = d.label ? escapePublicHtml(String(d.label).trim()) : 'Situs pengguna aktif komen.web.id';
-        const count = Number(d.comment_count) || 0;
-        const pages = Number(d.page_count) || 0;
-        const pct = Math.max(10, Math.round((count / maxDomCount) * 100));
-        const rankCls = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';
-        const pageMeta = pages > 0 ? `${pages.toLocaleString('id-ID')} halaman aktif` : 'Aktif';
-        return `<li><a class="dom-card" href="https://${dom}" target="_blank" rel="nofollow noreferrer">` +
-          `<div class="dom-top">` +
-            `<span class="rank-num ${rankCls}">${idx + 1}</span>` +
-            `<div class="dom-total">${count.toLocaleString('id-ID')} <span>komentar</span></div>` +
-          `</div>` +
-          `<div class="dom-name" title="${dom}">${dom}</div>` +
-          `<div class="dom-label">${lbl}</div>` +
-          `<div class="url-bar-track" style="margin-top:2px;"><div class="url-bar-fill" style="width:${pct}%"></div></div>` +
-          `<div class="dom-meta"><span>${pageMeta}</span><span>Kunjungi &rarr;</span></div>` +
-        `</a></li>`;
-      }).join('')}</ul>`
-    : `<div class="board-empty">Belum ada domain publik pada agregat komentar saat ini.</div>`;
-
-  return `<section class="board-section" id="top-url" style="scroll-margin-top:82px;" aria-label="Peringkat Diskusi Teramai">
-      <div class="board-head">
-        <div>
-          <h2>TOP 100 URL Paling Ramai Dikomentari</h2>
-          <p>Halaman artikel dengan komentar disetujui terbanyak beserta 5 komentar terbaik (love terbanyak) atau 5 terkini.</p>
-        </div>
-        <a class="board-link" href="/pengguna">Semua situs pengguna &rarr;</a>
-      </div>
-      ${urlBlock}
-      <div class="board-head" style="margin-top:6px;">
-        <div>
-          <h2>TOP Domain</h2>
-          <p>Akumulasi komentar disetujui terbesar dari seluruh halaman di masing-masing domain.</p>
-        </div>
-      </div>
-      ${domainBlock}
-      <p class="board-note">Hanya menampilkan domain aktif yang disetujui tampil publik oleh admin.</p>
-    </section>`;
-}
-
-export function getWorkerLandingHTML(origin: string, leaderboard?: LandingLeaderboardData): string {
-  return getWorkerLandingTemplate(origin).replace('__KOMEN_LEADERBOARD__', renderLandingLeaderboardHTML(leaderboard));
+export function getWorkerLandingHTML(origin: string, _leaderboard?: LandingLeaderboardData): string {
+  return getWorkerLandingTemplate(origin);
 }
 
 function escapePublicHtml(str: string): string {
@@ -1968,7 +2157,10 @@ export function getPublicUsersTemplate(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Situs Pengguna — komen.web.id</title>
+  <title>Situs Pengguna — KOMEN (komen.web.id)</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  ${ADSENSE_HEAD_TAGS}
+  ${BRAND_FONT_LINK}
   <meta name="description" content="Daftar situs yang menggunakan widget komentar komen.web.id dan memilih tampil di direktori publik." />
   <style>
     :root {
@@ -1984,7 +2176,7 @@ export function getPublicUsersTemplate(): string {
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 18px;
@@ -1993,10 +2185,9 @@ export function getPublicUsersTemplate(): string {
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .wrap {
-      width: 100%;
-      max-width: 100%;
+      width: min(1320px, calc(100% - clamp(52px, 14vw, 220px)));
       margin: 0 auto;
-      padding: 0 clamp(24px, 5vw, 96px);
+      padding: 0;
     }
     header {
       background: var(--surface);
@@ -2007,17 +2198,11 @@ export function getPublicUsersTemplate(): string {
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      min-height: 76px;
+      min-height: 82px;
       padding: 14px 0;
       flex-wrap: wrap;
     }
-    .brand {
-      font-weight: 800;
-      font-size: 22px;
-      color: var(--text);
-      text-decoration: none;
-    }
-    .brand span { color: var(--accent); }
+    ${BRAND_LOCKUP_CSS}
     .nav-links {
       display: flex;
       align-items: center;
@@ -2109,7 +2294,7 @@ export function getPublicUsersTemplate(): string {
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="/">komen<span>.web.id</span></a>
+      ${getBrandLockupHTML('/')}
       <nav class="nav-links">
         <a href="/">Beranda</a>
         <a href="/kelola">Kelola Komentar</a>
@@ -2128,8 +2313,8 @@ export function getPublicUsersTemplate(): string {
 
   <footer>
     <div class="wrap foot-row">
-      <span>komen.web.id &bull; <a href="/">Pasang Widget</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
-      <span><a href="/admin">Dashboard Admin</a></span>
+      <span>komen.web.id &bull; <a href="/">Pasang Widget</a> &bull; <a href="/tentang">Tentang Kami</a> &bull; <a href="/kontak">Kontak</a> &bull; <a href="/privasi">Kebijakan Privasi</a> &bull; <a href="/ketentuan">Syarat &amp; Ketentuan</a> &bull; <a href="/disclaimer">Disclaimer</a> &bull; <a href="/kelola">Kelola Komentar</a></span>
+      <span style="font-size:14.5px;color:var(--muted);">Gratis, ringan, dan bebas iklan untuk website Anda.</span>
     </div>
   </footer>
 </body>
@@ -2154,7 +2339,9 @@ export function getWorkerAdminHTML(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin — komen.web.id</title>
+  <title>Admin — KOMEN (komen.web.id)</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  ${BRAND_FONT_LINK}
   <style>
     :root {
       color-scheme: light;
@@ -2172,7 +2359,7 @@ export function getWorkerAdminHTML(): string {
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 17px;
@@ -2184,10 +2371,9 @@ export function getWorkerAdminHTML(): string {
       border-bottom: 1px solid var(--border);
     }
     .wrap {
-      width: 100%;
-      max-width: 100%;
+      width: min(1320px, calc(100% - clamp(52px, 14vw, 220px)));
       margin: 0 auto;
-      padding: 0 clamp(24px, 5vw, 96px);
+      padding: 0;
     }
     .nav {
       display: flex;
@@ -2195,30 +2381,10 @@ export function getWorkerAdminHTML(): string {
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px 18px;
-      min-height: 74px;
+      min-height: 82px;
       padding: 12px 0;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: var(--text);
-      font-weight: 800;
-      font-size: 20px;
-    }
-    .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 9px;
-      background: var(--accent);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
-    }
+    ${BRAND_LOCKUP_CSS}
     .tabs {
       display: flex;
       flex-wrap: wrap;
@@ -2413,13 +2579,11 @@ export function getWorkerAdminHTML(): string {
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="/">
-        <span class="logo">K</span>
-        <span>komen.web.id / admin</span>
-      </a>
+      ${getBrandLockupHTML('/')}
       <div class="tabs hidden" id="nav-controls">
         <button type="button" class="btn tab-active" id="tab-comments">Moderasi</button>
         <button type="button" class="btn" id="tab-domains">Domains</button>
+        <button type="button" class="btn" id="tab-seeder">Seed Traction</button>
         <button type="button" class="btn" id="logout-btn">Keluar</button>
       </div>
     </div>
@@ -2507,6 +2671,109 @@ export function getWorkerAdminHTML(): string {
           </table>
         </div>
       </div>
+
+      <div id="view-seeder" class="hidden">
+        <div class="card" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-size:16px;padding:16px 20px;margin-bottom:18px;">
+          <strong>Fitur Khusus Admin — Kickstart Traction Komentar:</strong>
+          Generate komentar realistis (plain atau 1 level balasan) untuk URL artikel di database agar artikel baru cepat mendapatkan diskusi pembaca pertama. Gunakan Gemini API otomatis atau launcher prompt 1-klik ke ChatGPT, Claude, Perplexity, Grok, dan Gemini Web lalu impor JSON ke DB / salin SQL D1.
+        </div>
+
+        <div class="card">
+          <strong style="font-size:18px;">1. Pilih URL Target di Database</strong>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+            <select id="seed-target-select" style="width:100%;">
+              <option value="">-- Memuat URL terdaftar dari database... --</option>
+            </select>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;">
+              <input type="text" id="seed-domain" placeholder="Domain (cth: blog.example.com)" />
+              <input type="text" id="seed-slug" placeholder="Slug artikel (cth: /panduan-seo)" />
+            </div>
+            <input type="text" id="seed-title" placeholder="Judul / Topik Artikel (opsional, membantu AI membuat komentar relevan)" />
+          </div>
+        </div>
+
+        <div class="card">
+          <strong style="font-size:18px;">2. Pengaturan Komentar & Launcher Prompt AI</strong>
+          <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;">
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Jumlah Thread</label>
+              <select id="seed-count" style="width:100%;">
+                <option value="3">3 Thread</option>
+                <option value="4" selected>4 Thread (Disarankan)</option>
+                <option value="5">5 Thread</option>
+                <option value="7">7 Thread</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Bahasa</label>
+              <select id="seed-lang" style="width:100%;">
+                <option value="ID" selected>Bahasa Indonesia (Alami/Santai)</option>
+                <option value="EN">English (Natural)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Struktur Diskusi</label>
+              <select id="seed-struct" style="width:100%;">
+                <option value="mixed" selected>Campuran (Plain + Bertingkat)</option>
+                <option value="nested">Dominan Bertingkat (1-level reply)</option>
+                <option value="plain">Rata Saja (Semua komentar utama)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Gaya / Tone</label>
+              <select id="seed-tone" style="width:100%;">
+                <option value="natural" selected>Natural & Santai</option>
+                <option value="enthusiastic">Antusias & Apresiatif</option>
+                <option value="analytical">Diskusi Kritis & Analitis</option>
+                <option value="qa">Tanya Jawab Praktis</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="seed-admin-reply" checked style="min-height:auto;width:18px;height:18px;" />
+            <label for="seed-admin-reply" style="font-size:15.5px;cursor:pointer;">Sertakan 1 balasan dari <strong>Admin</strong> di thread yang sesuai</label>
+          </div>
+
+          <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:16px;">
+            <div style="font-size:15.5px;font-weight:700;margin-bottom:10px;">Pilih Cara Pembuatan Komentar:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;" id="seed-launchers">
+              <button type="button" class="btn" id="btn-copy-prompt" style="background:#f8fafc;">📋 Salin Prompt AI</button>
+              <button type="button" class="btn" id="btn-open-chatgpt" style="background:#10a37f;color:#fff;border-color:#10a37f;">🚀 Buka ChatGPT</button>
+              <button type="button" class="btn" id="btn-open-claude" style="background:#d97706;color:#fff;border-color:#d97706;">🧠 Buka Claude</button>
+              <button type="button" class="btn" id="btn-open-perplexity" style="background:#0f766e;color:#fff;border-color:#0f766e;">🔍 Buka Perplexity</button>
+              <button type="button" class="btn" id="btn-open-grok" style="background:#1e293b;color:#fff;border-color:#1e293b;">⚡ Buka Grok</button>
+              <button type="button" class="btn btn-primary" id="btn-gemini-api" style="display:none;">✨ Generate via Gemini API</button>
+            </div>
+            <div id="gemini-hint" style="font-size:14px;color:var(--muted);margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:18px;">3. Data JSON & Eksekusi Impor</strong>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <label style="font-size:15px;color:var(--muted);">Status Impor:</label>
+              <select id="seed-import-status" style="min-height:38px;padding:4px 8px;">
+                <option value="approved" selected>Approved (Langsung Tayang)</option>
+                <option value="pending">Pending (Review di Moderasi)</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="seed-json-input" rows="8" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;padding:12px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:var(--text);box-sizing:border-box;" placeholder='Tempel JSON dari AI di sini, contoh: [ { "author_name": "Budi", "content": "Tulisan sangat bermanfaat!", "hours_ago": 6, "likes_count": 2, "replies": [ { "author_name": "Admin", "is_admin": 1, "content": "Terima kasih!", "hours_ago": 2 } ] } ]'></textarea>
+          
+          <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <button type="button" class="btn btn-primary" id="btn-import-seed">📥 Impor Langsung ke DB</button>
+            <button type="button" class="btn" id="btn-copy-d1-sql">📋 Salin SQL Cloudflare D1</button>
+            <button type="button" class="btn" id="btn-clear-seed">Reset Editor</button>
+          </div>
+
+          <div id="seed-preview-card" style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px;" class="hidden">
+            <strong style="font-size:16.5px;">Pratinjau Hasil Impor / Threads Terpasang:</strong>
+            <div id="seed-preview-list" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -2518,6 +2785,8 @@ export function getWorkerAdminHTML(): string {
       var token = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
       var comments = [];
       var domains = [];
+      var seedTargets = [];
+      var hasGeminiKey = false;
       var enforceWhitelist = false;
       var activeReplyId = null;
       var pendingDeleteId = null;
@@ -2564,10 +2833,17 @@ export function getWorkerAdminHTML(): string {
 
       function switchTab(name) {
         var isComments = name === 'comments';
+        var isDomains = name === 'domains';
+        var isSeeder = name === 'seeder';
         document.getElementById('view-comments').classList.toggle('hidden', !isComments);
-        document.getElementById('view-domains').classList.toggle('hidden', isComments);
+        document.getElementById('view-domains').classList.toggle('hidden', !isDomains);
+        document.getElementById('view-seeder').classList.toggle('hidden', !isSeeder);
         document.getElementById('tab-comments').classList.toggle('tab-active', isComments);
-        document.getElementById('tab-domains').classList.toggle('tab-active', !isComments);
+        document.getElementById('tab-domains').classList.toggle('tab-active', isDomains);
+        document.getElementById('tab-seeder').classList.toggle('tab-active', isSeeder);
+        if (isSeeder && seedTargets.length === 0) {
+          loadSeedTargets();
+        }
       }
 
       function renderStats() {
@@ -2647,7 +2923,7 @@ export function getWorkerAdminHTML(): string {
         var dt = new Date(iso);
         if (isNaN(dt.getTime())) return raw;
         try {
-          return dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          return dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB';
         } catch (_e) {
           return raw.slice(0, 16);
         }
@@ -2684,7 +2960,7 @@ export function getWorkerAdminHTML(): string {
             '<td><button type="button" class="btn ' + (active ? 'btn-green' : '') + '" data-dom-act="toggle" data-domain="' + esc(d.domain) + '" data-active="' + (active ? '1' : '0') + '">' + (active ? 'Aktif' : 'Pause') + '</button></td>' +
             '<td><button type="button" class="btn ' + (isPublic ? 'btn-green' : '') + '" data-dom-act="toggle-public" data-domain="' + esc(d.domain) + '" data-public="' + (isPublic ? '1' : '0') + '">' + (isPublic ? 'Publik' : 'Privat') + '</button></td>' +
             '<td style="text-align:right;white-space:nowrap;">' +
-              '<button type="button" class="btn" data-dom-act="copy" data-domain="' + esc(d.domain) + '" data-lang="' + esc(d.default_lang || 'auto') + '" style="margin-right:6px;">Snippet</button>' +
+              '<button type="button" class="btn" data-dom-act="copy" data-domain="' + esc(d.domain) + '" data-lang="' + esc(d.default_lang || 'auto') + '" data-verify="' + esc(d.verify_code || '') + '" style="margin-right:6px;">Snippet</button>' +
               '<button type="button" class="btn btn-red" data-dom-act="delete" data-domain="' + esc(d.domain) + '">Hapus</button>' +
             '</td>' +
           '</tr>';
@@ -2738,6 +3014,7 @@ export function getWorkerAdminHTML(): string {
 
       document.getElementById('tab-comments').addEventListener('click', function () { switchTab('comments'); });
       document.getElementById('tab-domains').addEventListener('click', function () { switchTab('domains'); });
+      document.getElementById('tab-seeder').addEventListener('click', function () { switchTab('seeder'); });
       document.getElementById('refresh-btn').addEventListener('click', function () { loadAll(); });
       document.getElementById('filter-status').addEventListener('change', renderComments);
       document.getElementById('filter-domain').addEventListener('change', renderComments);
@@ -2829,10 +3106,15 @@ export function getWorkerAdminHTML(): string {
         var dom = btn.dataset.domain;
 
         if (act === 'copy') {
-          var langAttr = btn.dataset.lang && btn.dataset.lang !== 'auto' ? ' data-lang="' + btn.dataset.lang + '"' : '';
-          var snip = '<div id="komen-thread" data-domain="' + dom + '"' + langAttr + '></div>\\n<script src="' + window.location.origin + '/embed.js" async><\\/script>';
+          var cleanAttr = function (v) { return String(v || '').replace(/["'<>\\r\\n]+/g, '').trim(); };
+          var safeDom = cleanAttr(dom);
+          var langVal = cleanAttr(btn.dataset.lang);
+          var verifyVal = cleanAttr(btn.dataset.verify);
+          var langAttr = langVal === 'id' || langVal === 'en' ? ' data-lang="' + langVal + '"' : '';
+          var verifyAttr = verifyVal ? ' data-verify="' + verifyVal + '"' : '';
+          var snip = '<div id="komen-thread" data-domain="' + safeDom + '"' + langAttr + verifyAttr + '></div>\\n<script src="' + window.location.origin + '/embed.js" async><\\/script>';
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(snip).then(function () { toast('Snippet ' + dom + ' disalin.'); });
+            navigator.clipboard.writeText(snip).then(function () { toast('Snippet ' + safeDom + ' disalin.'); });
           }
           return;
         }
@@ -2871,6 +3153,353 @@ export function getWorkerAdminHTML(): string {
             loadAll();
           }).catch(function () { toast('Gagal menghapus domain.', true); });
         }
+      });
+
+      function getPromptConfig() {
+        var dom = (document.getElementById('seed-domain').value || '').trim();
+        var slug = (document.getElementById('seed-slug').value || '').trim() || '/';
+        var title = (document.getElementById('seed-title').value || '').trim();
+        var count = parseInt(document.getElementById('seed-count').value, 10) || 4;
+        var lang = document.getElementById('seed-lang').value;
+        var struct = document.getElementById('seed-struct').value;
+        var tone = document.getElementById('seed-tone').value;
+        var adminReply = document.getElementById('seed-admin-reply').checked;
+        return {
+          domain: dom,
+          slug: slug,
+          title: title,
+          threadCount: count,
+          lang: lang,
+          structure: struct,
+          tone: tone,
+          includeAdminReply: adminReply
+        };
+      }
+
+      function buildAiSeederPrompt(cfg) {
+        var fullUrl = 'https://' + (cfg.domain || 'example.com') + (cfg.slug.startsWith('/') ? cfg.slug : '/' + cfg.slug);
+        var langLabel = cfg.lang === 'EN' ? 'English (natural discussion)' : 'Bahasa Indonesia (alami, santai, seperti pembaca blog sesungguhnya)';
+        var toneDesc = cfg.tone === 'enthusiastic' ? 'Antusias, suportif, dan mengapresiasi artikel'
+          : cfg.tone === 'analytical' ? 'Kritis, analitis, menyertakan perspektif komparasi atau teknis'
+          : cfg.tone === 'qa' ? 'Tanya jawab praktis dan menanyakan tips implementasi'
+          : 'Natural, santai, dan mengalir seperti pembaca asli';
+        var structDesc = cfg.structure === 'plain' ? 'Semua berupa komentar utama mandiri (replies kosong []).'
+          : cfg.structure === 'nested' ? 'Dominan bertingkat (masing-masing memiliki 1 komentar balasan di replies).'
+          : 'Campuran: sebagian komentar mandiri, sebagian ada 1 balasan bersarang di replies.';
+        var adminDesc = cfg.includeAdminReply ? 'Pastikan tepat SATU komentar balasan dikirim oleh Admin dengan author_name: "Admin" dan is_admin: 1.' : 'Semua komentar berasal dari pembaca biasa (is_admin: 0).';
+
+        return 'Kamu adalah asisten kurator konten blog profesional.\\n' +
+          'Tolong buatkan ' + cfg.threadCount + ' thread komentar organik untuk artikel berikut:\\n\\n' +
+          'Target URL: ' + fullUrl + '\\n' +
+          'Topik / Judul: ' + (cfg.title || 'Artikel di ' + (cfg.domain || 'blog')) + '\\n' +
+          'Bahasa: ' + langLabel + '\\n' +
+          'Gaya / Tone: ' + toneDesc + '\\n' +
+          'Struktur: ' + structDesc + ' (Maksimal 1 level bersarang, jangan buat balasan di dalam balasan!)\\n' +
+          'Admin Reply: ' + adminDesc + '\\n\\n' +
+          'OUTPUT WAJIB HANYA BERUPA JSON MURNI (tanpa markdown code fence, tanpa teks pembuka/penutup). Format:\\n' +
+          '[\\n' +
+          '  {\\n' +
+          '    "author_name": "Nama Pembaca",\\n' +
+          '    "content": "Isi komentar utama yang relevan...",\\n' +
+          '    "hours_ago": 7.5,\\n' +
+          '    "likes_count": 2,\\n' +
+          '    "is_admin": 0,\\n' +
+          '    "replies": [\\n' +
+          '      {\\n' +
+          '        "author_name": "Admin",\\n' +
+          '        "content": "Balasan admin yang ramah...",\\n' +
+          '        "hours_ago": 3.1,\\n' +
+          '        "likes_count": 1,\\n' +
+          '        "is_admin": 1\\n' +
+          '      }\\n' +
+          '    ]\\n' +
+          '  }\\n' +
+          ']';
+      }
+
+      function loadSeedTargets() {
+        return api('/api/admin/seed-targets').then(function (res) {
+          if (!res.ok) throw new Error();
+          return res.json();
+        }).then(function (data) {
+          seedTargets = data.targets || [];
+          hasGeminiKey = !!data.hasGeminiKey;
+
+          var geminiBtn = document.getElementById('btn-gemini-api');
+          var geminiHint = document.getElementById('gemini-hint');
+          if (hasGeminiKey) {
+            geminiBtn.style.display = 'inline-flex';
+            geminiHint.textContent = '✨ Server memiliki GEMINI_API_KEY — Anda bisa generate langsung sekali klik tanpa keluar halaman!';
+          } else {
+            geminiBtn.style.display = 'none';
+            geminiHint.textContent = 'Kunci Gemini API belum diatur di env. Klik salah satu tombol launcher AI di atas untuk sekali klik ke ChatGPT, Claude, atau Grok.';
+          }
+
+          var sel = document.getElementById('seed-target-select');
+          if (!seedTargets.length) {
+            sel.innerHTML = '<option value="">-- Belum ada URL di database (Ketik manual domain & slug di bawah) --</option>';
+            return;
+          }
+
+          var opts = ['<option value="">-- Pilih URL target di database (' + seedTargets.length + ' URL terdaftar) --</option>'];
+          seedTargets.forEach(function (t, idx) {
+            var needTraction = t.approvedCount === 0 ? ' [0 Komentar — Butuh Traction!]' : ' (' + t.approvedCount + ' komentar disetujui)';
+            opts.push('<option value="' + idx + '">' + esc(t.domain) + esc(t.slug) + needTraction + '</option>');
+          });
+          opts.push('<option value="__custom__">➕ Ketik Domain & Slug Baru...</option>');
+          sel.innerHTML = opts.join('');
+        }).catch(function () {
+          toast('Gagal memuat target URL untuk Seeder.', true);
+        });
+      }
+
+      function renderSeedPreview(threads) {
+        var card = document.getElementById('seed-preview-card');
+        var list = document.getElementById('seed-preview-list');
+        if (!threads || !threads.length) {
+          card.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+        card.classList.remove('hidden');
+        list.innerHTML = threads.map(function (t, idx) {
+          var repHtml = '';
+          if (Array.isArray(t.replies) && t.replies.length) {
+            repHtml = t.replies.map(function (r) {
+              return '<div style="margin-top:8px;margin-left:20px;padding:10px 14px;background:#f8fafc;border-left:3px solid var(--accent);border-radius:6px;">' +
+                '<div style="font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:6px;">' +
+                  esc(r.author_name || 'Pembaca') +
+                  (r.is_admin ? '<span class="badge badge-admin" style="font-size:12px;">Admin</span>' : '') +
+                  '<span style="font-size:13px;font-weight:400;color:var(--muted);">' + (r.hours_ago ? r.hours_ago + ' jam lalu' : '') + '</span>' +
+                '</div>' +
+                '<div style="font-size:15px;margin-top:4px;">' + esc(r.content || '') + '</div>' +
+              '</div>';
+            }).join('');
+          }
+          return '<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<div style="font-weight:700;font-size:15.5px;">#' + (idx + 1) + ' ' + esc(t.author_name || 'Pembaca') + '</div>' +
+              '<div style="font-size:13.5px;color:var(--muted);">' + (t.hours_ago ? t.hours_ago + ' jam lalu' : '') + (t.likes_count ? ' &bull; ❤️ ' + t.likes_count : '') + '</div>' +
+            '</div>' +
+            '<div style="margin-top:6px;font-size:16px;">' + esc(t.content || '') + '</div>' +
+            repHtml +
+          '</div>';
+        }).join('');
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            toast(successMsg || 'Berhasil disalin.');
+          }).catch(function () {
+            toast('Gagal menyalin ke clipboard.', true);
+          });
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          toast(successMsg || 'Berhasil disalin.');
+        }
+      }
+
+      function openChatLauncher(urlPattern) {
+        var cfg = getPromptConfig();
+        if (!cfg.domain) {
+          toast('Pilih atau isi domain target terlebih dahulu.', true);
+          return;
+        }
+        var prompt = buildAiSeederPrompt(cfg);
+        copyTextToClipboard(prompt, 'Prompt disalin! Membuka chat AI...');
+        var encoded = encodeURIComponent(prompt);
+        var targetUrl = urlPattern.replace('{prompt}', encoded);
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      document.getElementById('seed-target-select').addEventListener('change', function () {
+        var val = this.value;
+        if (!val || val === '__custom__') {
+          return;
+        }
+        var idx = parseInt(val, 10);
+        var target = seedTargets[idx];
+        if (target) {
+          document.getElementById('seed-domain').value = target.domain;
+          document.getElementById('seed-slug').value = target.slug;
+          if (target.label) {
+            document.getElementById('seed-title').value = target.label;
+          }
+          if (target.defaultLang === 'id' || target.defaultLang === 'en') {
+            document.getElementById('seed-lang').value = target.defaultLang.toUpperCase();
+          }
+        }
+      });
+
+      document.getElementById('btn-copy-prompt').addEventListener('click', function () {
+        var cfg = getPromptConfig();
+        if (!cfg.domain) {
+          toast('Pilih atau isi domain target terlebih dahulu.', true);
+          return;
+        }
+        var prompt = buildAiSeederPrompt(cfg);
+        copyTextToClipboard(prompt, 'Prompt AI berhasil disalin ke clipboard.');
+      });
+
+      document.getElementById('btn-open-chatgpt').addEventListener('click', function () {
+        openChatLauncher('https://chatgpt.com/?q={prompt}');
+      });
+
+      document.getElementById('btn-open-claude').addEventListener('click', function () {
+        openChatLauncher('https://claude.ai/new?q={prompt}');
+      });
+
+      document.getElementById('btn-open-perplexity').addEventListener('click', function () {
+        openChatLauncher('https://www.perplexity.ai/search?q={prompt}');
+      });
+
+      document.getElementById('btn-open-grok').addEventListener('click', function () {
+        openChatLauncher('https://grok.com/?q={prompt}');
+      });
+
+      document.getElementById('btn-gemini-api').addEventListener('click', function () {
+        var cfg = getPromptConfig();
+        if (!cfg.domain) {
+          toast('Pilih atau isi domain target terlebih dahulu.', true);
+          return;
+        }
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '⏳ Menggenerate via Gemini...';
+        api('/api/admin/seed-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cfg)
+        }).then(function (res) {
+          if (!res.ok) throw new Error();
+          return res.json();
+        }).then(function (data) {
+          btn.disabled = false;
+          btn.textContent = '✨ Generate via Gemini API';
+          var jsonStr = JSON.stringify(data.threads, null, 2);
+          document.getElementById('seed-json-input').value = jsonStr;
+          renderSeedPreview(data.threads);
+          toast('Berhasil generate ' + (data.threads || []).length + ' thread komentar via Gemini API.');
+        }).catch(function () {
+          btn.disabled = false;
+          btn.textContent = '✨ Generate via Gemini API';
+          toast('Gagal generate via Gemini API. Gunakan tombol launcher chat AI.', true);
+        });
+      });
+
+      document.getElementById('btn-import-seed').addEventListener('click', function () {
+        var dom = (document.getElementById('seed-domain').value || '').trim();
+        var slug = (document.getElementById('seed-slug').value || '').trim() || '/';
+        var jsonText = document.getElementById('seed-json-input').value.trim();
+        var status = document.getElementById('seed-import-status').value;
+
+        if (!dom) {
+          toast('Isi domain target.', true);
+          return;
+        }
+        if (!jsonText) {
+          toast('Tempel data JSON komentar terlebih dahulu.', true);
+          return;
+        }
+
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengimpor ke DB...';
+
+        api('/api/admin/seed-import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            domain: dom,
+            slug: slug,
+            status: status,
+            jsonText: jsonText
+          })
+        }).then(function (res) {
+          if (!res.ok) throw new Error();
+          return res.json();
+        }).then(function (data) {
+          btn.disabled = false;
+          btn.textContent = '📥 Impor Langsung ke DB';
+          toast('Sukses! Diimpor ' + data.insertedParents + ' thread (' + data.totalInserted + ' total komentar) status ' + data.status + '.');
+          try {
+            var parsed = JSON.parse(jsonText);
+            var threads = Array.isArray(parsed) ? parsed : (parsed.threads || parsed.comments || []);
+            renderSeedPreview(threads);
+          } catch (_e) {}
+          loadAll();
+          loadSeedTargets();
+        }).catch(function () {
+          btn.disabled = false;
+          btn.textContent = '📥 Impor Langsung ke DB';
+          toast('Gagal mengimpor komentar ke database. Periksa format JSON.', true);
+        });
+      });
+
+      document.getElementById('btn-copy-d1-sql').addEventListener('click', function () {
+        var dom = (document.getElementById('seed-domain').value || '').trim();
+        var slug = (document.getElementById('seed-slug').value || '').trim() || '/';
+        var jsonText = document.getElementById('seed-json-input').value.trim();
+        var status = document.getElementById('seed-import-status').value;
+
+        if (!dom) {
+          toast('Isi domain target.', true);
+          return;
+        }
+        if (!jsonText) {
+          toast('Tempel data JSON komentar terlebih dahulu.', true);
+          return;
+        }
+
+        try {
+          var parsed = JSON.parse(jsonText);
+          var threads = Array.isArray(parsed) ? parsed : (parsed.threads || parsed.comments || []);
+          if (!threads.length) throw new Error('Kosong');
+
+          var escSql = function (s) { return String(s || '').replace(/'/g, "''"); };
+          var statements = [];
+          var now = Date.now();
+          statements.push('-- Seed comments for https://' + dom + slug);
+          statements.push("INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_slug) VALUES ('" + escSql(dom) + "', '', 'auto', 1, 0, '" + escSql(slug) + "') ON CONFLICT(domain) DO UPDATE SET last_slug = excluded.last_slug;");
+
+          threads.forEach(function (t) {
+            var author = escSql(t.author_name || (t.is_admin ? 'Admin' : 'Pembaca'));
+            var content = escSql(t.content || '');
+            var hours = Math.max(0.05, Number(t.hours_ago) || 12);
+            var iso = new Date(now - hours * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+            var likes = Math.min(999, Math.max(0, parseInt(t.likes_count, 10) || 0));
+            var isAdmin = t.is_admin ? 1 : 0;
+            statements.push("INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) VALUES ('" + escSql(dom) + "', '" + escSql(slug) + "', NULL, '" + author + "', '', '" + content + "', " + isAdmin + ", " + likes + ", '" + status + "', '" + iso + "');");
+
+            if (Array.isArray(t.replies)) {
+              t.replies.forEach(function (r) {
+                var rAuthor = escSql(r.author_name || (r.is_admin ? 'Admin' : 'Pembaca'));
+                var rContent = escSql(r.content || '');
+                var rHours = Math.max(0.02, Number(r.hours_ago) || (hours * 0.65));
+                var rIso = new Date(now - rHours * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+                var rLikes = Math.min(999, Math.max(0, parseInt(r.likes_count, 10) || 0));
+                var rAdmin = r.is_admin ? 1 : 0;
+                statements.push("INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) VALUES ('" + escSql(dom) + "', '" + escSql(slug) + "', (SELECT MAX(id) FROM comments WHERE domain = '" + escSql(dom) + "' AND page_slug = '" + escSql(slug) + "' AND parent_id IS NULL), '" + rAuthor + "', '', '" + rContent + "', " + rAdmin + ", " + rLikes + ", '" + status + "', '" + rIso + "');");
+              });
+            }
+          });
+
+          copyTextToClipboard(statements.join('\\n'), 'SQL Cloudflare D1 disalin ke clipboard.');
+        } catch (_err) {
+          toast('Format JSON tidak valid.', true);
+        }
+      });
+
+      document.getElementById('btn-clear-seed').addEventListener('click', function () {
+        document.getElementById('seed-json-input').value = '';
+        renderSeedPreview([]);
+        toast('Editor di-reset.');
       });
 
       if (token) {

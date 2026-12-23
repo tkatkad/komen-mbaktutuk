@@ -1,22 +1,39 @@
 import { getEmbedScript } from './embedScript.ts';
 import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } from './workerPages.ts';
+import { getTrendingPageTemplate, TRENDING_CATEGORIES } from './trendingPages.ts';
+import { getTrustPageHTML, getRobotsTxt, getSitemapXml } from './trustPages.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
+import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
   const embedFrameTemplateLiteral = JSON.stringify(getEmbedFrameTemplate());
   const landingHtmlLiteral = JSON.stringify(getWorkerLandingTemplate('https://komen.web.id'));
+  const trendingIdTemplateLiteral = JSON.stringify(getTrendingPageTemplate('id', 'https://komen.web.id'));
+  const trendingEnTemplateLiteral = JSON.stringify(getTrendingPageTemplate('en', 'https://komen.web.id'));
+  const trendingCatsLiteral = JSON.stringify(TRENDING_CATEGORIES);
+  const tentangHtmlLiteral = JSON.stringify(getTrustPageHTML('tentang', 'https://komen.web.id'));
+  const kontakHtmlLiteral = JSON.stringify(getTrustPageHTML('kontak', 'https://komen.web.id'));
+  const privasiHtmlLiteral = JSON.stringify(getTrustPageHTML('privasi', 'https://komen.web.id'));
+  const ketentuanHtmlLiteral = JSON.stringify(getTrustPageHTML('ketentuan', 'https://komen.web.id'));
+  const disclaimerHtmlLiteral = JSON.stringify(getTrustPageHTML('disclaimer', 'https://komen.web.id'));
+  const adsTxtLiteral = JSON.stringify(ADSENSE_ADS_TXT);
+  const robotsTxtLiteral = JSON.stringify(getRobotsTxt('https://komen.web.id'));
+  const sitemapXmlLiteral = JSON.stringify(getSitemapXml('https://komen.web.id'));
   const publicUsersTemplateLiteral = JSON.stringify(getPublicUsersTemplate());
   const adminHtmlLiteral = JSON.stringify(getWorkerAdminHTML());
   const ownerHtmlLiteral = JSON.stringify(getOwnerManageHTML());
   const swScriptLiteral = JSON.stringify(getServiceWorkerScript());
   const webPushRuntime = getWebPushRuntimeSnippet();
+  const faviconBase64Literal = JSON.stringify(FAVICON_ICO_BASE64);
 
   return `// komen.web.id — Production Cloudflare Worker + D1
 // Includes:
 // - Landing page at GET /
+// - Dedicated Trending 100 SEO pages at GET /trending-topics-100-indonesia & GET /trending-topics-100-english
+// - Trust & AdSense compliance pages (/tentang, /kontak, /privasi, /ketentuan, /disclaimer, /robots.txt, /sitemap.xml)
 // - Protected Admin Dashboard at GET /admin (Moderation + Domain Whitelist GUI)
 // - Auto-bootstraps D1 schema (comments, domains, settings)
 // - Bilingual ID/EN embed widget (/embed.js) with lazy Turnstile & SPA cleanup
@@ -198,9 +215,20 @@ export default {
     }
 
     try {
-      // 0. Health check
+      // 0. Health check & Favicon
       if (path === "/health" && request.method === "GET") {
         return jsonResponse({ ok: true, service: "komen.web.id" }, 200, corsHeaders);
+      }
+      if (path === "/favicon.ico" && request.method === "GET") {
+        const bin = atob(${faviconBase64Literal});
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Response(bytes, {
+          headers: {
+            "Content-Type": "image/x-icon",
+            "Cache-Control": "public, max-age=86400",
+          },
+        });
       }
 
       // 1. Embed Widget JS (auto-resizing iframe loader)
@@ -247,70 +275,155 @@ export default {
         });
       }
 
-      // 2. Public Landing Page (/) with paginated TOP 100 URL + 5 best/latest comments & TOP DOMAIN
+      // 2. Public Landing Page (/) — compact conversion page linking to Trending 100 ID/EN & Directory
       if ((path === "/" || path === "/index.html") && request.method === "GET") {
-        const rawTopPage = parseInt(String(url.searchParams.get("top_page") || "1"), 10);
-        const perPage = 10;
-        const reqPage = Number.isFinite(rawTopPage) && rawTopPage > 0 ? Math.min(10, rawTopPage) : 1;
-        let topUrls = [];
+        return new Response(getLandingHTML(url.origin), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=120",
+          },
+        });
+      }
+
+      // 2a. Dedicated SEO Trending 100 Pages (/trending-topics-100-indonesia & /trending-topics-100-english)
+      if (
+        (path === "/trending-topics-100-indonesia" ||
+          path === "/trending-topics-100-indonesia/" ||
+          path === "/trending-topics-100-english" ||
+          path === "/trending-topics-100-english/") &&
+        request.method === "GET"
+      ) {
+        const trendLang = path.indexOf("english") !== -1 ? "en" : "id";
+        const sortParam = url.searchParams.get("sort") === "latest" ? "latest" : "best";
+        const catParam = String(url.searchParams.get("cat") || "all").toLowerCase();
+        const perPage = 20;
+        const rawPage = parseInt(String(url.searchParams.get("page") || "1"), 10);
+        const reqPage = Number.isFinite(rawPage) && rawPage > 0 ? Math.min(5, rawPage) : 1;
+
+        let sortedItems = [];
         let topDomains = [];
-        let totalUrls = 0;
-        let maxCount = 1;
-        let activePage = reqPage;
         try {
           await ensureSchema(env);
-          const [metaRes, domRes] = await Promise.all([
+          const [candRes, domRes] = await Promise.all([
             env.DB.prepare(
-              "SELECT COUNT(*) AS total_urls, COALESCE(MAX(cnt), 1) AS max_cnt FROM (" +
-              "  SELECT COUNT(*) AS cnt FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
-              "  WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
-              "  GROUP BY c.domain, c.page_slug ORDER BY cnt DESC LIMIT 100" +
-              ")"
-            ).first(),
+              "SELECT c.domain, c.page_slug, MAX(COALESCE(d.label, '')) AS domain_label, " +
+              "  COUNT(*) AS comment_count, " +
+              "  COALESCE(SUM(COALESCE(c.likes_count, 0)), 0) AS total_likes, " +
+              "  MAX(c.created_at) AS last_comment_at " +
+              "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
+              "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
+              "  AND COALESCE(d.default_lang, 'auto') IN (?, 'auto', '') " +
+              "GROUP BY c.domain, c.page_slug " +
+              "ORDER BY comment_count DESC, last_comment_at DESC LIMIT 200"
+            ).bind(trendLang).all(),
             env.DB.prepare(
               "SELECT c.domain, COALESCE(d.label, '') AS label, COUNT(*) AS comment_count, COUNT(DISTINCT c.page_slug) AS page_count " +
               "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
               "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
+              "  AND COALESCE(d.default_lang, 'auto') IN (?, 'auto', '') " +
               "GROUP BY c.domain " +
               "ORDER BY comment_count DESC, page_count DESC LIMIT 6"
-            ).all(),
+            ).bind(trendLang).all(),
           ]);
-          totalUrls = Math.min(100, Number((metaRes && metaRes.total_urls) || 0));
-          maxCount = Math.max(1, Number((metaRes && metaRes.max_cnt) || 1));
-          const totalPages = Math.max(1, Math.ceil(totalUrls / perPage));
-          activePage = Math.max(1, Math.min(totalPages, reqPage));
-          const offset = (activePage - 1) * perPage;
 
-          const urlRes = await env.DB.prepare(
-            "SELECT c.domain, c.page_slug, COUNT(*) AS comment_count, MAX(c.created_at) AS last_comment_at " +
-            "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
-            "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
-            "GROUP BY c.domain, c.page_slug " +
-            "ORDER BY comment_count DESC, last_comment_at DESC LIMIT ? OFFSET ?"
-          ).bind(perPage, offset).all();
-
-          const rawUrls = (urlRes && urlRes.results ? urlRes.results : []).filter((u) => isTrackableDomain(u.domain));
-          topUrls = await Promise.all(rawUrls.map(async (u) => {
-            try {
-              const cRes = await env.DB.prepare(
-                "SELECT id, author_name, content, COALESCE(likes_count, 0) AS likes_count, is_admin, created_at " +
-                "FROM comments WHERE domain = ? AND page_slug = ? AND status = 'approved' " +
-                "ORDER BY COALESCE(likes_count, 0) DESC, created_at DESC LIMIT 5"
-              ).bind(u.domain, u.page_slug).all();
-              return { ...u, top_comments: cRes && cRes.results ? cRes.results : [] };
-            } catch (_ce) {
-              return { ...u, top_comments: [] };
-            }
+          const validCats = TRENDING_CATEGORIES_LIST.some((c) => c.key === catParam) ? catParam : "all";
+          const rawRows = (candRes && candRes.results ? candRes.results : []).filter((u) => isTrackableDomain(u.domain) && Number(u.comment_count) > 0);
+          const enriched = rawRows.map((u) => ({
+            ...u,
+            category: inferTrendingCategoryKey(u.domain, u.page_slug, u.domain_label || ""),
           }));
-          topDomains = (domRes && domRes.results ? domRes.results : []).filter((d) => isTrackableDomain(d.domain));
+          const filtered = validCats === "all"
+            ? enriched
+            : enriched.filter((u) => u.category === validCats);
+
+          filtered.sort((a, b) => {
+            if (sortParam === "latest") {
+              const tb = String(b.last_comment_at || "");
+              const ta = String(a.last_comment_at || "");
+              if (tb !== ta) return tb.localeCompare(ta);
+              return Number(b.comment_count) - Number(a.comment_count);
+            }
+            if (Number(b.comment_count) !== Number(a.comment_count)) return Number(b.comment_count) - Number(a.comment_count);
+            return (Number(b.total_likes) || 0) - (Number(a.total_likes) || 0);
+          });
+          sortedItems = filtered.slice(0, 100);
+          topDomains = (domRes && domRes.results ? domRes.results : []).filter((d) => isTrackableDomain(d.domain) && Number(d.comment_count) > 0);
         } catch (_e) {
-          topUrls = [];
+          sortedItems = [];
           topDomains = [];
         }
-        return new Response(getLandingHTML(url.origin, { topUrls, topDomains, page: activePage, perPage, totalUrls, maxCount }), {
+
+        const totalUrls = sortedItems.length;
+        const totalPages = Math.max(1, Math.ceil(totalUrls / perPage));
+        const activePage = Math.max(1, Math.min(totalPages, reqPage));
+        const startIdx = (activePage - 1) * perPage;
+        const sliceItems = sortedItems.slice(startIdx, startIdx + perPage);
+        const quoteOrder = sortParam === "latest"
+          ? "ORDER BY created_at DESC LIMIT 5"
+          : "ORDER BY COALESCE(likes_count, 0) DESC, created_at DESC LIMIT 5";
+
+        const itemsWithQuotes = await Promise.all(sliceItems.map(async (u) => {
+          try {
+            const cRes = await env.DB.prepare(
+              "SELECT id, author_name, content, COALESCE(likes_count, 0) AS likes_count, is_admin, created_at " +
+              "FROM comments WHERE domain = ? AND page_slug = ? AND status = 'approved' " +
+              quoteOrder
+            ).bind(u.domain, u.page_slug).all();
+            return { ...u, top_comments: cRes && cRes.results ? cRes.results : [] };
+          } catch (_ce) {
+            return { ...u, top_comments: [] };
+          }
+        }));
+
+        const html = renderWorkerTrendingHTML(trendLang, url.origin, {
+          sort: sortParam,
+          category: catParam,
+          page: activePage,
+          perPage,
+          totalUrls,
+          startIdx,
+          totalPages,
+          items: itemsWithQuotes,
+          topDomains,
+        });
+
+        return new Response(html, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=120",
+          },
+        });
+      }
+
+      // 2a-bis. Static AdSense Trust & Policy Pages (/tentang, /kontak, /privasi, /ketentuan, /disclaimer) + ads.txt/robots/sitemap
+      if (path === "/ads.txt" && request.method === "GET") {
+        return new Response(${adsTxtLiteral}, {
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+        });
+      }
+      if (path === "/robots.txt" && request.method === "GET") {
+        return new Response((${robotsTxtLiteral}).split("https://komen.web.id").join(url.origin), {
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+        });
+      }
+      if (path === "/sitemap.xml" && request.method === "GET") {
+        return new Response((${sitemapXmlLiteral}).split("https://komen.web.id").join(url.origin), {
+          headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+        });
+      }
+      if (
+        (path === "/tentang" || path === "/tentang/" ||
+          path === "/kontak" || path === "/kontak/" ||
+          path === "/privasi" || path === "/privasi/" ||
+          path === "/ketentuan" || path === "/ketentuan/" ||
+          path === "/disclaimer" || path === "/disclaimer/") &&
+        request.method === "GET"
+      ) {
+        const cleanTrust = path.replace(/^\\/+|\\/+$/g, "");
+        return new Response(getTrustHTML(cleanTrust, url.origin), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
           },
         });
       }
@@ -924,6 +1037,155 @@ export default {
           await env.DB.prepare("DELETE FROM domains WHERE domain = ?").bind(dom).run();
           return jsonResponse({ success: true }, 200, corsHeaders);
         }
+
+        if (path === "/api/admin/seed-targets" && request.method === "GET") {
+          const { results: commentRows } = await env.DB.prepare(
+            "SELECT domain, page_slug, " +
+            "COUNT(CASE WHEN status = 'approved' THEN 1 END) AS approved_count, " +
+            "COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_count, " +
+            "COUNT(*) AS total_count, " +
+            "MAX(created_at) AS last_activity " +
+            "FROM comments " +
+            "GROUP BY domain, page_slug"
+          ).all();
+          const { results: domainRows } = await env.DB.prepare(
+            "SELECT domain, label, default_lang, hit_count, last_slug, last_seen_at FROM domains"
+          ).all();
+
+          const domMap = new Map();
+          for (const d of domainRows || []) {
+            domMap.set(d.domain, d);
+          }
+
+          const targetMap = new Map();
+          for (const c of commentRows || []) {
+            const dom = normalizeDomain(c.domain);
+            const slug = String(c.page_slug || "/").trim() || "/";
+            const key = dom + "::" + slug;
+            const dInfo = domMap.get(dom);
+            targetMap.set(key, {
+              domain: dom,
+              slug: slug,
+              url: "https://" + dom + (slug.startsWith("/") ? slug : "/" + slug),
+              label: (dInfo && dInfo.label) || "",
+              defaultLang: (dInfo && dInfo.default_lang) || "auto",
+              approvedCount: Number(c.approved_count) || 0,
+              pendingCount: Number(c.pending_count) || 0,
+              totalCount: Number(c.total_count) || 0,
+              hitCount: Number(dInfo && dInfo.hit_count) || 0,
+              lastActivityAt: String(c.last_activity || ""),
+            });
+          }
+
+          for (const d of domainRows || []) {
+            if (d.last_slug) {
+              const dom = normalizeDomain(d.domain);
+              const slug = String(d.last_slug).trim();
+              const key = dom + "::" + slug;
+              if (!targetMap.has(key)) {
+                targetMap.set(key, {
+                  domain: dom,
+                  slug: slug,
+                  url: "https://" + dom + (slug.startsWith("/") ? slug : "/" + slug),
+                  label: d.label || "",
+                  defaultLang: d.default_lang || "auto",
+                  approvedCount: 0,
+                  pendingCount: 0,
+                  totalCount: 0,
+                  hitCount: Number(d.hit_count) || 0,
+                  lastActivityAt: String(d.last_seen_at || ""),
+                });
+              }
+            }
+          }
+
+          const list = Array.from(targetMap.values()).sort((a, b) => {
+            if (a.approvedCount !== b.approvedCount) return a.approvedCount - b.approvedCount;
+            return b.lastActivityAt.localeCompare(a.lastActivityAt);
+          });
+          return jsonResponse({ targets: list, hasGeminiKey: !!env.GEMINI_API_KEY }, 200, corsHeaders);
+        }
+
+        if (path === "/api/admin/seed-import" && request.method === "POST") {
+          const body = await request.json();
+          const dom = normalizeDomain(body && body.domain);
+          const rawSlug = String((body && body.slug) || "/").trim() || "/";
+          const slug = (rawSlug.startsWith("/") ? rawSlug : "/" + rawSlug).slice(0, 200);
+          if (!dom || !dom.includes(".")) {
+            return jsonResponse({ error: "Domain target tidak valid." }, 400, corsHeaders);
+          }
+          const status = body && body.status === "pending" ? "pending" : "approved";
+          let threads = Array.isArray(body && body.threads) ? body.threads : [];
+          if (!threads.length && body && typeof body.jsonText === "string") {
+            try {
+              const parsed = JSON.parse(body.jsonText);
+              threads = Array.isArray(parsed) ? parsed : (parsed.threads || parsed.comments || []);
+            } catch (_e) {
+              return jsonResponse({ error: "Format JSON komentar tidak valid." }, 400, corsHeaders);
+            }
+          }
+          if (!threads.length) {
+            return jsonResponse({ error: "Tidak ada komentar valid untuk diimpor." }, 400, corsHeaders);
+          }
+
+          await env.DB.prepare(
+            "INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_slug) " +
+            "VALUES (?, '', 'auto', 1, 0, ?) " +
+            "ON CONFLICT(domain) DO UPDATE SET last_slug = excluded.last_slug"
+          ).bind(dom, slug).run();
+
+          const nowMs = Date.now();
+          let insertedParents = 0;
+          let insertedReplies = 0;
+
+          for (const t of threads) {
+            const author = String(t.author_name || (t.is_admin ? "Admin" : "Pembaca")).trim().slice(0, 60);
+            const content = String(t.content || t.comment || t.text || "").trim().slice(0, 2000);
+            if (!content) continue;
+            const parentHours = Math.max(0.05, Number(t.hours_ago) || 12);
+            const parentIso = new Date(nowMs - parentHours * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+            const likes = Math.min(999, Math.max(0, parseInt(t.likes_count, 10) || 0));
+            const isAdmin = t.is_admin ? 1 : 0;
+
+            const insertRes = await env.DB.prepare(
+              "INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) " +
+              "VALUES (?, ?, NULL, ?, '', ?, ?, ?, ?, ?)"
+            ).bind(dom, slug, author, content, isAdmin, likes, status, parentIso).run();
+
+            const parentId = insertRes.meta && insertRes.meta.last_row_id;
+            insertedParents++;
+
+            if (parentId && Array.isArray(t.replies)) {
+              for (const r of t.replies) {
+                const rAuthor = String(r.author_name || (r.is_admin ? "Admin" : "Pembaca")).trim().slice(0, 60);
+                const rContent = String(r.content || r.comment || r.text || "").trim().slice(0, 2000);
+                if (!rContent) continue;
+                const rReqHours = Math.max(0.02, Number(r.hours_ago) || parentHours * 0.65);
+                const rSafeHours = rReqHours >= parentHours ? Math.max(0.02, parentHours * 0.65) : rReqHours;
+                const rIso = new Date(nowMs - rSafeHours * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+                const rLikes = Math.min(999, Math.max(0, parseInt(r.likes_count, 10) || 0));
+                const rAdmin = r.is_admin ? 1 : 0;
+
+                await env.DB.prepare(
+                  "INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) " +
+                  "VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?)"
+                ).bind(dom, slug, parentId, rAuthor, rContent, rAdmin, rLikes, status, rIso).run();
+                insertedReplies++;
+              }
+            }
+          }
+
+          ctx.waitUntil(purgeCommentCache(url.origin, dom, slug));
+          return jsonResponse({
+            success: true,
+            domain: dom,
+            slug,
+            status,
+            insertedParents,
+            insertedReplies,
+            totalInserted: insertedParents + insertedReplies,
+          }, 201, corsHeaders);
+        }
       }
 
       return new Response("Not Found", { status: 404 });
@@ -939,6 +1201,7 @@ async function getWhitelistFlag(env) {
 }
 
 async function isDomainAllowed(env, domain) {
+  if (normalizeDomain(domain) === "komen.web.id") return true;
   if (!(await getWhitelistFlag(env))) return true;
   const match = await env.DB.prepare("SELECT is_active FROM domains WHERE domain = ? AND is_active = 1").bind(domain).first();
   return !!match;
@@ -1333,139 +1596,256 @@ function sanitizeSafeSlug(rawSlug) {
   return withSlash.replace(/^\\/{2,}/, "/").slice(0, 300);
 }
 
-function formatPreviewShortDate(raw) {
+function formatPreviewShortDate(raw, lang) {
   if (!raw) return "";
   try {
     const s = String(raw);
     const iso = /Z$|[+-]\\d{2}:\\d{2}$/.test(s) ? s : s.replace(" ", "T") + "Z";
     const dt = new Date(iso);
     if (isNaN(dt.getTime())) return "";
-    return dt.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    return dt.toLocaleDateString(lang === "en" ? "en-US" : "id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
   } catch (_e) {
     return "";
   }
 }
 
-function renderLeaderboardHTML(board) {
-  const data = board || {};
-  const perPage = Math.max(1, Math.min(20, Number(data.perPage) || 10));
-  const totalUrls = Math.min(100, Number(data.totalUrls != null ? data.totalUrls : (data.topUrls || []).length) || 0);
-  const totalPages = Math.max(1, Math.ceil(totalUrls / perPage));
-  const page = Math.max(1, Math.min(totalPages, Number(data.page) || 1));
-  const startRank = (page - 1) * perPage;
+const TRENDING_CATEGORIES_LIST = ${trendingCatsLiteral};
+const UPPER_TITLE_ACRONYMS = new Set([
+  "dns", "seo", "html", "css", "js", "api", "vps", "umkm", "ssl", "ai", "sql", "d1", "cdn", "php", "ui", "ux", "ssr", "http", "https"
+]);
+const MINOR_TITLE_WORDS = new Set([
+  "dan", "di", "ke", "dari", "untuk", "yang", "and", "or", "for", "the", "of", "in", "to", "on", "with"
+]);
 
-  const safeUrls = (data.topUrls || []).filter((u) => isTrackableDomain(u.domain) && Number(u.comment_count) > 0).slice(0, perPage);
-  const safeDoms = (data.topDomains || []).filter((d) => isTrackableDomain(d.domain) && Number(d.comment_count) > 0).slice(0, 6);
-  const maxUrl = Math.max(1, Number(data.maxCount) || safeUrls.reduce((m, u) => Math.max(m, Number(u.comment_count) || 0), 1));
-  const maxDom = safeDoms.reduce((m, d) => Math.max(m, Number(d.comment_count) || 0), 1);
-
-  const pagerHtml = totalPages > 1
-    ? '<nav class="top-pager" id="top-url-pagination" aria-label="Paginasi TOP URL">' +
-        '<div class="pager-row">' +
-          '<a class="pager-btn' + (page <= 1 ? ' disabled' : '') + '" href="/?top_page=' + Math.max(1, page - 1) + '#top-url">&larr; Sebelumnya</a>' +
-          Array.from({ length: totalPages }, (_, i) => i + 1).map((p) =>
-            '<a class="pager-btn' + (p === page ? ' active' : '') + '" href="/?top_page=' + p + '#top-url"' + (p === page ? ' aria-current="page"' : '') + '>' + p + '</a>'
-          ).join("") +
-          '<a class="pager-btn' + (page >= totalPages ? ' disabled' : '') + '" href="/?top_page=' + Math.min(totalPages, page + 1) + '#top-url">Berikutnya &rarr;</a>' +
-        '</div>' +
-        '<div class="pager-meta">Halaman ' + page + ' dari ' + totalPages + ' &bull; Menampilkan ' + (startRank + 1) + '&ndash;' + Math.min(totalUrls, startRank + safeUrls.length) + ' dari ' + totalUrls + ' URL teratas (maks. 100)</div>' +
-      '</nav>'
-    : totalUrls > 0
-      ? '<div class="pager-meta" style="margin:12px 0 26px;">Menampilkan ' + safeUrls.length + ' dari ' + totalUrls + ' URL teratas (maks. 100)</div>'
-      : '';
-
-  const urlBlock = safeUrls.length
-    ? '<ul class="url-cards">' + safeUrls.map((u, idx) => {
-        const rank = startRank + idx + 1;
-        const dom = escapeHtml(normalizeDomain(u.domain));
-        const slug = sanitizeSafeSlug(u.page_slug);
-        const safeSlug = escapeHtml(slug);
-        const count = Number(u.comment_count) || 0;
-        const pct = Math.max(6, Math.round((count / maxUrl) * 100));
-        const rankCls = rank === 1 ? "top1" : rank === 2 ? "top2" : rank === 3 ? "top3" : "";
-
-        const comments = (u.top_comments || []).slice(0, 5);
-        const hasLoved = comments.some((c) => (Number(c.likes_count) || 0) > 0);
-        const snipTitle = hasLoved ? "5 Komentar Terbaik" : "5 Komentar Terkini";
-        const snipSub = hasLoved ? "Diurutkan dari love terbanyak" : "Terbaru disetujui";
-
-        const snipsHtml = comments.length
-          ? '<div class="url-snippets">' +
-              '<div class="snip-head"><span>' + snipTitle + '</span><span style="font-weight:500;text-transform:none;letter-spacing:0;">' + snipSub + '</span></div>' +
-              '<ul class="snip-list">' + comments.map((c) => {
-                const author = escapeHtml(String(c.author_name || "Tamu").trim() || "Tamu");
-                const rawTxt = String(c.content || "").replace(/\\s+/g, " ").trim();
-                const shortTxt = rawTxt.length > 180 ? rawTxt.slice(0, 180) + "…" : rawTxt;
-                const safeTxt = escapeHtml(shortTxt);
-                const likes = Math.max(0, Number(c.likes_count) || 0);
-                const rightBadge = likes > 0
-                  ? '<span class="snip-love" title="' + likes + ' love">&hearts; ' + likes.toLocaleString("id-ID") + '</span>'
-                  : '<span class="snip-date">' + escapeHtml(formatPreviewShortDate(c.created_at)) + '</span>';
-                return '<li class="snip-item">' +
-                  '<div class="snip-meta">' +
-                    '<span class="snip-author-wrap"><span class="snip-author">' + author + '</span>' + (c.is_admin ? '<span class="snip-admin">Admin</span>' : '') + '</span>' +
-                    rightBadge +
-                  '</div>' +
-                  '<div class="snip-text">' + safeTxt + '</div>' +
-                '</li>';
-              }).join("") + '</ul>' +
-            '</div>'
-          : '';
-
-        return '<li class="url-card">' +
-          '<a class="url-row" href="https://' + dom + safeSlug + '" target="_blank" rel="nofollow noreferrer">' +
-            '<span class="rank-num ' + rankCls + '">' + rank + '</span>' +
-            '<div class="url-info">' +
-              '<div class="url-domain">' + dom + '</div>' +
-              '<div class="url-path" title="' + dom + safeSlug + '">' + safeSlug + '</div>' +
-              '<div class="url-bar-track"><div class="url-bar-fill" style="width:' + pct + '%"></div></div>' +
-            '</div>' +
-            '<div class="url-stat"><div class="url-count">' + count.toLocaleString("id-ID") + '</div><div class="url-count-label">komentar</div></div>' +
-          '</a>' +
-          snipsHtml +
-        '</li>';
-      }).join("") + '</ul>' + pagerHtml
-    : '<div class="board-empty" style="margin-bottom:24px;">Belum ada artikel publik yang memiliki komentar disetujui. Pasang widget di bawah untuk mulai masuk peringkat.</div>';
-
-  const domBlock = safeDoms.length
-    ? '<ul class="dom-grid">' + safeDoms.map((d, idx) => {
-        const dom = escapeHtml(normalizeDomain(d.domain));
-        const lbl = d.label ? escapeHtml(String(d.label).trim()) : "Situs pengguna aktif komen.web.id";
-        const count = Number(d.comment_count) || 0;
-        const pages = Number(d.page_count) || 0;
-        const pct = Math.max(10, Math.round((count / maxDom) * 100));
-        const rankCls = idx === 0 ? "top1" : idx === 1 ? "top2" : idx === 2 ? "top3" : "";
-        const pageMeta = pages > 0 ? pages.toLocaleString("id-ID") + " halaman aktif" : "Aktif";
-        return '<li><a class="dom-card" href="https://' + dom + '" target="_blank" rel="nofollow noreferrer">' +
-          '<div class="dom-top">' +
-            '<span class="rank-num ' + rankCls + '">' + (idx + 1) + '</span>' +
-            '<div class="dom-total">' + count.toLocaleString("id-ID") + ' <span>komentar</span></div>' +
-          '</div>' +
-          '<div class="dom-name" title="' + dom + '">' + dom + '</div>' +
-          '<div class="dom-label">' + lbl + '</div>' +
-          '<div class="url-bar-track" style="margin-top:2px;"><div class="url-bar-fill" style="width:' + pct + '%"></div></div>' +
-          '<div class="dom-meta"><span>' + pageMeta + '</span><span>Kunjungi &rarr;</span></div>' +
-        '</a></li>';
-      }).join("") + '</ul>'
-    : '<div class="board-empty">Belum ada domain publik pada agregat komentar saat ini.</div>';
-
-  return '<section class="board-section" id="top-url" style="scroll-margin-top:82px;" aria-label="Peringkat Diskusi Teramai">' +
-    '<div class="board-head">' +
-      '<div><h2>TOP 100 URL Paling Ramai Dikomentari</h2><p>Halaman artikel dengan komentar disetujui terbanyak beserta 5 komentar terbaik (love terbanyak) atau 5 terkini.</p></div>' +
-      '<a class="board-link" href="/pengguna">Semua situs pengguna &rarr;</a>' +
-    '</div>' +
-    urlBlock +
-    '<div class="board-head" style="margin-top:6px;">' +
-      '<div><h2>TOP Domain</h2><p>Akumulasi komentar disetujui terbesar dari seluruh halaman di masing-masing domain.</p></div>' +
-    '</div>' +
-    domBlock +
-    '<p class="board-note">Hanya menampilkan domain aktif yang disetujui tampil publik oleh admin.</p>' +
-  '</section>';
+function inferTrendingCategoryKey(domain, slug, label) {
+  const hay = (String(domain || "") + " " + String(slug || "") + " " + String(label || "")).toLowerCase();
+  if (/(coding|code|js|javascript|typescript|react|next|sqlite|postgres|python|rust|go|api|git|css|html)/.test(hay)) return "coding";
+  if (/(kuliner|resep|masak|soto|goreng|kopi|culinary|recipe|food|kitchen|coffee|bake|bread|noodle)/.test(hay)) return "kuliner";
+  if (/(umkm|warung|usaha|bisnis|pembukuan|marketing|freelance|invoice|small-business|pricing|shop)/.test(hay)) return "umkm";
+  if (/(buku|resensi|book|review|productivity|produktivitas|reading|study|notes)/.test(hay)) return "buku";
+  if (/(rumah|tanam|kebun|pot|garden|home|plant|indoor|clean|diy)/.test(hay)) return "rumah";
+  return "teknologi";
 }
 
-function getLandingHTML(origin, board) {
-  const base = (${landingHtmlLiteral}).split("https://komen.web.id").join(String(origin || "").replace(/\\/+$/, ""));
-  return base.replace("__KOMEN_LEADERBOARD__", renderLeaderboardHTML(board));
+function getTrendingCategoryLabel(key, lang) {
+  const found = TRENDING_CATEGORIES_LIST.find((c) => c.key === key);
+  if (found) return lang === "en" ? found.labelEn : found.labelId;
+  return lang === "en" ? "General" : "Umum";
+}
+
+function slugToArticleTitle(slug, lang) {
+  const clean = sanitizeSafeSlug(slug).replace(/^\\/+|\\/+$/g, "");
+  if (!clean) return lang === "en" ? "Home Page" : "Halaman Utama";
+  const parts = clean.split("/");
+  const lastSeg = parts[parts.length - 1] || clean;
+  const words = lastSeg.replace(/\\.[a-z0-9]+$/i, "").split(/[-_]+/).filter(Boolean);
+  if (!words.length) return lang === "en" ? "Home Page" : "Halaman Utama";
+  return words.map((w, idx) => {
+    const low = w.toLowerCase();
+    if (UPPER_TITLE_ACRONYMS.has(low)) return low.toUpperCase();
+    if (idx > 0 && MINOR_TITLE_WORDS.has(low)) return low;
+    return low.charAt(0).toUpperCase() + low.slice(1);
+  }).join(" ");
+}
+
+function renderWorkerTrendingHTML(lang, origin, data) {
+  const isEn = lang === "en";
+  const locale = isEn ? "en-US" : "id-ID";
+  const safeOrigin = String(origin || "").replace(/\\/+$/, "").replace(/[<>"'&]/g, "");
+  const basePath = isEn ? "/trending-topics-100-english" : "/trending-topics-100-indonesia";
+  const sort = data.sort === "latest" ? "latest" : "best";
+  const category = TRENDING_CATEGORIES_LIST.some((c) => c.key === data.category) ? data.category : "all";
+  const page = Math.max(1, Number(data.page) || 1);
+  const totalPages = Math.max(1, Number(data.totalPages) || 1);
+  const totalUrls = Math.max(0, Number(data.totalUrls) || 0);
+  const startIdx = Math.max(0, Number(data.startIdx) || 0);
+  const pageItems = data.items || [];
+  const safeDomains = (data.topDomains || []).filter((d) => isTrackableDomain(d.domain) && Number(d.comment_count) > 0).slice(0, 6);
+
+  const makeUrl = function (p, s, c) {
+    const sv = s || sort;
+    const cv = c || category;
+    const qs = [];
+    if (sv !== "best") qs.push("sort=" + encodeURIComponent(sv));
+    if (cv !== "all") qs.push("cat=" + encodeURIComponent(cv));
+    if (p > 1) qs.push("page=" + p);
+    return basePath + (qs.length ? "?" + qs.join("&") : "");
+  };
+
+  const canonicalUrl = safeOrigin + makeUrl(page, "best", "all");
+  const prevNextLinks =
+    (page > 1 ? '<link rel="prev" href="' + safeOrigin + makeUrl(page - 1) + '" />\\n  ' : "") +
+    (page < totalPages ? '<link rel="next" href="' + safeOrigin + makeUrl(page + 1) + '" />' : "");
+
+  const jsonLdObj = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: isEn ? "Top 100 Most Commented Articles (English)" : "Top 100 Artikel Paling Ramai Dikomentari (Indonesia)",
+    numberOfItems: totalUrls,
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    itemListElement: pageItems.map((it, idx) => {
+      const dom = normalizeDomain(it.domain);
+      const slug = sanitizeSafeSlug(it.page_slug);
+      return {
+        "@type": "ListItem",
+        position: startIdx + idx + 1,
+        name: slugToArticleTitle(slug, lang),
+        url: "https://" + dom + slug,
+      };
+    }),
+  };
+  const jsonLdScript = '<script type="application/ld+json">' + JSON.stringify(jsonLdObj).replace(/</g, "\\\\u003c") + "</script>";
+
+  const subtitleHtml = isEn
+    ? "Ranked by cumulative approved reader comments across active public sites on komen.web.id."
+    : "Peringkat disusun dari akumulasi komentar pembaca yang telah disetujui pemilik situs di jaringan komen.web.id.";
+
+  const rangeText = totalUrls > 0
+    ? (isEn
+        ? "Showing " + (startIdx + 1) + "\\u2013" + (startIdx + pageItems.length) + " of " + totalUrls + " URLs"
+        : "Menampilkan " + (startIdx + 1) + "\\u2013" + (startIdx + pageItems.length) + " dari " + totalUrls + " URL")
+    : (isEn ? "0 URLs" : "0 URL");
+
+  const controlsHtml =
+    '<div class="filter-left">' +
+      '<div class="sort-group" role="group" aria-label="' + (isEn ? "Sort order" : "Urutkan") + '">' +
+        '<a class="sort-btn' + (sort === "best" ? " active" : "") + '" href="' + makeUrl(1, "best", category) + '">' + (isEn ? "Top (Most Loved)" : "Terbaik (Love Terbanyak)") + "</a>" +
+        '<a class="sort-btn' + (sort === "latest" ? " active" : "") + '" href="' + makeUrl(1, "latest", category) + '">' + (isEn ? "Latest" : "Terkini") + "</a>" +
+      "</div>" +
+      '<select class="cat-select" aria-label="' + (isEn ? "Filter by topic" : "Filter topik") + '" onchange="window.location.href=this.value">' +
+        TRENDING_CATEGORIES_LIST.map((c) => {
+          const lbl = isEn ? c.labelEn : c.labelId;
+          const href = makeUrl(1, sort, c.key);
+          return '<option value="' + href + '"' + (c.key === category ? " selected" : "") + ">" + escapeHtml(lbl) + "</option>";
+        }).join("") +
+      "</select>" +
+    "</div>" +
+    '<div class="range-info">' + rangeText + "</div>";
+
+  const renderQuoteLi = function (q) {
+    const author = escapeHtml(String(q.author_name || (isEn ? "Guest" : "Tamu")).trim());
+    const likes = Math.max(0, Number(q.likes_count) || 0);
+    const rawTxt = String(q.content || "").replace(/\\s+/g, " ").trim();
+    const clipped = rawTxt.length > 170 ? rawTxt.slice(0, 170) + "…" : rawTxt;
+    const right = likes > 0
+      ? '<span class="quote-love">&hearts; ' + likes.toLocaleString(locale) + "</span>"
+      : '<span class="quote-date">' + escapeHtml(formatPreviewShortDate(q.created_at, lang)) + "</span>";
+    return '<li class="quote-item">' +
+      '<div class="quote-meta">' +
+        '<span><span class="quote-author">' + author + "</span>" + (q.is_admin ? '<span class="quote-admin">Admin</span>' : "") + "</span>" +
+        right +
+      "</div>" +
+      "<div>" + escapeHtml(clipped) + "</div>" +
+    "</li>";
+  };
+
+  const mainHtml = pageItems.length
+    ? '<ol class="trend-list" start="' + (startIdx + 1) + '">' + pageItems.map((it, idx) => {
+        const rank = startIdx + idx + 1;
+        const dom = escapeHtml(normalizeDomain(it.domain));
+        const slug = sanitizeSafeSlug(it.page_slug);
+        const safeSlug = escapeHtml(slug);
+        const title = escapeHtml(slugToArticleTitle(slug, lang));
+        const catKey = it.category || inferTrendingCategoryKey(dom, slug, "");
+        const catLabel = escapeHtml(getTrendingCategoryLabel(catKey, lang));
+        const count = Number(it.comment_count) || 0;
+        const countLabel = isEn
+          ? count.toLocaleString("en-US") + " comments"
+          : count.toLocaleString("id-ID") + " komentar";
+        const rawQuotes = it.top_comments || [];
+        const primaryQuotes = rawQuotes.slice(0, 2);
+        const extraQuotes = rawQuotes.slice(2, 5);
+        const quotesHtml = primaryQuotes.length
+          ? '<ul class="quote-list">' + primaryQuotes.map(renderQuoteLi).join("") + "</ul>" +
+            (extraQuotes.length
+              ? '<details class="quote-more"><summary>' + (isEn ? "Show all quotes (+" + extraQuotes.length + ")" : "Lihat semua kutipan (+" + extraQuotes.length + ")") + '</summary><ul class="quote-list">' + extraQuotes.map(renderQuoteLi).join("") + "</ul></details>"
+              : "")
+          : "";
+        const updatedDate = formatPreviewShortDate(it.last_comment_at || (rawQuotes[0] && rawQuotes[0].created_at), lang);
+        const updatedText = updatedDate
+          ? (isEn ? "Updated " + updatedDate : "Diperbarui " + updatedDate)
+          : (isEn ? "Active thread" : "Diskusi aktif");
+        return '<li class="trend-card">' +
+          '<div class="card-top">' +
+            '<div class="card-left-meta">' +
+              '<span class="rank-tag' + (rank <= 3 ? " top3" : "") + '">#' + rank + "</span>" +
+              '<span class="dom-tag">' + dom + "</span>" +
+            "</div>" +
+            '<span class="comment-total">' + countLabel + "</span>" +
+          "</div>" +
+          '<a class="article-title" href="https://' + dom + safeSlug + '" target="_blank" rel="nofollow ugc noreferrer">' + title + "</a>" +
+          '<div class="article-slug">' + dom + safeSlug + "</div>" +
+          quotesHtml +
+          '<div class="card-foot"><span>' + catLabel + "</span><span>" + escapeHtml(updatedText) + "</span></div>" +
+        "</li>";
+      }).join("") + "</ol>"
+    : '<div class="empty-box">' +
+        (isEn
+          ? "No approved public articles match this filter yet. Install KOMEN and enable public directory in /admin to appear here."
+          : "Belum ada artikel publik yang disetujui pada kategori ini. Pasang KOMEN dan aktifkan tampil publik di /admin agar muncul di daftar.") +
+      "</div>";
+
+  const paginationHtml = totalPages > 1
+    ? '<nav class="pager" id="trending-pagination" aria-label="' + (isEn ? "Pagination" : "Paginasi") + '">' +
+        '<div class="pager-row">' +
+          '<a class="pager-btn' + (page <= 1 ? " disabled" : "") + '" href="' + makeUrl(Math.max(1, page - 1)) + '">&larr; ' + (isEn ? "Prev" : "Sebelumnya") + "</a>" +
+          Array.from({ length: totalPages }, (_, i) => i + 1).map((p) =>
+            '<a class="pager-btn' + (p === page ? " active" : "") + '" href="' + makeUrl(p) + '"' + (p === page ? ' aria-current="page"' : "") + ">" + p + "</a>"
+          ).join("") +
+          '<a class="pager-btn' + (page >= totalPages ? " disabled" : "") + '" href="' + makeUrl(Math.min(totalPages, page + 1)) + '">' + (isEn ? "Next" : "Berikutnya") + " &rarr;</a>" +
+        "</div>" +
+      "</nav>"
+    : "";
+
+  const sidebarHtml =
+    '<div class="side-card">' +
+      "<h2>TOP Domain</h2>" +
+      (safeDomains.length
+        ? '<ul class="side-dom-list">' + safeDomains.map((d) => {
+            const dom = escapeHtml(normalizeDomain(d.domain));
+            const cnt = Number(d.comment_count) || 0;
+            return '<li class="side-dom-item">' +
+              '<a class="side-dom-name" href="https://' + dom + '" target="_blank" rel="nofollow ugc noreferrer" title="' + dom + '">' + dom + "</a>" +
+              '<span class="side-dom-cnt">' + cnt.toLocaleString(locale) + "</span>" +
+            "</li>";
+          }).join("") + "</ul>"
+        : '<p style="font-size:15.5px;color:var(--muted);margin:0 0 12px;">' + (isEn ? "No public domains listed yet." : "Belum ada domain publik aktif.") + "</p>") +
+      '<a class="side-all-link" href="/pengguna">' + (isEn ? "All user sites" : "Semua situs pengguna") + " &rarr;</a>" +
+    "</div>" +
+    '<div class="side-card side-cta">' +
+      "<h2>" + (isEn ? "Have busy articles?" : "Punya artikel ramai?") + "</h2>" +
+      "<p>" + (isEn ? "Install KOMEN free in 30 seconds — under 4 KB gzip, no accounts required." : "Pasang KOMEN gratis dalam 30 detik — ringan di bawah 4 KB gzip, tanpa buat akun.") + "</p>" +
+      '<a class="btn btn-primary" style="width:100%;" href="/#pasang">' + (isEn ? "Install Free Now" : "Pasang Sekarang") + "</a>" +
+    "</div>";
+
+  const tpl = isEn ? (${trendingEnTemplateLiteral}) : (${trendingIdTemplateLiteral});
+  return tpl
+    .split("https://komen.web.id").join(safeOrigin)
+    .replace("__TRENDING_CANONICAL__", canonicalUrl)
+    .replace("__TRENDING_PREV_NEXT__", prevNextLinks)
+    .replace("__TRENDING_JSONLD__", jsonLdScript)
+    .replace("__TRENDING_SUBTITLE__", subtitleHtml)
+    .replace("__TRENDING_CONTROLS__", controlsHtml)
+    .replace("__TRENDING_MAIN__", mainHtml)
+    .replace("__TRENDING_PAGINATION__", paginationHtml)
+    .replace("__TRENDING_SIDEBAR__", sidebarHtml);
+}
+
+function getLandingHTML(origin) {
+  return (${landingHtmlLiteral}).split("https://komen.web.id").join(String(origin || "").replace(/\\/+$/, ""));
+}
+
+function getTrustHTML(slug, origin) {
+  const safeOrigin = String(origin || "").replace(/\\/+$/, "");
+  const map = {
+    tentang: ${tentangHtmlLiteral},
+    kontak: ${kontakHtmlLiteral},
+    privasi: ${privasiHtmlLiteral},
+    ketentuan: ${ketentuanHtmlLiteral},
+    disclaimer: ${disclaimerHtmlLiteral},
+  };
+  const tpl = map[slug] || map.tentang;
+  return tpl.split("https://komen.web.id").join(safeOrigin);
 }
 
 function getPublicUsersHTML(sites) {

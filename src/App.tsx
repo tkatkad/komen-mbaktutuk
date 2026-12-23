@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Globe, MessageSquare, Shield } from 'lucide-react';
+import { BookOpen, Globe, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
 import { WidgetPreview } from './components/WidgetPreview';
 import { ModerationPanel } from './components/ModerationPanel';
+import { CommentSeederPanel } from './components/CommentSeederPanel';
 import { DomainsPanel } from './components/DomainsPanel';
 import { SetupGuidePanel } from './components/SetupGuidePanel';
-import type { AdminStats, CommentRecord, DomainRecord, NotificationLog, PublicConfig, TabKey } from './types';
+import { FooterConfigPanel } from './components/FooterConfigPanel';
+import type { AdminStats, CommentRecord, DomainRecord, FooterConfig, NotificationLog, PublicConfig, TabKey } from './types';
 
 const INITIAL_STATS: AdminStats = {
   total: 0,
@@ -17,8 +19,11 @@ const INITIAL_STATS: AdminStats = {
 function getInitialTab(): TabKey {
   const path = window.location.pathname;
   if (path.startsWith('/admin')) return 'admin';
+  if (path.startsWith('/seeder')) return 'seeder';
   if (path.startsWith('/domains')) return 'domains';
   if (path.startsWith('/setup')) return 'setup';
+  if (path.startsWith('/footer')) return 'footer';
+  if (path.startsWith('/preview') || path.startsWith('/simulator')) return 'preview';
   return 'preview';
 }
 
@@ -39,7 +44,28 @@ export default function App() {
   const [domains, setDomains] = useState<DomainRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationLog[]>([]);
   const [loading, setLoading] = useState(false);
+  const [previewTarget, setPreviewTarget] = useState<{ domain: string; slug: string; lang?: 'id' | 'en'; tick: number } | null>(null);
+  const [footerConfig, setFooterConfig] = useState<FooterConfig>({
+    customText: 'Form Komentar gratis yang ringan, cepat, dan terbuka.',
+    customLinks: [],
+  });
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
+
+  const authHeaders = useCallback((): Record<string, string> => {
+    return adminToken ? { Authorization: `Bearer ${adminToken}` } : {};
+  }, [adminToken]);
+
+  const loadFooterConfig = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/footer', { headers: authHeaders() });
+      if (res.ok) {
+        const data = (await res.json()) as FooterConfig;
+        setFooterConfig(data);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authHeaders]);
 
   const notify = useCallback((msg: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ msg, tone });
@@ -47,10 +73,6 @@ export default function App() {
       setToast((curr) => (curr?.msg === msg ? null : curr));
     }, 2600);
   }, []);
-
-  const authHeaders = useCallback((): Record<string, string> => {
-    return adminToken ? { Authorization: `Bearer ${adminToken}` } : {};
-  }, [adminToken]);
 
   const loadConfig = useCallback(async () => {
     try {
@@ -106,11 +128,13 @@ export default function App() {
 
   useEffect(() => {
     void loadConfig();
-  }, [loadConfig]);
+    void loadFooterConfig();
+  }, [loadConfig, loadFooterConfig]);
 
   useEffect(() => {
     void loadAdminData();
-  }, [loadAdminData]);
+    void loadFooterConfig();
+  }, [loadAdminData, loadFooterConfig]);
 
   useEffect(() => {
     const onSubmitted = () => {
@@ -123,13 +147,15 @@ export default function App() {
   const switchTab = (next: TabKey) => {
     setTab(next);
     const urlMap: Record<TabKey, string> = {
-      preview: '/',
+      preview: '/preview',
       admin: '/admin',
+      seeder: '/seeder',
       domains: '/domains',
       setup: '/setup',
+      footer: '/footer',
     };
     window.history.pushState({}, '', urlMap[next]);
-    if (next === 'admin' || next === 'domains') {
+    if (next === 'admin' || next === 'domains' || next === 'seeder') {
       void loadAdminData();
     }
   };
@@ -230,7 +256,9 @@ export default function App() {
   const navItems: Array<{ key: TabKey; label: string; icon: typeof MessageSquare; badge?: number }> = [
     { key: 'preview', label: 'Widget Preview', icon: MessageSquare },
     { key: 'admin', label: 'Moderation', icon: Shield, badge: stats.pending || undefined },
+    { key: 'seeder', label: 'Seed Traction', icon: Sparkles },
     { key: 'domains', label: 'Domains', icon: Globe },
+    { key: 'footer', label: 'Footer Manager', icon: LayoutTemplate },
     { key: 'setup', label: 'Setup Guide', icon: BookOpen },
   ];
 
@@ -238,17 +266,29 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-              K
+          <div className="flex flex-col items-start gap-0.5">
+            <div className="relative inline-flex items-baseline pb-1 text-xl font-extrabold tracking-[0.09em] leading-none">
+              <span className="text-slate-900">KO</span>
+              <span className="text-blue-600">MEN</span>
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(90deg, #0f172a 0%, #0f172a 39%, #2563eb 39%, #2563eb 100%)',
+                }}
+              />
             </div>
-            <div>
-              <h1 className="text-base font-bold leading-tight text-slate-900">komen.web.id</h1>
-              <p className="text-xs text-slate-500">Multi-tenant comment engine (ID / EN)</p>
-            </div>
+            <p className="text-xs font-bold tracking-[0.05em] text-slate-600">komen.web.id</p>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1">
+          <nav className="flex flex-wrap items-center gap-1.5">
+            <a
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 shadow-2xs mr-1"
+            >
+              🌐 Frontpage (/)
+            </a>
             {navItems.map(({ key, label, icon: Icon, badge }) => (
               <button
                 key={key}
@@ -278,6 +318,7 @@ export default function App() {
           <WidgetPreview
             apiBase={config.apiBase}
             domains={domains}
+            previewTarget={previewTarget}
             onGoToModeration={() => switchTab('admin')}
             onNotify={notify}
           />
@@ -300,6 +341,23 @@ export default function App() {
           />
         )}
 
+        {tab === 'seeder' && (
+          <CommentSeederPanel
+            authRequired={config.authRequired}
+            adminToken={adminToken}
+            authError={authError}
+            hasGeminiKey={Boolean(config.hasGeminiKey)}
+            onSaveToken={handleSaveToken}
+            onImported={loadAdminData}
+            onPreviewThread={(domain, slug, targetLang) => {
+              setPreviewTarget({ domain, slug, lang: targetLang, tick: Date.now() });
+              switchTab('preview');
+            }}
+            onGoToModeration={() => switchTab('admin')}
+            onNotify={notify}
+          />
+        )}
+
         {tab === 'domains' && (
           <DomainsPanel
             apiBase={config.apiBase}
@@ -309,6 +367,17 @@ export default function App() {
             onToggleDomain={handleToggleDomain}
             onDeleteDomain={handleDeleteDomain}
             onToggleWhitelistMode={handleToggleWhitelistMode}
+            onNotify={notify}
+          />
+        )}
+
+        {tab === 'footer' && (
+          <FooterConfigPanel
+            authRequired={config.authRequired}
+            adminToken={adminToken}
+            authError={authError}
+            footerConfig={footerConfig}
+            onUpdateFooter={setFooterConfig}
             onNotify={notify}
           />
         )}

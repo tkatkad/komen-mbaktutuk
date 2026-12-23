@@ -25,6 +25,7 @@ function formatDateTimeMinute(iso: string): string {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
+      timeZone: 'Asia/Jakarta',
       timeZoneName: 'short',
     }).format(d);
   } catch {
@@ -111,6 +112,7 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
     ['VAPID_PUBLIC_KEY', 'Optional Web Push public key (subdomain/domain-wide browser notifications on /kelola)'],
     ['VAPID_PRIVATE_KEY', 'Optional Web Push private key (generate 1-click below — no CLI needed)'],
     ['VAPID_SUBJECT', 'Optional mailto: contact for Web Push VAPID (default: mailto:admin@komen.web.id)'],
+    ['GEMINI_API_KEY', 'Optional Gemini API key for automated AI dummy comment seeding in Admin'],
   ];
 
   return (

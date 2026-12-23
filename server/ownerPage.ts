@@ -1,10 +1,14 @@
+import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+
 export function getOwnerManageHTML(): string {
   return `<!doctype html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kelola Komentar — komen.web.id</title>
+  <title>Kelola Komentar — KOMEN (komen.web.id)</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  ${BRAND_FONT_LINK}
   <style>
     :root {
       --bg: #f8fafc;
@@ -27,49 +31,31 @@ export function getOwnerManageHTML(): string {
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 16px;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 17px;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
     }
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
     .wrap {
-      max-width: 720px;
+      width: min(1320px, calc(100% - clamp(52px, 14vw, 220px)));
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0;
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      height: 64px;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      min-height: 82px;
+      padding: 12px 0;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 17px;
-    }
-    .logo {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 15px;
-    }
+    ${BRAND_LOCKUP_CSS}
     main { padding: 32px 0 56px; }
     .card {
       background: var(--surface);
@@ -333,12 +319,9 @@ export function getOwnerManageHTML(): string {
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="/">
-        <span class="logo">K</span>
-        <span>komen.web.id</span>
-      </a>
+      ${getBrandLockupHTML('/')}
       <div class="row-actions">
-        <span id="nav-domain" style="font-size:12.5px;color:var(--muted);font-family:monospace;"></span>
+        <span id="nav-domain" style="font-size:15px;color:var(--muted);font-family:monospace;"></span>
         <button type="button" id="logout-btn" class="btn btn-sm hidden">Keluar</button>
       </div>
     </div>

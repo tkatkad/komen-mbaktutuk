@@ -43,9 +43,13 @@ export function DomainsPanel({
     }
   };
 
+  const sanitizeAttr = (val: string) => val.replace(/["'<>\r\n]+/g, '').trim();
+
   const copySnippet = async (d: DomainRecord) => {
-    const langAttr = d.default_lang === 'auto' ? '' : ` data-lang="${d.default_lang}"`;
-    const code = `<div id="komen-thread" data-domain="${d.domain}"${langAttr}></div>\n<script src="${apiBase}/embed.js" async></script>`;
+    const cleanBase = (apiBase || window.location.origin).replace(/\/+$/, '');
+    const langAttr = d.default_lang === 'id' || d.default_lang === 'en' ? ` data-lang="${d.default_lang}"` : '';
+    const verifyAttr = d.verify_code ? ` data-verify="${sanitizeAttr(d.verify_code)}"` : '';
+    const code = `<div id="komen-thread" data-domain="${sanitizeAttr(d.domain)}"${langAttr}${verifyAttr}></div>\n<script src="${cleanBase}/embed.js" async></script>`;
     try {
       await navigator.clipboard.writeText(code);
       setCopiedDomain(d.domain);
