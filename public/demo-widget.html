@@ -490,12 +490,6 @@
       overflow: hidden;
     }
 
-    .hint-note {
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
     .footer-note {
       text-align: center;
       padding: 12px 0 42px;
@@ -568,7 +562,7 @@
             <div class="form-grid" style="margin-bottom: 0;">
               <div class="field">
                 <label for="std-domain">Domain (data-domain)</label>
-                <input id="std-domain" type="text" value="komen.web.id" />
+                <input id="std-domain" type="text" value="domainmu.com" placeholder="domainmu.com" />
               </div>
               <div class="field">
                 <label for="std-slug">Slug Halaman (data-slug)</label>
@@ -593,7 +587,6 @@
           </div>
 
           <div class="code-wrap"><pre id="std-code"></pre></div>
-          <p class="hint-note">Jika dipasang di domain milik sendiri, cukup pakai <code>&lt;div id="komen-thread"&gt;&lt;/div&gt;</code> tanpa perlu menulis <code>data-domain</code> secara manual.</p>
         </div>
 
         <div>
@@ -637,7 +630,7 @@
           <div class="form-grid">
             <div class="field">
               <label for="cus-domain">Domain (data-domain)</label>
-              <input id="cus-domain" type="text" value="komen.web.id" />
+              <input id="cus-domain" type="text" value="domainmu.com" placeholder="domainmu.com" />
             </div>
             <div class="field">
               <label for="cus-slug">Slug (data-slug)</label>
@@ -826,7 +819,7 @@
       var activePreset = PRESETS[0];
       var activeVp = '100%';
       var customState = {
-        domain: 'komen.web.id',
+        domain: 'domainmu.com',
         slug: '/',
         lang: 'id',
         theme: activePreset.theme,
@@ -906,7 +899,7 @@
         var lang = stdLangEl.value;
         var theme = stdThemeEl.value;
         var attrs = ['id="komen-thread"'];
-        if (domain && domain !== 'komen.web.id') attrs.push('data-domain="' + escAttr(domain) + '"');
+        if (domain && domain !== 'domainmu.com') attrs.push('data-domain="' + escAttr(domain) + '"');
         if (slug && slug !== '/') attrs.push('data-slug="' + escAttr(slug) + '"');
         if (lang !== 'id') attrs.push('data-lang="' + escAttr(lang) + '"');
         if (theme !== 'light') attrs.push('data-theme="' + escAttr(theme) + '"');
@@ -914,7 +907,7 @@
       }
 
       function renderStandard() {
-        var domain = (stdDomainEl.value || 'komen.web.id').trim() || 'komen.web.id';
+        var domain = (stdDomainEl.value || 'domainmu.com').trim() || 'domainmu.com';
         var slug = (stdSlugEl.value || '/').trim() || '/';
         var lang = stdLangEl.value;
         var theme = stdThemeEl.value;
@@ -1129,7 +1122,7 @@
       document.getElementById('cus-reset').addEventListener('click', function () {
         activePreset = PRESETS[0];
         customState = {
-          domain: 'komen.web.id',
+          domain: 'domainmu.com',
           slug: '/',
           lang: 'id',
           theme: activePreset.theme,
