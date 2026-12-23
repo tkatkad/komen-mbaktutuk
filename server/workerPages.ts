@@ -1506,7 +1506,7 @@ export function getWorkerLandingTemplate(origin: string): string {
                 <ul class="demo-list" id="demo-list">
                   <li class="demo-item">
                     <div class="demo-meta">
-                      <span class="demo-author-wrap"><span class="demo-author">Ristha Jo</span></span>
+                      <span class="demo-author-wrap"><span class="demo-author">Marsha</span></span>
                       <span class="demo-time">2 jam lalu</span>
                     </div>
                     <p class="demo-text" data-demo-sample="parent">Penjelasannya runtut dan praktis. Akhirnya ketemu juga form komentar gratis yang ringan dan gampang dipasang. Terima kasih!</p>
@@ -1521,7 +1521,7 @@ export function getWorkerLandingTemplate(origin: string): string {
                           </span>
                           <span class="demo-time">1 jam lalu</span>
                         </div>
-                        <p class="demo-text" data-demo-sample="reply">Sama-sama Mbak Ristha, semoga komentar dari pembaca blognya makin ramai ya!</p>
+                        <p class="demo-text" data-demo-sample="reply">Sama-sama Mbak Marsha, semoga komentar dari pembaca blognya makin ramai ya!</p>
                         <button type="button" class="demo-love" data-demo-love="6" aria-pressed="false"><span class="demo-heart">&hearts;</span> <span>6</span></button>
                       </div>
                     </div>
@@ -2605,7 +2605,7 @@ export function getWorkerLandingTemplate(origin: string): string {
           postedTitle: 'Komentar masuk antrean moderasi tanpa password.',
           postedSub: 'Di website asli, cukup buka /kelola untuk menyetujui atau membalas.',
           sampleParent: 'Penjelasannya runtut dan praktis. Akhirnya ketemu juga form komentar gratis yang ringan dan gampang dipasang. Terima kasih!',
-          sampleReply: 'Sama-sama Mbak Ristha, semoga komentar dari pembaca blognya makin ramai ya!'
+          sampleReply: 'Sama-sama Mbak Marsha, semoga komentar dari pembaca blognya makin ramai ya!'
         },
         en: {
           headTitle: 'Live Preview • Interactive',
@@ -2621,7 +2621,7 @@ export function getWorkerLandingTemplate(origin: string): string {
           postedTitle: 'Comment added to passwordless moderation queue.',
           postedSub: 'On your live site, simply visit /kelola to approve or reply.',
           sampleParent: 'Clear and practical guide. Finally found a lightweight, free comment form that is easy to install. Thank you!',
-          sampleReply: "You're welcome, Ristha! Hope your blog reader comments keep growing!"
+          sampleReply: "You're welcome, Marsha! Hope your blog reader comments keep growing!"
         }
       };
 
