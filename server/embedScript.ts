@@ -63,12 +63,13 @@ function getRawEmbedScriptTemplate(): string {
     }
   }
 
+  var hasCommentHash = /^#komen-[a-zA-Z0-9_]+/.test(window.location.hash || '');
   var iframe = document.createElement('iframe');
   iframe.src = API_BASE + '/embed?' + params.join('&');
   iframe.title = lang === 'en' ? 'Comments' : 'Komentar';
   iframe.setAttribute('scrolling', 'no');
   iframe.setAttribute('allowtransparency', 'true');
-  iframe.setAttribute('loading', 'lazy');
+  iframe.setAttribute('loading', hasCommentHash ? 'eager' : 'lazy');
   iframe.style.width = '100%';
   iframe.style.border = '0';
   iframe.style.display = 'block';
@@ -82,6 +83,24 @@ function getRawEmbedScriptTemplate(): string {
 
   var expectedOrigin = API_BASE;
   try { expectedOrigin = new URL(API_BASE).origin; } catch (e) {}
+
+  function sendHostContext(shouldScroll) {
+    if (!iframe || !iframe.contentWindow) return;
+    try {
+      iframe.contentWindow.postMessage({
+        source: 'komen-host',
+        type: 'host-context',
+        baseUrl: window.location.origin + window.location.pathname,
+        pageTitle: document.title || '',
+        hash: window.location.hash || '',
+        scroll: !!shouldScroll
+      }, expectedOrigin);
+    } catch (e) {}
+  }
+
+  iframe.addEventListener('load', function () {
+    sendHostContext(hasCommentHash);
+  });
 
   function toIsoDate(raw) {
     if (!raw) return '';
@@ -393,7 +412,15 @@ function getRawEmbedScriptTemplate(): string {
     var data = event.data;
     if (data.type === 'resize' && typeof data.height === 'number' && data.height > 0) {
       iframe.style.height = Math.max(180, Math.ceil(data.height)) + 'px';
+    } else if (data.type === 'scroll-to-comment' && typeof data.top === 'number') {
+      try {
+        var rect = iframe.getBoundingClientRect();
+        var targetY = (window.scrollY || window.pageYOffset || 0) + rect.top + data.top - (window.innerHeight / 2) + ((data.height || 80) / 2);
+        window.scrollTo({ top: Math.max(0, Math.round(targetY)), behavior: 'smooth' });
+      } catch (e) {}
     } else if (data.type === 'loaded') {
+      sendHostContext(hasCommentHash);
+      hasCommentHash = false;
       if (Array.isArray(data.comments)) {
         updateJsonLd(data.comments, data.pagination);
       }
@@ -418,11 +445,19 @@ function getRawEmbedScriptTemplate(): string {
     }
   }
 
+  function onHashChange() {
+    if (/^#komen-[a-zA-Z0-9_]+/.test(window.location.hash || '')) {
+      sendHostContext(true);
+    }
+  }
+
   window.addEventListener('message', onMessage);
+  window.addEventListener('hashchange', onHashChange);
 
   var mountObserver = null;
   function cleanup() {
     window.removeEventListener('message', onMessage);
+    window.removeEventListener('hashchange', onHashChange);
     removeJsonLd();
     removeElById(LINK_PREV_ID);
     removeElById(LINK_NEXT_ID);

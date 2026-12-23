@@ -54,7 +54,7 @@ export function getEmbedFrameTemplate(): string {
       line-height: 1.55;
       overflow: hidden;
     }
-    .km-root { padding: 2px; }
+    .km-root { position: relative; padding: 2px; }
     .km-form {
       background: var(--km-surface);
       padding: 16px;
@@ -144,6 +144,8 @@ export function getEmbedFrameTemplate(): string {
     .km-item {
       border-bottom: 1px solid var(--km-divider);
       padding: 14px 0;
+      border-radius: 8px;
+      transition: background-color 0.35s ease;
     }
     .km-item:last-child { border-bottom: none; }
     .km-child {
@@ -151,6 +153,16 @@ export function getEmbedFrameTemplate(): string {
       padding-left: 14px;
       border-left: 2px solid var(--km-border);
       margin-top: 12px;
+      border-radius: 8px;
+      transition: background-color 0.35s ease;
+    }
+    .km-item.highlight, .km-child.highlight {
+      background: rgba(37, 99, 235, 0.09);
+      outline: 1px solid var(--km-reply-border);
+    }
+    html[data-theme="dark"] .km-item.highlight,
+    html[data-theme="dark"] .km-child.highlight {
+      background: rgba(59, 130, 246, 0.16);
     }
     .km-meta {
       font-size: 13px;
@@ -223,6 +235,63 @@ export function getEmbedFrameTemplate(): string {
       flex-shrink: 0;
     }
     .km-like-btn:disabled { opacity: 0.6; cursor: wait; }
+    .km-share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--km-muted);
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 2px 7px;
+      cursor: pointer;
+      transition: color 0.14s ease, background 0.14s ease;
+    }
+    .km-share-btn:hover {
+      color: var(--km-accent);
+      background: rgba(37, 99, 235, 0.08);
+    }
+    .km-share-btn svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+    .km-share-pop {
+      position: absolute;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 168px;
+      padding: 6px;
+      background: var(--km-bg);
+      border: 1px solid var(--km-border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.16);
+    }
+    .km-share-pop.open { display: flex; }
+    .km-share-opt {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      background: none;
+      color: var(--km-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+    }
+    .km-share-opt:hover {
+      background: var(--km-surface);
+      color: var(--km-accent);
+    }
     .km-msg { font-size: 13px; margin-top: 8px; }
     .km-msg-ok { color: var(--km-ok); }
     .km-msg-err { color: var(--km-err); }
@@ -375,6 +444,9 @@ export function getEmbedFrameTemplate(): string {
           loadError: 'Gagal memuat komentar.',
           replyBtn: 'Balas',
           likeLabel: 'Suka komentar ini',
+          shareBtn: 'Bagikan',
+          copyLink: 'Salin Tautan',
+          copiedLink: 'Tautan tersalin!',
           adminBadge: 'Admin',
           requiredError: 'Nama dan komentar wajib diisi.',
           networkError: 'Terjadi kesalahan jaringan.',
@@ -400,6 +472,9 @@ export function getEmbedFrameTemplate(): string {
           loadError: 'Failed to load comments.',
           replyBtn: 'Reply',
           likeLabel: 'Love this comment',
+          shareBtn: 'Share',
+          copyLink: 'Copy Link',
+          copiedLink: 'Link copied!',
           adminBadge: 'Admin',
           requiredError: 'Name and comment are required.',
           networkError: 'Network error occurred.',
@@ -467,6 +542,19 @@ export function getEmbedFrameTemplate(): string {
       var tsRendered = false;
       var tsCallbacks = [];
       var replyToId = null;
+      var hostBaseUrl = '';
+      var hostPageTitle = '';
+      var pendingHash = window.location.hash || '';
+      var likedKey = 'komen_liked_ids';
+      var likedMap = {};
+      try {
+        var rawLiked = localStorage.getItem(likedKey);
+        if (rawLiked) likedMap = JSON.parse(rawLiked) || {};
+      } catch (_e) {}
+      var highlightTimer = null;
+      var sharePopoverEl = null;
+      var activeShareUrl = '';
+      var commentsLoadedOnce = false;
 
       function postToParent(payload) {
         try {
@@ -480,6 +568,10 @@ export function getEmbedFrameTemplate(): string {
       function sendHeight() {
         if (!rootEl) return;
         var h = Math.ceil(rootEl.getBoundingClientRect().height + 4);
+        if (sharePopoverEl && sharePopoverEl.classList.contains('open')) {
+          var popBottom = Math.ceil(sharePopoverEl.getBoundingClientRect().bottom + 8);
+          if (popBottom > h) h = popBottom;
+        }
         if (h > 0 && h !== lastHeight) {
           lastHeight = h;
           postToParent({ type: 'resize', height: h });
@@ -678,13 +770,6 @@ export function getEmbedFrameTemplate(): string {
             var parents = all.filter(function (c) { return !c.parent_id; });
             var children = all.filter(function (c) { return !!c.parent_id; });
 
-            var likedKey = 'komen_liked_ids';
-            var likedMap = {};
-            try {
-              var rawLiked = localStorage.getItem(likedKey);
-              if (rawLiked) likedMap = JSON.parse(rawLiked) || {};
-            } catch (_e) {}
-
             function renderHeartBtn(item) {
               var cid = String(item.id);
               var isLiked = !!likedMap[cid];
@@ -698,21 +783,32 @@ export function getEmbedFrameTemplate(): string {
               '</button>';
             }
 
+            function renderShareBtn(item) {
+              var cid = String(item.id);
+              return '<button type="button" class="km-share-btn" data-share-id="komen-' + escapeHTML(cid) + '" aria-label="' + escapeHTML(i18n.shareBtn) + '">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<path d="M18 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm-10 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm10 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>' +
+                  '<path d="M7.7 10.7l5.6-3.4M7.7 13.3l5.6 3.4"/>' +
+                '</svg>' +
+                '<span>' + escapeHTML(i18n.shareBtn) + '</span>' +
+              '</button>';
+            }
+
             listEl.innerHTML = parents.map(function (p) {
               var replies = children.filter(function (c) { return String(c.parent_id) === String(p.id); });
               var repliesHtml = replies.map(function (r) {
-                return '<div class="km-child">' +
+                return '<div class="km-child" id="komen-' + escapeHTML(r.id) + '">' +
                   '<div class="km-meta">' +
                     '<span class="km-author">' + escapeHTML(r.author_name) + '</span>' +
                     (r.is_admin ? '<span class="badge km-badge">' + escapeHTML(i18n.adminBadge) + '</span>' : '') +
                     '<span>&bull; ' + escapeHTML(formatDate(r.created_at)) + '</span>' +
                   '</div>' +
                   '<div class="km-body">' + escapeHTML(r.content) + '</div>' +
-                  '<div class="km-item-actions">' + renderHeartBtn(r) + '</div>' +
+                  '<div class="km-item-actions">' + renderHeartBtn(r) + renderShareBtn(r) + '</div>' +
                 '</div>';
               }).join('');
 
-              return '<div class="km-item">' +
+              return '<div class="km-item" id="komen-' + escapeHTML(p.id) + '">' +
                 '<div class="km-meta">' +
                   '<span class="km-author">' + escapeHTML(p.author_name) + '</span>' +
                   (p.is_admin ? '<span class="badge km-badge">' + escapeHTML(i18n.adminBadge) + '</span>' : '') +
@@ -722,64 +818,279 @@ export function getEmbedFrameTemplate(): string {
                 '<div class="km-item-actions">' +
                   '<button type="button" class="km-reply-link" data-id="' + escapeHTML(p.id) + '" data-name="' + escapeHTML(p.author_name) + '">' + escapeHTML(i18n.replyBtn) + '</button>' +
                   renderHeartBtn(p) +
+                  renderShareBtn(p) +
                 '</div>' +
                 repliesHtml +
               '</div>';
             }).join('');
 
-            var buttons = listEl.querySelectorAll('.km-reply-link');
-            for (var i = 0; i < buttons.length; i++) {
-              (function (btn) {
-                btn.onclick = function () {
-                  replyToId = btn.dataset.id;
-                  targetEl.textContent = btn.dataset.name || '';
-                  bannerEl.style.display = 'flex';
-                  if (shouldUseTurnstile() && !tsRendered) {
-                    ensureTurnstileLoaded();
-                  }
-                  sendHeight();
-                  if (contentEl && contentEl.focus) contentEl.focus();
-                };
-              })(buttons[i]);
-            }
-
-            var likeButtons = listEl.querySelectorAll('.km-like-btn');
-            for (var j = 0; j < likeButtons.length; j++) {
-              (function (lbtn) {
-                lbtn.onclick = function () {
-                  var cid = lbtn.dataset.likeId;
-                  if (!cid || lbtn.disabled) return;
-                  lbtn.disabled = true;
-                  fetch('/api/comments/' + encodeURIComponent(cid) + '/like', { method: 'POST' })
-                    .then(function (r) {
-                      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
-                    })
-                    .then(function (res) {
-                      if (!res.ok) return;
-                      var isNowLiked = !!res.data.liked;
-                      var nextCount = Math.max(0, parseInt(res.data.likes_count, 10) || 0);
-                      if (isNowLiked) likedMap[cid] = 1;
-                      else delete likedMap[cid];
-                      try { localStorage.setItem(likedKey, JSON.stringify(likedMap)); } catch (_e) {}
-                      lbtn.className = 'km-like-btn' + (isNowLiked ? ' liked' : '');
-                      lbtn.setAttribute('aria-pressed', isNowLiked ? 'true' : 'false');
-                      var svg = lbtn.querySelector('svg');
-                      if (svg) svg.setAttribute('fill', isNowLiked ? 'currentColor' : 'none');
-                      var cnt = lbtn.querySelector('.km-like-count');
-                      if (cnt) cnt.textContent = nextCount > 0 ? String(nextCount) : '';
-                    })
-                    .catch(function () {})
-                    .finally(function () { lbtn.disabled = false; });
-                };
-              })(likeButtons[j]);
-            }
+            commentsLoadedOnce = true;
             sendHeight();
+            if (pendingHash) {
+              focusCommentFromHash(pendingHash, true);
+            }
           })
           .catch(function () {
             listEl.innerHTML = '<div class="km-msg km-msg-err">' + escapeHTML(i18n.loadError) + '</div>';
             sendHeight();
           });
       }
+
+      function getShareBaseUrl() {
+        if (hostBaseUrl) return hostBaseUrl;
+        if (document.referrer) {
+          try {
+            var ref = new URL(document.referrer);
+            return ref.origin + ref.pathname;
+          } catch (_e) {}
+        }
+        return window.location.origin + (slug.charAt(0) === '/' ? slug : '/' + slug);
+      }
+
+      function buildCommentSlug(rawText) {
+        var norm = String(rawText || '');
+        if (typeof norm.normalize === 'function') {
+          norm = norm.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+        }
+        var words = norm.toLowerCase().replace(/[^a-z0-9\\s]+/g, ' ').trim().split(/\\s+/);
+        var slugStr = words.slice(0, 6).join('-');
+        if (slugStr.length > 40) {
+          slugStr = slugStr.slice(0, 40).replace(/-+[^-]*$/, '') || slugStr.slice(0, 40);
+        }
+        return slugStr.replace(/^-+|-+$/g, '');
+      }
+
+      function closeSharePopover() {
+        if (sharePopoverEl && sharePopoverEl.classList.contains('open')) {
+          sharePopoverEl.classList.remove('open');
+          sendHeight();
+        }
+      }
+
+      function copyShareText(text, btn) {
+        var done = function () {
+          var orig = btn.textContent;
+          btn.textContent = i18n.copiedLink;
+          setTimeout(function () {
+            btn.textContent = orig;
+            closeSharePopover();
+          }, 1200);
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            fallbackCopy(text, done);
+          });
+          return;
+        }
+        fallbackCopy(text, done);
+      }
+
+      function fallbackCopy(text, done) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          done();
+        } catch (_e) {}
+      }
+
+      function showSharePopover(anchorBtn, shareUrl, shareText) {
+        if (!sharePopoverEl) {
+          sharePopoverEl = document.createElement('div');
+          sharePopoverEl.id = 'km-share-popover';
+          sharePopoverEl.className = 'km-share-pop';
+          sharePopoverEl.setAttribute('role', 'menu');
+          sharePopoverEl.innerHTML =
+            '<a class="km-share-opt" data-net="wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>' +
+            '<a class="km-share-opt" data-net="tg" target="_blank" rel="noopener noreferrer">Telegram</a>' +
+            '<a class="km-share-opt" data-net="x" target="_blank" rel="noopener noreferrer">X / Twitter</a>' +
+            '<a class="km-share-opt" data-net="fb" target="_blank" rel="noopener noreferrer">Facebook</a>' +
+            '<button type="button" class="km-share-opt" data-net="copy">' + escapeHTML(i18n.copyLink) + '</button>';
+          rootEl.appendChild(sharePopoverEl);
+          sharePopoverEl.addEventListener('click', function (ev) {
+            var opt = ev.target && ev.target.closest ? ev.target.closest('.km-share-opt') : null;
+            if (!opt) return;
+            if (opt.getAttribute('data-net') === 'copy') {
+              copyShareText(activeShareUrl, opt);
+            } else {
+              setTimeout(closeSharePopover, 150);
+            }
+          });
+        }
+
+        activeShareUrl = shareUrl;
+        var encUrl = encodeURIComponent(shareUrl);
+        var encText = encodeURIComponent(shareText);
+        var wa = sharePopoverEl.querySelector('[data-net="wa"]');
+        var tg = sharePopoverEl.querySelector('[data-net="tg"]');
+        var x = sharePopoverEl.querySelector('[data-net="x"]');
+        var fb = sharePopoverEl.querySelector('[data-net="fb"]');
+        if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + shareUrl);
+        if (tg) tg.href = 'https://t.me/share/url?url=' + encUrl + '&text=' + encText;
+        if (x) x.href = 'https://twitter.com/intent/tweet?text=' + encText + '&url=' + encUrl;
+        if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encUrl;
+
+        sharePopoverEl.classList.add('open');
+        var rootRect = rootEl.getBoundingClientRect();
+        var btnRect = anchorBtn.getBoundingClientRect();
+        var popW = sharePopoverEl.offsetWidth || 172;
+        var popH = sharePopoverEl.offsetHeight || 176;
+        var left = Math.max(4, Math.min(btnRect.left - rootRect.left, rootRect.width - popW - 4));
+        var top = (btnRect.bottom - rootRect.top) + 4;
+        if (top + popH > rootRect.height && (btnRect.top - rootRect.top) > popH + 8) {
+          top = (btnRect.top - rootRect.top) - popH - 4;
+        }
+        sharePopoverEl.style.left = Math.round(left) + 'px';
+        sharePopoverEl.style.top = Math.round(Math.max(4, top)) + 'px';
+        sendHeight();
+      }
+
+      function focusCommentFromHash(rawHash, shouldScrollHost) {
+        var match = String(rawHash || '').match(/^#?komen-([a-zA-Z0-9_]+)(?:-|$)/);
+        if (!match) return;
+        var target = document.getElementById('komen-' + match[1]);
+        if (!target) return;
+
+        var p = target.parentNode;
+        while (p && p !== rootEl) {
+          if (p.tagName === 'DETAILS') p.open = true;
+          if (p.hasAttribute && p.hasAttribute('hidden')) p.removeAttribute('hidden');
+          if (p.classList && (p.classList.contains('is-collapsed') || p.classList.contains('collapsed'))) {
+            p.classList.remove('is-collapsed', 'collapsed');
+          }
+          if (p.style && p.style.display === 'none') {
+            p.style.display = '';
+          }
+          p = p.parentNode;
+        }
+
+        sendHeight();
+        var prev = listEl.querySelector('.highlight');
+        if (prev && prev !== target) prev.classList.remove('highlight');
+        target.classList.remove('highlight');
+        void target.offsetWidth;
+        target.classList.add('highlight');
+
+        clearTimeout(highlightTimer);
+        highlightTimer = setTimeout(function () {
+          target.classList.remove('highlight');
+        }, 3200);
+
+        try {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (_e) {}
+
+        if (shouldScrollHost) {
+          var rect = target.getBoundingClientRect();
+          postToParent({
+            type: 'scroll-to-comment',
+            id: match[1],
+            top: Math.round(rect.top),
+            height: Math.round(rect.height)
+          });
+        }
+      }
+
+      function handleLikeClick(lbtn) {
+        var cid = lbtn.dataset.likeId;
+        if (!cid || lbtn.disabled) return;
+        lbtn.disabled = true;
+        fetch('/api/comments/' + encodeURIComponent(cid) + '/like', { method: 'POST' })
+          .then(function (r) {
+            return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+          })
+          .then(function (res) {
+            if (!res.ok) return;
+            var isNowLiked = !!res.data.liked;
+            var nextCount = Math.max(0, parseInt(res.data.likes_count, 10) || 0);
+            if (isNowLiked) likedMap[cid] = 1;
+            else delete likedMap[cid];
+            try { localStorage.setItem(likedKey, JSON.stringify(likedMap)); } catch (_e) {}
+            lbtn.className = 'km-like-btn' + (isNowLiked ? ' liked' : '');
+            lbtn.setAttribute('aria-pressed', isNowLiked ? 'true' : 'false');
+            var svg = lbtn.querySelector('svg');
+            if (svg) svg.setAttribute('fill', isNowLiked ? 'currentColor' : 'none');
+            var cnt = lbtn.querySelector('.km-like-count');
+            if (cnt) cnt.textContent = nextCount > 0 ? String(nextCount) : '';
+          })
+          .catch(function () {})
+          .finally(function () { lbtn.disabled = false; });
+      }
+
+      function handleShareClick(sbtn) {
+        var rawAttr = sbtn.getAttribute('data-share-id') || '';
+        var idMatch = rawAttr.match(/^komen-(.+)$/);
+        if (!idMatch) return;
+        var commentId = idMatch[1];
+        var itemEl = sbtn.closest('.km-child, .km-item');
+        var bodyEl = itemEl ? itemEl.querySelector('.km-body') : null;
+        var authorEl = itemEl ? itemEl.querySelector('.km-author') : null;
+        var rawText = bodyEl ? (bodyEl.textContent || '').trim() : '';
+        var author = authorEl ? (authorEl.textContent || '').trim() : '';
+        var kwSlug = buildCommentSlug(rawText);
+        var shareUrl = getShareBaseUrl() + '#komen-' + commentId + (kwSlug ? '-' + kwSlug : '');
+        var snippet = rawText.length > 100 ? rawText.slice(0, 97) + '...' : rawText;
+        var shareText = (author ? author + ': ' : '') + snippet;
+        var shareTitle = hostPageTitle || document.title || domain;
+
+        if (navigator.share && typeof navigator.share === 'function') {
+          navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).catch(function (err) {
+            if (!err || err.name !== 'AbortError') {
+              showSharePopover(sbtn, shareUrl, shareText);
+            }
+          });
+          return;
+        }
+        showSharePopover(sbtn, shareUrl, shareText);
+      }
+
+      listEl.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+
+        var replyBtn = target.closest('.km-reply-link');
+        if (replyBtn) {
+          replyToId = replyBtn.dataset.id;
+          targetEl.textContent = replyBtn.dataset.name || '';
+          bannerEl.style.display = 'flex';
+          if (shouldUseTurnstile() && !tsRendered) {
+            ensureTurnstileLoaded();
+          }
+          sendHeight();
+          if (contentEl && contentEl.focus) contentEl.focus();
+          return;
+        }
+
+        var likeBtn = target.closest('.km-like-btn');
+        if (likeBtn) {
+          handleLikeClick(likeBtn);
+          return;
+        }
+
+        var shareBtn = target.closest('[data-share-id]');
+        if (shareBtn) {
+          e.stopPropagation();
+          handleShareClick(shareBtn);
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        if (sharePopoverEl && sharePopoverEl.classList.contains('open') && !sharePopoverEl.contains(e.target)) {
+          closeSharePopover();
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeSharePopover();
+      });
+      window.addEventListener('hashchange', function () {
+        pendingHash = window.location.hash || '';
+        if (pendingHash) focusCommentFromHash(pendingHash, true);
+      });
 
       cancelBtn.onclick = function () {
         replyToId = null;
@@ -874,6 +1185,19 @@ export function getEmbedFrameTemplate(): string {
             listEl.textContent = i18n.loading;
             loadComments();
             sendHeight();
+          }
+        } else if (event.data.type === 'host-context') {
+          if (typeof event.data.baseUrl === 'string' && event.data.baseUrl) {
+            hostBaseUrl = event.data.baseUrl;
+          }
+          if (typeof event.data.pageTitle === 'string') {
+            hostPageTitle = event.data.pageTitle;
+          }
+          if (typeof event.data.hash === 'string' && event.data.hash) {
+            pendingHash = event.data.hash;
+            if (commentsLoadedOnce) {
+              focusCommentFromHash(pendingHash, !!event.data.scroll);
+            }
           }
         }
       });
