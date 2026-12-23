@@ -603,7 +603,6 @@ export function getEmbedFrameTemplate(): string {
       }
 
       var lastHeight = 0;
-      var hostFrameWidth = 0;
       function sendHeight() {
         if (!rootEl) return;
         var h = Math.ceil(rootEl.getBoundingClientRect().height + 4);
@@ -617,59 +616,12 @@ export function getEmbedFrameTemplate(): string {
         }
       }
 
-      function syncViewportWidth(rawWidth) {
-        if (typeof rawWidth === 'number' && isFinite(rawWidth) && rawWidth > 0) {
-          hostFrameWidth = Math.round(rawWidth);
-        }
-        if (!hostFrameWidth) return;
-        var docEl = document.documentElement;
-        var bodyEl = document.body;
-        if (!docEl || !bodyEl) return;
-        var vw = window.innerWidth || 0;
-        if (hostFrameWidth > 40 && vw > 0 && (hostFrameWidth - vw) > 12) {
-          var px = hostFrameWidth + 'px';
-          docEl.style.width = px;
-          docEl.style.minWidth = px;
-          docEl.style.maxWidth = 'none';
-          docEl.style.overflow = 'visible';
-          bodyEl.style.width = px;
-          bodyEl.style.minWidth = px;
-          bodyEl.style.maxWidth = 'none';
-          bodyEl.style.overflow = 'visible';
-        } else {
-          docEl.style.width = '';
-          docEl.style.minWidth = '';
-          docEl.style.maxWidth = '';
-          docEl.style.overflow = '';
-          bodyEl.style.width = '';
-          bodyEl.style.minWidth = '';
-          bodyEl.style.maxWidth = '';
-          bodyEl.style.overflow = '';
-        }
-        sendHeight();
-      }
-
-      var lastSentVw = 0;
-      function postViewport(force) {
-        var vw = window.innerWidth || 0;
-        if (vw > 0 && (force || vw !== lastSentVw)) {
-          lastSentVw = vw;
-          postToParent({ type: 'vp', vw: vw });
-        }
-      }
-
       if (typeof ResizeObserver === 'function' && rootEl) {
         var ro = new ResizeObserver(function () { sendHeight(); });
         ro.observe(rootEl);
       }
-      window.addEventListener('load', function () {
-        postViewport(true);
-        sendHeight();
-      });
-      window.addEventListener('resize', function () {
-        postViewport(false);
-        sendHeight();
-      });
+      window.addEventListener('load', sendHeight);
+      window.addEventListener('resize', sendHeight);
 
       function isLocalOrPreviewHost() {
         var host = (window.location.hostname || '').toLowerCase();
@@ -837,8 +789,7 @@ export function getEmbedFrameTemplate(): string {
               domain: domain,
               slug: slug,
               comments: all,
-              pagination: pagination,
-              vw: window.innerWidth || 0
+              pagination: pagination
             });
 
             var totalCount = typeof pagination.totalComments === 'number' ? pagination.totalComments : all.length;
@@ -1273,9 +1224,6 @@ export function getEmbedFrameTemplate(): string {
             sendHeight();
           }
         } else if (event.data.type === 'host-context') {
-          if (typeof event.data.frameWidth === 'number' && event.data.frameWidth > 0) {
-            syncViewportWidth(event.data.frameWidth);
-          }
           if (typeof event.data.baseUrl === 'string' && event.data.baseUrl) {
             hostBaseUrl = event.data.baseUrl;
           }
@@ -1291,11 +1239,6 @@ export function getEmbedFrameTemplate(): string {
         }
       });
 
-      window.addEventListener('resize', function () {
-        if (hostFrameWidth > 0) syncViewportWidth(hostFrameWidth);
-      });
-
-      postViewport(true);
       loadComments();
       sendHeight();
     })();

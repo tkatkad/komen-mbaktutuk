@@ -60,8 +60,8 @@ function getRawEmbedScriptTemplate(): string {
     var baseStyle = ce('style');
     baseStyle.id = BASE_STYLE_ID;
     baseStyle.textContent =
-      '#komen-thread{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;align-self:stretch;overflow-x:hidden;}' +
-      '#komen-thread>iframe{display:block;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;border:0;min-height:220px;background:transparent;overflow:hidden;}';
+      '#komen-thread{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;align-self:stretch;}' +
+      '#komen-thread>iframe{display:block;width:100%;max-width:100%;min-width:0;border:0;box-sizing:border-box;min-height:220px;background:transparent;overflow:hidden;}';
     d.head.appendChild(baseStyle);
   }
 
@@ -72,6 +72,11 @@ function getRawEmbedScriptTemplate(): string {
   iframe.setAttribute('scrolling', 'no');
   iframe.setAttribute('allowtransparency', 'true');
   iframe.setAttribute('loading', hasCommentHash ? 'eager' : 'lazy');
+  iframe.style.display = 'block';
+  iframe.style.width = '100%';
+  iframe.style.maxWidth = '100%';
+  iframe.style.minWidth = '0';
+  iframe.style.border = '0';
   iframe.style.height = '260px';
 
   container.innerHTML = '';
@@ -79,33 +84,6 @@ function getRawEmbedScriptTemplate(): string {
 
   var expectedOrigin = API_BASE;
   try { expectedOrigin = new URL(API_BASE).origin; } catch (e) {}
-
-  var lastChildVw = 0;
-  function getSlotWidth() {
-    var cs = getComputedStyle(container);
-    return Math.max(0, Math.round(container.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)));
-  }
-
-  function setW(w, m) {
-    iframe.style.setProperty('width', w, 'important');
-    iframe.style.setProperty('max-width', m, 'important');
-  }
-
-  function applyWidthFactor(vw) {
-    if (vw > 0) lastChildVw = vw;
-    if (!lastChildVw) return;
-    var cw = getSlotWidth(), iw = Math.round(iframe.getBoundingClientRect().width || cw);
-    if (cw <= 40 || iw <= 40) return;
-    var f = iw / lastChildVw;
-    if (f > 1.15 && f < 5) {
-      var r = Math.round(f);
-      if (Math.abs(f - r) < 0.12) f = r;
-      var tw = Math.round(cw * f);
-      if (Math.abs(tw - iw) > 2) setW(tw + 'px', 'none');
-    } else if (Math.abs(f - 1) <= 0.08 && Math.abs(iw - cw) > 2) {
-      setW('100%', '100%');
-    }
-  }
 
   function postHost(msg) {
     if (!iframe || !iframe.contentWindow) return;
@@ -121,8 +99,7 @@ function getRawEmbedScriptTemplate(): string {
       baseUrl: location.origin + location.pathname,
       pageTitle: d.title || '',
       hash: location.hash || '',
-      scroll: !!shouldScroll,
-      frameWidth: getSlotWidth()
+      scroll: !!shouldScroll
     });
   }
 
@@ -371,10 +348,7 @@ function getRawEmbedScriptTemplate(): string {
     if (event.source !== iframe.contentWindow) return;
 
     var data = event.data;
-    if (data.type === 'vp' && typeof data.vw === 'number') {
-      applyWidthFactor(data.vw);
-      sendHostContext(false);
-    } else if (data.type === 'resize' && typeof data.height === 'number' && data.height > 0) {
+    if (data.type === 'resize' && typeof data.height === 'number' && data.height > 0) {
       iframe.style.height = Math.max(180, Math.ceil(data.height)) + 'px';
     } else if (data.type === 'scroll-to-comment' && typeof data.top === 'number') {
       try {
@@ -382,7 +356,6 @@ function getRawEmbedScriptTemplate(): string {
         scrollTo({ top: Math.max(0, Math.round((scrollY || 0) + rect.top + data.top - (innerHeight / 2) + ((data.height || 80) / 2))), behavior: 'smooth' });
       } catch (e) {}
     } else if (data.type === 'loaded') {
-      if (typeof data.vw === 'number') applyWidthFactor(data.vw);
       sendHostContext(hasCommentHash);
       hasCommentHash = false;
       if (Array.isArray(data.comments)) {
@@ -407,28 +380,16 @@ function getRawEmbedScriptTemplate(): string {
     }
   }
 
-  var resizeTimer = 0;
-  function onHostResize() {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () {
-      applyWidthFactor(0);
-      sendHostContext(false);
-    }, 60);
-  }
-
-  var evs = [['message', onMessage], ['hashchange', onHashChange], ['resize', onHostResize]];
+  var evs = [['message', onMessage], ['hashchange', onHashChange]];
   evs.forEach(function (e) { window.addEventListener(e[0], e[1]); });
 
-  var slotObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(onHostResize) : null;
-  if (slotObserver) slotObserver.observe(container);
-
   var mountObserver = null;
-  function disc(o) { if (o) try { o.disconnect(); } catch (e) {} }
   function cleanup() {
-    clearTimeout(resizeTimer);
     evs.forEach(function (e) { window.removeEventListener(e[0], e[1]); });
-    disc(slotObserver); slotObserver = null;
-    disc(mountObserver); mountObserver = null;
+    if (mountObserver) {
+      try { mountObserver.disconnect(); } catch (e) {}
+      mountObserver = null;
+    }
     [JSONLD_ID, LINK_PREV_ID, LINK_NEXT_ID, NAV_ID, CREDIT_ID, BASE_STYLE_ID, STYLE_ID].forEach(removeElById);
   }
   window.__komenCleanup = cleanup;

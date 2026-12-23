@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Snippet Widget Standar &amp; Customized Cantik — komen.web.id</title>
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --body: #334155;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .wrap {
+      width: min(1240px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #0f172a);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-link {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--body);
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .nav-link:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .vp-switch {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .vp-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .vp-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .hero {
+      padding: 38px 0 24px;
+    }
+
+    .hero-eyebrow {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--body);
+      font-size: 15.5px;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head h2 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      letter-spacing: -0.015em;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: #cbd5e1;
+      background: var(--surface-soft);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ok {
+      background: var(--ok-bg);
+      border-color: #a7f3d0;
+      color: var(--ok);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .std-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 12px;
+      letter-spacing: 0.01em;
+    }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      border: 1px solid #1e293b;
+      margin: 0;
+    }
+
+    .code-wrap pre {
+      margin: 0;
+      white-space: pre;
+    }
+
+    .preview-stage {
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 16px;
+      background: #ffffff;
+      transition: width 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    .preview-stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .stage-dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .stage-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: #94a3b8;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+
+    .swatch-pair {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .swatch-pair i {
+      display: block;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+    }
+
+    .swatch-pair i + i {
+      margin-left: -5px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--body);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .color-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .color-field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--body);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+
+    .color-input-wrap input[type="color"] {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .color-input-wrap input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--text);
+      background: transparent;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--body);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .frame-mount {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      border: 0;
+      min-height: 240px;
+      height: 360px;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .hint-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer-note {
+      text-align: center;
+      padding: 12px 0 42px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      .split-grid,
+      .std-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .section-card { padding: 16px; }
+      .preset-grid,
+      .form-grid,
+      .color-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">K</span>
+        <span>komen.web.id <span style="font-weight:500;color:#64748b;font-size:14px;">/ Demo Snippet</span></span>
+      </a>
+      <div class="top-actions">
+        <a class="nav-link" href="#standar">Widget Standar</a>
+        <a class="nav-link" href="#customized">Customized Cantik</a>
+        <div class="vp-switch" role="group" aria-label="Simulasi lebar layar">
+          <button type="button" class="vp-btn active" data-vp="100%">Desktop</button>
+          <button type="button" class="vp-btn" data-vp="680px">Tablet</button>
+          <button type="button" class="vp-btn" data-vp="390px">Mobile</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-eyebrow">HTML Snippet Playground</div>
+      <h1>Demo Snippet Widget Standar &amp; Customized Cantik</h1>
+      <p>
+        Halaman HTML tunggal untuk mencoba langsung tampilan bawaan <strong>komen.web.id</strong> serta meracik tema kustom yang menyatu dengan desain website Anda—lengkap dengan simulasi ukuran layar dan kode siap tempel.
+      </p>
+    </section>
+
+    <!-- 1. DEMO WIDGET STANDAR -->
+    <section id="standar" class="section-card">
+      <div class="section-head">
+        <div>
+          <h2>1. Snippet Widget Standar (Siap Pakai 2 Baris)</h2>
+          <p>Paling ringkas, otomatis menyesuaikan lebar kontainer, ringan (&lt; 4 KB gzip), dan zero-config.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="std-reload">Muat Ulang</button>
+          <button type="button" class="btn btn-primary" id="std-copy">Salin Snippet Standar</button>
+        </div>
+      </div>
+
+      <div class="std-grid">
+        <div>
+          <div class="panel-box" style="margin-bottom: 14px;">
+            <p class="panel-title">Opsi Dasar Standar</p>
+            <div class="form-grid" style="margin-bottom: 0;">
+              <div class="field">
+                <label for="std-domain">Domain (data-domain)</label>
+                <input id="std-domain" type="text" value="komen.web.id" />
+              </div>
+              <div class="field">
+                <label for="std-slug">Slug Halaman (data-slug)</label>
+                <input id="std-slug" type="text" value="/" />
+              </div>
+              <div class="field">
+                <label for="std-lang">Bahasa (data-lang)</label>
+                <select id="std-lang">
+                  <option value="id" selected>Indonesia (id)</option>
+                  <option value="en">English (en)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="std-theme">Tema (data-theme)</label>
+                <select id="std-theme">
+                  <option value="light" selected>Terang (light)</option>
+                  <option value="dark">Gelap (dark)</option>
+                  <option value="auto">Otomatis (auto)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-wrap"><pre id="std-code"></pre></div>
+          <p class="hint-note">Jika dipasang di domain milik sendiri, cukup pakai <code>&lt;div id="komen-thread"&gt;&lt;/div&gt;</code> tanpa perlu menulis <code>data-domain</code> secara manual.</p>
+        </div>
+
+        <div>
+          <div id="std-stage" class="preview-stage">
+            <div class="preview-stage-bar">
+              <span class="stage-dots"><span></span><span></span><span></span></span>
+              <span id="std-stage-label">Pratinjau Standar • 100%</span>
+            </div>
+            <iframe
+              id="std-frame"
+              class="frame-mount"
+              title="Demo Widget Komentar Standar"
+              scrolling="no"
+              allowtransparency="true"
+            ></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DEMO WIDGET CUSTOMIZED CANTIK -->
+    <section id="customized" class="section-card">
+      <div class="section-head">
+        <div>
+          <h2>2. Snippet Widget Customized Cantik</h2>
+          <p>Pilih palet warna preset atau atur tiap token warna widget agar serasi dengan identitas visual situs Anda.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="cus-reset">Reset Preset</button>
+          <button type="button" class="btn" id="cus-download">Download Demo HTML</button>
+          <button type="button" class="btn btn-primary" id="cus-copy">Salin Snippet Customized</button>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="panel-box">
+          <p class="panel-title">Preset Tema Cantik (1-Klik)</p>
+          <div class="preset-grid" id="preset-grid"></div>
+
+          <p class="panel-title">Pengaturan Widget</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cus-domain">Domain (data-domain)</label>
+              <input id="cus-domain" type="text" value="komen.web.id" />
+            </div>
+            <div class="field">
+              <label for="cus-slug">Slug (data-slug)</label>
+              <input id="cus-slug" type="text" value="/" />
+            </div>
+            <div class="field">
+              <label for="cus-lang">Bahasa (data-lang)</label>
+              <select id="cus-lang">
+                <option value="id" selected>Indonesia (id)</option>
+                <option value="en">English (en)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cus-theme">Mode Dasar (data-theme)</label>
+              <select id="cus-theme">
+                <option value="light" selected>Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cus-perpage">Per Halaman (data-per-page)</label>
+              <input id="cus-perpage" type="number" min="1" max="50" value="10" />
+            </div>
+            <div class="field">
+              <label for="cus-cardbg">Latar Halaman Demo</label>
+              <div class="color-input-wrap">
+                <input id="cus-cardbg-picker" type="color" value="#fdfbf7" />
+                <input id="cus-cardbg" type="text" value="#fdfbf7" />
+              </div>
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input id="cus-jsonld" type="checkbox" checked />
+            <span>Aktifkan SEO Schema.org JSON-LD (default aktif)</span>
+          </label>
+
+          <p class="panel-title">Palet Warna Kustom (data-*)</p>
+          <div class="color-grid" id="color-grid"></div>
+        </div>
+
+        <div>
+          <div id="cus-stage" class="preview-stage" style="margin-bottom: 16px;">
+            <div class="preview-stage-bar">
+              <span class="stage-dots"><span></span><span></span><span></span></span>
+              <span id="cus-stage-label">Emerald Editorial • 100%</span>
+            </div>
+            <iframe
+              id="cus-frame"
+              class="frame-mount"
+              title="Demo Widget Komentar Customized"
+              scrolling="no"
+              allowtransparency="true"
+            ></iframe>
+          </div>
+
+          <div class="code-wrap"><pre id="cus-code"></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Halaman demo HTML mandiri untuk <strong>komen.web.id</strong> • Pratinjau otomatis memakai origin aktif (<code id="api-origin-label"></code>) dan kode snippet mengarah ke <code>https://komen.web.id/embed.js</code>.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      var LIVE_API = (location.protocol === 'http:' || location.protocol === 'https:')
+        ? location.origin
+        : 'https://komen.web.id';
+      var SNIPPET_API = 'https://komen.web.id';
+
+      document.getElementById('api-origin-label').textContent = LIVE_API;
+
+      var COLOR_FIELDS = [
+        { key: 'bg', attr: 'data-bg', label: 'Latar Input & Kartu (bg)' },
+        { key: 'surface', attr: 'data-surface', label: 'Latar Kotak Form (surface)' },
+        { key: 'text', attr: 'data-text', label: 'Teks Judul & Nama (text)' },
+        { key: 'body', attr: 'data-body', label: 'Teks Komentar (body)' },
+        { key: 'muted', attr: 'data-muted', label: 'Teks Sekunder (muted)' },
+        { key: 'border', attr: 'data-border', label: 'Garis Batas (border)' },
+        { key: 'accent', attr: 'data-accent', label: 'Warna Tombol (accent)' },
+        { key: 'accentHover', attr: 'data-accent-hover', label: 'Hover Tombol (accentHover)' }
+      ];
+
+      var PRESETS = [
+        {
+          id: 'emerald',
+          name: 'Emerald Editorial',
+          theme: 'light',
+          pageBg: '#fdfbf7',
+          colors: {
+            bg: '#ffffff',
+            surface: '#f2f7f4',
+            text: '#0f291e',
+            body: '#1f3d2f',
+            muted: '#557164',
+            border: '#cfe3d8',
+            accent: '#059669',
+            accentHover: '#047857'
+          }
+        },
+        {
+          id: 'midnight',
+          name: 'Midnight Glass',
+          theme: 'dark',
+          pageBg: '#0b1120',
+          colors: {
+            bg: '#111827',
+            surface: '#162033',
+            text: '#f8fafc',
+            body: '#cbd5e1',
+            muted: '#94a3b8',
+            border: '#293548',
+            accent: '#0ea5e9',
+            accentHover: '#0284c7'
+          }
+        },
+        {
+          id: 'terracotta',
+          name: 'Warm Terracotta',
+          theme: 'light',
+          pageBg: '#fffaf5',
+          colors: {
+            bg: '#ffffff',
+            surface: '#fef2e8',
+            text: '#2c1810',
+            body: '#4a2c20',
+            muted: '#8c6252',
+            border: '#f3d8c4',
+            accent: '#c2410c',
+            accentHover: '#9a3412'
+          }
+        },
+        {
+          id: 'violet',
+          name: 'Royal Violet',
+          theme: 'light',
+          pageBg: '#faf9ff',
+          colors: {
+            bg: '#ffffff',
+            surface: '#f3f0ff',
+            text: '#1e1b4b',
+            body: '#312e81',
+            muted: '#6b689c',
+            border: '#ddd6fe',
+            accent: '#7c3aed',
+            accentHover: '#6d28d9'
+          }
+        },
+        {
+          id: 'rose',
+          name: 'Rose Noir',
+          theme: 'dark',
+          pageBg: '#181216',
+          colors: {
+            bg: '#20181d',
+            surface: '#2a1f26',
+            text: '#fdf2f8',
+            body: '#f5d0fe',
+            muted: '#b894aa',
+            border: '#442e3b',
+            accent: '#e11d48',
+            accentHover: '#be123c'
+          }
+        },
+        {
+          id: 'oceanic',
+          name: 'Oceanic Teal',
+          theme: 'light',
+          pageBg: '#f7fbfc',
+          colors: {
+            bg: '#ffffff',
+            surface: '#ebf7f7',
+            text: '#0f2a2e',
+            body: '#1e464d',
+            muted: '#577b82',
+            border: '#c7e3e6',
+            accent: '#0d9488',
+            accentHover: '#0f766e'
+          }
+        }
+      ];
+
+      var activePreset = PRESETS[0];
+      var activeVp = '100%';
+      var customState = {
+        domain: 'komen.web.id',
+        slug: '/',
+        lang: 'id',
+        theme: activePreset.theme,
+        perPage: 10,
+        jsonld: true,
+        pageBg: activePreset.pageBg,
+        colors: Object.assign({}, activePreset.colors)
+      };
+
+      var stdDomainEl = document.getElementById('std-domain');
+      var stdSlugEl = document.getElementById('std-slug');
+      var stdLangEl = document.getElementById('std-lang');
+      var stdThemeEl = document.getElementById('std-theme');
+      var stdCodeEl = document.getElementById('std-code');
+      var stdFrameEl = document.getElementById('std-frame');
+      var stdStageEl = document.getElementById('std-stage');
+      var stdStageLabelEl = document.getElementById('std-stage-label');
+
+      var cusDomainEl = document.getElementById('cus-domain');
+      var cusSlugEl = document.getElementById('cus-slug');
+      var cusLangEl = document.getElementById('cus-lang');
+      var cusThemeEl = document.getElementById('cus-theme');
+      var cusPerPageEl = document.getElementById('cus-perpage');
+      var cusJsonLdEl = document.getElementById('cus-jsonld');
+      var cusCardBgEl = document.getElementById('cus-cardbg');
+      var cusCardBgPicker = document.getElementById('cus-cardbg-picker');
+      var cusCodeEl = document.getElementById('cus-code');
+      var cusFrameEl = document.getElementById('cus-frame');
+      var cusStageEl = document.getElementById('cus-stage');
+      var cusStageLabelEl = document.getElementById('cus-stage-label');
+      var presetGridEl = document.getElementById('preset-grid');
+      var colorGridEl = document.getElementById('color-grid');
+
+      function escAttr(v) {
+        return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      }
+
+      function normalizeHex(val, fallback) {
+        var s = String(val || '').trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+        return fallback;
+      }
+
+      function copyText(text, btn, defaultLabel) {
+        var done = function () {
+          btn.textContent = 'Tersalin!';
+          btn.classList.add('btn-ok');
+          setTimeout(function () {
+            btn.textContent = defaultLabel;
+            btn.classList.remove('btn-ok');
+          }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            fallbackCopy(text, done);
+          });
+          return;
+        }
+        fallbackCopy(text, done);
+      }
+
+      function fallbackCopy(text, done) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      // Build Standard Snippet & Frame
+      function buildStandardSnippet() {
+        var domain = (stdDomainEl.value || '').trim();
+        var slug = (stdSlugEl.value || '').trim();
+        var lang = stdLangEl.value;
+        var theme = stdThemeEl.value;
+        var attrs = ['id="komen-thread"'];
+        if (domain && domain !== 'komen.web.id') attrs.push('data-domain="' + escAttr(domain) + '"');
+        if (slug && slug !== '/') attrs.push('data-slug="' + escAttr(slug) + '"');
+        if (lang !== 'id') attrs.push('data-lang="' + escAttr(lang) + '"');
+        if (theme !== 'light') attrs.push('data-theme="' + escAttr(theme) + '"');
+        return '<div ' + attrs.join(' ') + '></div>\n<script src="' + SNIPPET_API + '/embed.js" async><\/script>';
+      }
+
+      function renderStandard() {
+        var domain = (stdDomainEl.value || 'komen.web.id').trim() || 'komen.web.id';
+        var slug = (stdSlugEl.value || '/').trim() || '/';
+        var lang = stdLangEl.value;
+        var theme = stdThemeEl.value;
+        stdCodeEl.textContent = buildStandardSnippet();
+        stdStageEl.style.background = theme === 'dark' ? '#0f172a' : '#ffffff';
+        stdStageEl.style.borderColor = theme === 'dark' ? '#334155' : '#cbd5e1';
+        stdStageLabelEl.textContent = 'Pratinjau Standar • ' + activeVp;
+        stdStageLabelEl.style.color = theme === 'dark' ? '#94a3b8' : '#64748b';
+
+        var url = LIVE_API + '/embed?domain=' + encodeURIComponent(domain) +
+          '&slug=' + encodeURIComponent(slug) +
+          '&lang=' + encodeURIComponent(lang) +
+          '&theme=' + encodeURIComponent(theme) +
+          '&page=1&limit=10';
+        if (stdFrameEl.src !== url) stdFrameEl.src = url;
+      }
+
+      // Build Customized Snippet & Frame
+      function buildCustomSnippet() {
+        var attrs = ['  id="komen-thread"'];
+        if (customState.domain) attrs.push('  data-domain="' + escAttr(customState.domain) + '"');
+        if (customState.slug && customState.slug !== '/') attrs.push('  data-slug="' + escAttr(customState.slug) + '"');
+        if (customState.lang !== 'id') attrs.push('  data-lang="' + escAttr(customState.lang) + '"');
+        if (customState.theme !== 'light') attrs.push('  data-theme="' + escAttr(customState.theme) + '"');
+        if (Number(customState.perPage) !== 10) attrs.push('  data-per-page="' + Number(customState.perPage) + '"');
+        if (!customState.jsonld) attrs.push('  data-jsonld="off"');
+
+        COLOR_FIELDS.forEach(function (f) {
+          var v = customState.colors[f.key];
+          if (v) attrs.push('  ' + f.attr + '="' + escAttr(v) + '"');
+        });
+
+        return '<div\n' + attrs.join('\n') + '\n></div>\n<script src="' + SNIPPET_API + '/embed.js" async><\/script>';
+      }
+
+      var customFrameTimer = 0;
+      function renderCustom(immediateFrame) {
+        cusCodeEl.textContent = buildCustomSnippet();
+        cusStageEl.style.background = customState.pageBg;
+        cusStageEl.style.borderColor = customState.colors.border || '#cbd5e1';
+        cusStageLabelEl.textContent = (activePreset ? activePreset.name : 'Custom') + ' • ' + activeVp;
+        cusStageLabelEl.style.color = customState.colors.muted || '#64748b';
+
+        var updateUrl = function () {
+          var params = [
+            'domain=' + encodeURIComponent(customState.domain || 'komen.web.id'),
+            'slug=' + encodeURIComponent(customState.slug || '/'),
+            'lang=' + encodeURIComponent(customState.lang),
+            'theme=' + encodeURIComponent(customState.theme),
+            'page=1',
+            'limit=' + encodeURIComponent(Math.min(50, Math.max(1, Number(customState.perPage) || 10)))
+          ];
+          COLOR_FIELDS.forEach(function (f) {
+            if (customState.colors[f.key]) {
+              params.push(f.key + '=' + encodeURIComponent(customState.colors[f.key]));
+            }
+          });
+          var url = LIVE_API + '/embed?' + params.join('&');
+          if (cusFrameEl.src !== url) cusFrameEl.src = url;
+        };
+
+        clearTimeout(customFrameTimer);
+        if (immediateFrame) {
+          updateUrl();
+        } else {
+          customFrameTimer = setTimeout(updateUrl, 120);
+        }
+      }
+
+      function renderPresetsUI() {
+        presetGridEl.innerHTML = '';
+        PRESETS.forEach(function (p) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'preset-btn' + (activePreset && activePreset.id === p.id ? ' active' : '');
+          btn.innerHTML =
+            '<span class="swatch-pair">' +
+              '<i style="background:' + p.pageBg + '"></i>' +
+              '<i style="background:' + p.colors.accent + '"></i>' +
+            '</span>' +
+            '<span>' + p.name + '</span>';
+          btn.addEventListener('click', function () {
+            activePreset = p;
+            customState.theme = p.theme;
+            customState.pageBg = p.pageBg;
+            customState.colors = Object.assign({}, p.colors);
+            syncControlsFromState();
+            renderPresetsUI();
+            renderCustom(true);
+          });
+          presetGridEl.appendChild(btn);
+        });
+      }
+
+      var colorControls = {};
+      function buildColorInputs() {
+        colorGridEl.innerHTML = '';
+        COLOR_FIELDS.forEach(function (f) {
+          var wrap = document.createElement('div');
+          wrap.className = 'color-field';
+          var lbl = document.createElement('label');
+          lbl.textContent = f.label;
+          var box = document.createElement('div');
+          box.className = 'color-input-wrap';
+          var picker = document.createElement('input');
+          picker.type = 'color';
+          var txt = document.createElement('input');
+          txt.type = 'text';
+          txt.maxLength = 7;
+
+          picker.addEventListener('input', function () {
+            activePreset = null;
+            customState.colors[f.key] = picker.value;
+            txt.value = picker.value;
+            renderPresetsUI();
+            renderCustom(false);
+          });
+
+          txt.addEventListener('input', function () {
+            if (/^#[0-9a-fA-F]{6}$/.test(txt.value.trim())) {
+              activePreset = null;
+              var norm = txt.value.trim().toLowerCase();
+              customState.colors[f.key] = norm;
+              picker.value = norm;
+              renderPresetsUI();
+              renderCustom(false);
+            }
+          });
+
+          box.appendChild(picker);
+          box.appendChild(txt);
+          wrap.appendChild(lbl);
+          wrap.appendChild(box);
+          colorGridEl.appendChild(wrap);
+          colorControls[f.key] = { picker: picker, txt: txt };
+        });
+      }
+
+      function syncControlsFromState() {
+        cusDomainEl.value = customState.domain;
+        cusSlugEl.value = customState.slug;
+        cusLangEl.value = customState.lang;
+        cusThemeEl.value = customState.theme;
+        cusPerPageEl.value = String(customState.perPage);
+        cusJsonLdEl.checked = !!customState.jsonld;
+        cusCardBgEl.value = customState.pageBg;
+        cusCardBgPicker.value = normalizeHex(customState.pageBg, '#ffffff');
+        COLOR_FIELDS.forEach(function (f) {
+          var val = customState.colors[f.key] || '#000000';
+          colorControls[f.key].picker.value = normalizeHex(val, '#000000');
+          colorControls[f.key].txt.value = val;
+        });
+      }
+
+      // Event wiring: Standard
+      [stdDomainEl, stdSlugEl, stdLangEl, stdThemeEl].forEach(function (el) {
+        el.addEventListener('input', renderStandard);
+        el.addEventListener('change', renderStandard);
+      });
+      document.getElementById('std-reload').addEventListener('click', function () {
+        stdFrameEl.src = stdFrameEl.src;
+      });
+      document.getElementById('std-copy').addEventListener('click', function () {
+        copyText(buildStandardSnippet(), this, 'Salin Snippet Standar');
+      });
+
+      // Event wiring: Customized
+      cusDomainEl.addEventListener('input', function () {
+        customState.domain = (cusDomainEl.value || '').trim();
+        renderCustom(false);
+      });
+      cusSlugEl.addEventListener('input', function () {
+        customState.slug = (cusSlugEl.value || '/').trim() || '/';
+        renderCustom(false);
+      });
+      cusLangEl.addEventListener('change', function () {
+        customState.lang = cusLangEl.value;
+        renderCustom(true);
+      });
+      cusThemeEl.addEventListener('change', function () {
+        activePreset = null;
+        customState.theme = cusThemeEl.value;
+        renderPresetsUI();
+        renderCustom(true);
+      });
+      cusPerPageEl.addEventListener('input', function () {
+        var n = parseInt(cusPerPageEl.value || '10', 10);
+        customState.perPage = isNaN(n) ? 10 : Math.min(50, Math.max(1, n));
+        renderCustom(false);
+      });
+      cusJsonLdEl.addEventListener('change', function () {
+        customState.jsonld = cusJsonLdEl.checked;
+        renderCustom(false);
+      });
+      cusCardBgPicker.addEventListener('input', function () {
+        activePreset = null;
+        customState.pageBg = cusCardBgPicker.value;
+        cusCardBgEl.value = cusCardBgPicker.value;
+        renderPresetsUI();
+        renderCustom(false);
+      });
+      cusCardBgEl.addEventListener('input', function () {
+        if (/^#[0-9a-fA-F]{6}$/.test(cusCardBgEl.value.trim())) {
+          activePreset = null;
+          customState.pageBg = cusCardBgEl.value.trim().toLowerCase();
+          cusCardBgPicker.value = customState.pageBg;
+          renderPresetsUI();
+          renderCustom(false);
+        }
+      });
+
+      document.getElementById('cus-reset').addEventListener('click', function () {
+        activePreset = PRESETS[0];
+        customState = {
+          domain: 'komen.web.id',
+          slug: '/',
+          lang: 'id',
+          theme: activePreset.theme,
+          perPage: 10,
+          jsonld: true,
+          pageBg: activePreset.pageBg,
+          colors: Object.assign({}, activePreset.colors)
+        };
+        syncControlsFromState();
+        renderPresetsUI();
+        renderCustom(true);
+      });
+
+      document.getElementById('cus-copy').addEventListener('click', function () {
+        copyText(buildCustomSnippet(), this, 'Salin Snippet Customized');
+      });
+
+      document.getElementById('cus-download').addEventListener('click', function () {
+        var snippet = buildCustomSnippet();
+        var htmlDoc = [
+          '<!doctype html>',
+          '<html lang="' + escAttr(customState.lang) + '">',
+          '<head>',
+          '  <meta charset="UTF-8" />',
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+          '  <title>Demo Widget Komentar Customized</title>',
+          '  <style>',
+          '    body { margin: 0; padding: 32px 16px; background: ' + customState.pageBg + '; color: ' + customState.colors.text + '; font-family: system-ui, -apple-system, sans-serif; }',
+          '    .box { max-width: 760px; margin: 0 auto; }',
+          '  </style>',
+          '</head>',
+          '<body>',
+          '  <div class="box">',
+          '    ' + snippet.replace(/\n/g, '\n    '),
+          '  </div>',
+          '</body>',
+          '</html>'
+        ].join('\n');
+        var blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'demo-komen-customized.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      });
+
+      // Responsive preview width toggle
+      document.querySelectorAll('.vp-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.vp-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          activeVp = btn.getAttribute('data-vp') || '100%';
+          stdStageEl.style.width = activeVp;
+          cusStageEl.style.width = activeVp;
+          stdStageLabelEl.textContent = 'Pratinjau Standar • ' + activeVp;
+          cusStageLabelEl.textContent = (activePreset ? activePreset.name : 'Custom') + ' • ' + activeVp;
+        });
+      });
+
+      // Auto-resize both live demo iframes cleanly
+      window.addEventListener('message', function (event) {
+        if (!event || !event.data || event.data.source !== 'komen-embed') return;
+        var data = event.data;
+        if (data.type === 'resize' && typeof data.height === 'number' && data.height > 0) {
+          var h = Math.max(220, Math.ceil(data.height)) + 'px';
+          if (event.source === stdFrameEl.contentWindow) {
+            stdFrameEl.style.height = h;
+          } else if (event.source === cusFrameEl.contentWindow) {
+            cusFrameEl.style.height = h;
+          }
+        } else if (data.type === 'loaded') {
+          var targetWin = event.source;
+          if (targetWin && typeof targetWin.postMessage === 'function') {
+            targetWin.postMessage({
+              source: 'komen-host',
+              type: 'host-context',
+              baseUrl: location.origin + location.pathname,
+              pageTitle: document.title,
+              hash: location.hash || '',
+              scroll: false
+            }, '*');
+          }
+        }
+      });
+
+      buildColorInputs();
+      syncControlsFromState();
+      renderPresetsUI();
+      renderStandard();
+      renderCustom(true);
+    })();
+  </script>
+</body>
+</html>
