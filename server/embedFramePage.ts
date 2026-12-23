@@ -236,27 +236,60 @@ export function getEmbedFrameTemplate(): string {
     }
     .km-like-btn:disabled { opacity: 0.6; cursor: wait; }
     .km-share-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--km-muted);
+      justify-content: center;
+      color: #15803d;
       background: none;
       border: 1px solid transparent;
       border-radius: 999px;
-      padding: 2px 7px;
+      padding: 3px 5px;
       cursor: pointer;
       transition: color 0.14s ease, background 0.14s ease;
     }
     .km-share-btn:hover {
-      color: var(--km-accent);
-      background: rgba(37, 99, 235, 0.08);
+      color: #166534;
+      background: rgba(21, 128, 61, 0.1);
+    }
+    html[data-theme="dark"] .km-share-btn {
+      color: #16a34a;
+    }
+    html[data-theme="dark"] .km-share-btn:hover {
+      color: #22c55e;
+      background: rgba(34, 197, 94, 0.14);
     }
     .km-share-btn svg {
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       flex-shrink: 0;
+    }
+    .km-share-btn[data-tooltip]::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+      z-index: 40;
+    }
+    html[data-theme="dark"] .km-share-btn[data-tooltip]::after {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .km-share-btn[data-tooltip]:hover::after,
+    .km-share-btn[data-tooltip]:focus-visible::after {
+      opacity: 1;
     }
     .km-share-pop {
       position: absolute;
@@ -472,7 +505,7 @@ export function getEmbedFrameTemplate(): string {
           loadError: 'Failed to load comments.',
           replyBtn: 'Reply',
           likeLabel: 'Love this comment',
-          shareBtn: 'Share',
+          shareBtn: 'Share to',
           copyLink: 'Copy Link',
           copiedLink: 'Link copied!',
           adminBadge: 'Admin',
@@ -785,12 +818,11 @@ export function getEmbedFrameTemplate(): string {
 
             function renderShareBtn(item) {
               var cid = String(item.id);
-              return '<button type="button" class="km-share-btn" data-share-id="komen-' + escapeHTML(cid) + '" aria-label="' + escapeHTML(i18n.shareBtn) + '">' +
+              return '<button type="button" class="km-share-btn" data-share-id="komen-' + escapeHTML(cid) + '" data-tooltip="' + escapeHTML(i18n.shareBtn) + '" aria-label="' + escapeHTML(i18n.shareBtn) + '">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                   '<path d="M18 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm-10 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm10 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>' +
                   '<path d="M7.7 10.7l5.6-3.4M7.7 13.3l5.6 3.4"/>' +
                 '</svg>' +
-                '<span>' + escapeHTML(i18n.shareBtn) + '</span>' +
               '</button>';
             }
 
