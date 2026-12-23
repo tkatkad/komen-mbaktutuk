@@ -649,12 +649,27 @@ export function getEmbedFrameTemplate(): string {
         sendHeight();
       }
 
+      var lastSentVw = 0;
+      function postViewport(force) {
+        var vw = window.innerWidth || 0;
+        if (vw > 0 && (force || vw !== lastSentVw)) {
+          lastSentVw = vw;
+          postToParent({ type: 'vp', vw: vw });
+        }
+      }
+
       if (typeof ResizeObserver === 'function' && rootEl) {
         var ro = new ResizeObserver(function () { sendHeight(); });
         ro.observe(rootEl);
       }
-      window.addEventListener('load', sendHeight);
-      window.addEventListener('resize', sendHeight);
+      window.addEventListener('load', function () {
+        postViewport(true);
+        sendHeight();
+      });
+      window.addEventListener('resize', function () {
+        postViewport(false);
+        sendHeight();
+      });
 
       function isLocalOrPreviewHost() {
         var host = (window.location.hostname || '').toLowerCase();
@@ -822,7 +837,8 @@ export function getEmbedFrameTemplate(): string {
               domain: domain,
               slug: slug,
               comments: all,
-              pagination: pagination
+              pagination: pagination,
+              vw: window.innerWidth || 0
             });
 
             var totalCount = typeof pagination.totalComments === 'number' ? pagination.totalComments : all.length;
@@ -1279,6 +1295,7 @@ export function getEmbedFrameTemplate(): string {
         if (hostFrameWidth > 0) syncViewportWidth(hostFrameWidth);
       });
 
+      postViewport(true);
       loadComments();
       sendHeight();
     })();
