@@ -816,7 +816,11 @@
         }
       ];
 
-      var activePreset = PRESETS[0];
+      var requestedPresetId = '';
+      try {
+        requestedPresetId = (new URLSearchParams(window.location.search).get('preset') || '').trim().toLowerCase();
+      } catch (e) {}
+      var activePreset = PRESETS.filter(function (p) { return p.id === requestedPresetId; })[0] || PRESETS[0];
       var activeVp = '100%';
       var customState = {
         domain: 'domainmu.com',
