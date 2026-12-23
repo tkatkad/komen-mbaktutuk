@@ -35,6 +35,7 @@ function getRawEmbedScriptTemplate(): string {
   var LINK_NEXT_ID = 'komen-link-next';
   var NAV_ID = 'komen-pagination-nav';
   var CREDIT_ID = 'komen-pagination-credit';
+  var BASE_STYLE_ID = 'komen-base-style';
   var STYLE_ID = 'komen-pagination-style';
 
   var params = [
@@ -63,14 +64,33 @@ function getRawEmbedScriptTemplate(): string {
     }
   }
 
+  if (!document.getElementById(BASE_STYLE_ID)) {
+    var baseStyle = document.createElement('style');
+    baseStyle.id = BASE_STYLE_ID;
+    baseStyle.textContent =
+      '#komen-thread{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;align-self:stretch;}' +
+      '#komen-thread>iframe{display:block;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;}';
+    document.head.appendChild(baseStyle);
+  }
+  if (!container.style.display) container.style.display = 'block';
+  if (!container.style.width) container.style.width = '100%';
+  if (!container.style.maxWidth) container.style.maxWidth = '100%';
+  container.style.minWidth = '0';
+  container.style.boxSizing = 'border-box';
+  if (!container.style.alignSelf) container.style.alignSelf = 'stretch';
+
   var hasCommentHash = /^#komen-[a-zA-Z0-9_]+/.test(window.location.hash || '');
   var iframe = document.createElement('iframe');
   iframe.src = API_BASE + '/embed?' + params.join('&');
   iframe.title = lang === 'en' ? 'Comments' : 'Komentar';
+  iframe.setAttribute('width', '100%');
   iframe.setAttribute('scrolling', 'no');
   iframe.setAttribute('allowtransparency', 'true');
   iframe.setAttribute('loading', hasCommentHash ? 'eager' : 'lazy');
   iframe.style.width = '100%';
+  iframe.style.minWidth = '0';
+  iframe.style.maxWidth = '100%';
+  iframe.style.boxSizing = 'border-box';
   iframe.style.border = '0';
   iframe.style.display = 'block';
   iframe.style.minHeight = '220px';
@@ -463,6 +483,7 @@ function getRawEmbedScriptTemplate(): string {
     removeElById(LINK_NEXT_ID);
     removeElById(NAV_ID);
     removeElById(CREDIT_ID);
+    removeElById(BASE_STYLE_ID);
     removeElById(STYLE_ID);
     if (mountObserver) {
       try { mountObserver.disconnect(); } catch (e) {}

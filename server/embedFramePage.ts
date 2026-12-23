@@ -46,6 +46,8 @@ export function getEmbedFrameTemplate(): string {
     }
     * { box-sizing: border-box; }
     html, body {
+      width: 100%;
+      max-width: 100%;
       margin: 0;
       padding: 0;
       background: transparent;
@@ -54,8 +56,9 @@ export function getEmbedFrameTemplate(): string {
       line-height: 1.55;
       overflow: hidden;
     }
-    .km-root { position: relative; padding: 2px; }
+    .km-root { position: relative; width: 100%; max-width: 100%; padding: 2px; }
     .km-form {
+      width: 100%;
       background: var(--km-surface);
       padding: 16px;
       border-radius: 10px;
@@ -67,6 +70,7 @@ export function getEmbedFrameTemplate(): string {
       gap: 10px;
       margin-bottom: 10px;
     }
+    .km-row > * { min-width: 0; }
     .km-input, .km-textarea {
       width: 100%;
       padding: 9px 12px;
@@ -386,6 +390,7 @@ export function getEmbedFrameTemplate(): string {
       text-decoration: underline;
     }
     @media (max-width: 560px) {
+      .km-form { padding: 12px; }
       .km-row { flex-direction: column; }
       .km-pending-banner { flex-direction: column; align-items: flex-start; gap: 4px; }
     }
