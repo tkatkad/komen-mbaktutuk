@@ -1614,6 +1614,16 @@ export function getWorkerLandingTemplate(origin: string): string {
 
     var currentDomain = '';
     var currentVerify = '';
+    var lastVerifiedDomain = '';
+    var domainDebounceTimer = null;
+
+    function normalizeDomainInput(val) {
+      return String(val || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
+    }
+
+    function isLikelyPublicDomain(host) {
+      return !!(host && /^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(host));
+    }
 
     function sanitizeAttr(val) {
       return String(val || '').replace(/["'<>\\r\\n]+/g, '').trim();
@@ -1673,7 +1683,9 @@ export function getWorkerLandingTemplate(origin: string): string {
         }
       }
       if (advSyncNote) {
-        var hasCustom = snippet.indexOf('data-slug=') !== -1 ||
+        var hasCustom = snippet.indexOf('data-domain=') !== -1 ||
+          snippet.indexOf('data-verify=') !== -1 ||
+          snippet.indexOf('data-slug=') !== -1 ||
           snippet.indexOf('data-lang=') !== -1 ||
           snippet.indexOf('data-theme=') !== -1 ||
           snippet.indexOf('data-per-page=') !== -1 ||
@@ -1839,9 +1851,52 @@ export function getWorkerLandingTemplate(origin: string): string {
       });
     }
 
+    function handleDomainInput(sourceEl) {
+      var rawVal = sourceEl ? sourceEl.value : '';
+      if (genDomain && genDomain !== sourceEl) genDomain.value = rawVal;
+      if (advDomain && advDomain !== sourceEl) advDomain.value = rawVal;
+      if (genBtn) genBtn.textContent = 'Buat Kode';
+      if (advGenBtn) advGenBtn.textContent = 'Buat Kode';
+
+      var norm = normalizeDomainInput(rawVal);
+      currentDomain = norm;
+      if (norm !== lastVerifiedDomain) {
+        currentVerify = '';
+      }
+      syncWidgetSnippet();
+
+      if (domainDebounceTimer) {
+        clearTimeout(domainDebounceTimer);
+        domainDebounceTimer = null;
+      }
+      if (!isLikelyPublicDomain(norm)) {
+        if (!norm) setGenNote('', 'Belum diisi? Lewati langkah ini dan langsung salin kode di Langkah 2 — domain terdeteksi otomatis.');
+        return;
+      }
+
+      domainDebounceTimer = setTimeout(function () {
+        var targetDom = norm;
+        fetch('/api/owner/challenge?domain=' + encodeURIComponent(targetDom))
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || currentDomain !== targetDom) return;
+            lastVerifiedDomain = res.data.domain || targetDom;
+            currentDomain = lastVerifiedDomain;
+            currentVerify = res.data.verifyCode || '';
+            syncWidgetSnippet();
+            setGenNote('ready', 'Kode khusus untuk ' + currentDomain + ' sudah tersinkron otomatis di Langkah 2 & Hasil Kode Widget.');
+          })
+          .catch(function () {});
+      }, 450);
+    }
+
     function generateForDomain(sourceInput) {
+      if (domainDebounceTimer) {
+        clearTimeout(domainDebounceTimer);
+        domainDebounceTimer = null;
+      }
       var rawVal = sourceInput ? sourceInput.value : (genDomain ? genDomain.value : '');
-      var raw = String(rawVal || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
+      var raw = normalizeDomainInput(rawVal);
       if (!raw || raw.indexOf('.') === -1) {
         setGenNote('error', 'Masukkan alamat website yang benar (contoh: blogku.com).');
         return;
@@ -1857,7 +1912,8 @@ export function getWorkerLandingTemplate(origin: string): string {
             setGenNote('error', (res.data && res.data.error) || 'Gagal membuat kode. Coba lagi.');
             return;
           }
-          currentDomain = res.data.domain || '';
+          lastVerifiedDomain = res.data.domain || '';
+          currentDomain = lastVerifiedDomain;
           currentVerify = res.data.verifyCode || '';
           if (genDomain) genDomain.value = currentDomain;
           if (advDomain) advDomain.value = currentDomain;
@@ -1885,19 +1941,13 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
 
     if (genDomain) {
-      genDomain.addEventListener('input', function () {
-        if (advDomain) advDomain.value = genDomain.value;
-        if (genBtn) genBtn.textContent = 'Buat Kode';
-      });
+      genDomain.addEventListener('input', function () { handleDomainInput(genDomain); });
       genDomain.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); generateForDomain(genDomain); }
       });
     }
     if (advDomain) {
-      advDomain.addEventListener('input', function () {
-        if (genDomain) genDomain.value = advDomain.value;
-        if (advGenBtn) advGenBtn.textContent = 'Buat Kode';
-      });
+      advDomain.addEventListener('input', function () { handleDomainInput(advDomain); });
       advDomain.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); generateForDomain(advDomain); }
       });
