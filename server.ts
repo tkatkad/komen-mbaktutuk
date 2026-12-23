@@ -958,6 +958,8 @@ async function createApp(): Promise<void> {
       '/ketentuan/',
       '/disclaimer',
       '/disclaimer/',
+      '/ide-kreatif',
+      '/ide-kreatif/',
     ],
     (req, res) => {
       const slug = req.path.replace(/^\/+|\/+$/g, '') as TrustPageSlug;
@@ -1000,6 +1002,8 @@ async function createApp(): Promise<void> {
     'server/workerPages.ts',
     'server/trendingPages.ts',
     'server/trustPages.ts',
+    'server/ideasPage.ts',
+    'server/footerAssets.ts',
     'server/ownerPage.ts',
     'server/webPush.ts',
     'server/brandAssets.ts',

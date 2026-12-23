@@ -162,6 +162,22 @@ export const SHARED_FOOTER_CSS = `
   .footer-bottom-bar a:hover {
     color: #60a5fa;
   }
+  .footer-bottom-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .footer-bottom-link {
+    color: #cbd5e1 !important;
+    font-weight: 600;
+  }
+  .footer-bottom-link:hover {
+    color: #60a5fa !important;
+  }
+  .footer-bottom-sep {
+    color: #475569;
+  }
   .footer-brand-wrap .brand-word .bw-a {
     color: #f8fafc !important;
   }
@@ -270,6 +286,7 @@ export function renderSharedFooterHTML(
             <li><a href="/pengguna" data-fi18n="dir">${isEn ? 'User Sites Directory' : 'Situs Pengguna'}</a></li>
             <li><a href="/trending-topics-100-indonesia" data-fi18n="trendId">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>
             <li><a href="/trending-topics-100-english" data-fi18n="trendEn">${isEn ? 'Trending Top 100 (EN)' : 'Trending 100 English'}</a></li>
+            <li><a href="/ide-kreatif" data-fi18n="ideas">${isEn ? 'Creative Ideas with a Free Comment Form' : 'Ide-ide Kreatif dengan Form Komentar Gratis'}</a></li>
             ${col2Custom.map(renderCustomItem).join('')}
           </ul>
         </div>
@@ -297,7 +314,11 @@ export function renderSharedFooterHTML(
 
       <div class="footer-bottom-bar">
         <span data-fi18n="rights">&copy; 2026 komen.web.id &bull; ${isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
-        <span data-fi18n="tagline">${isEn ? 'Lightweight, fast, and ad-free comment engine.' : 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'}</span>
+        <div class="footer-bottom-links">
+          <a class="footer-bottom-link" href="/ide-kreatif" data-fi18n="ideas">${isEn ? 'Creative Ideas with a Free Comment Form' : 'Ide-ide Kreatif dengan Form Komentar Gratis'}</a>
+          <span class="footer-bottom-sep" aria-hidden="true">&bull;</span>
+          <span data-fi18n="tagline">${isEn ? 'Lightweight, fast, and ad-free comment engine.' : 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'}</span>
+        </div>
       </div>
     </div>
   </footer>

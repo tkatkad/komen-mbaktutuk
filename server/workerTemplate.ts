@@ -21,6 +21,7 @@ export function getCloudflareWorkerSource(): string {
   const privasiHtmlLiteral = JSON.stringify(getTrustPageHTML('privasi', 'https://komen.web.id'));
   const ketentuanHtmlLiteral = JSON.stringify(getTrustPageHTML('ketentuan', 'https://komen.web.id'));
   const disclaimerHtmlLiteral = JSON.stringify(getTrustPageHTML('disclaimer', 'https://komen.web.id'));
+  const ideKreatifHtmlLiteral = JSON.stringify(getTrustPageHTML('ide-kreatif', 'https://komen.web.id'));
   const adsTxtLiteral = JSON.stringify(ADSENSE_ADS_TXT);
   const robotsTxtLiteral = JSON.stringify(getRobotsTxt('https://komen.web.id'));
   const sitemapXmlLiteral = JSON.stringify(getSitemapXml('https://komen.web.id'));
@@ -421,7 +422,8 @@ export default {
           path === "/kontak" || path === "/kontak/" ||
           path === "/privasi" || path === "/privasi/" ||
           path === "/ketentuan" || path === "/ketentuan/" ||
-          path === "/disclaimer" || path === "/disclaimer/") &&
+          path === "/disclaimer" || path === "/disclaimer/" ||
+          path === "/ide-kreatif" || path === "/ide-kreatif/") &&
         request.method === "GET"
       ) {
         const cleanTrust = path.replace(/^\\/+|\\/+$/g, "");
@@ -1863,6 +1865,7 @@ function getTrustHTML(slug, origin) {
     privasi: ${privasiHtmlLiteral},
     ketentuan: ${ketentuanHtmlLiteral},
     disclaimer: ${disclaimerHtmlLiteral},
+    "ide-kreatif": ${ideKreatifHtmlLiteral},
   };
   const tpl = map[slug] || map.tentang;
   return tpl.split("https://komen.web.id").join(safeOrigin);

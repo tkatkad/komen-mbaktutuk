@@ -1,7 +1,8 @@
 import { ADSENSE_HEAD_TAGS, ADSENSE_PUBLISHER_ID, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, SITE_LANG_TOGGLE_CSS, getSiteLangToggleHTML, getSiteI18nScript } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
+import { CREATIVE_IDEAS_CSS, renderCreativeIdeasBodyId, renderCreativeIdeasBodyEn } from './ideasPage.ts';
 
-export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer';
+export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer' | 'ide-kreatif';
 
 interface TrustPageMeta {
   slug: TrustPageSlug;
@@ -75,6 +76,18 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
     h1En: 'Disclaimer',
     lead: 'Batasan tanggung jawab terkait komentar pengguna, tautan eksternal, serta informasi teknis yang ditampilkan di komen.web.id.',
     leadEn: 'Limits of liability regarding user-generated comments, external directory links, and technical guidance published on komen.web.id.',
+  },
+  'ide-kreatif': {
+    slug: 'ide-kreatif',
+    path: '/ide-kreatif',
+    title: 'Ide-ide Kreatif dengan Form Komentar Gratis — KOMEN (komen.web.id)',
+    titleEn: 'Creative Ideas with a Free Comment Form — KOMEN (komen.web.id)',
+    description:
+      'Inspirasi membangun website forum mikro, papan aspirasi, tanya jawab kursus, dinding testimoni, hingga katalog UMKM menggunakan form komentar gratis < 4 KB gzip.',
+    h1: 'Ide-ide Kreatif dengan Form Komentar Gratis',
+    h1En: 'Creative Ideas with a Free Comment Form',
+    lead: 'Berbagai cara praktis memanfaatkan form komentar ringan (< 4 KB gzip) tanpa login pembaca untuk membuat website baru maupun menghidupkan website yang sudah ada.',
+    leadEn: 'Practical ways to use a lightweight (< 4 KB gzip), login-free comment form to launch new websites or upgrade existing ones.',
   },
 };
 
@@ -742,6 +755,8 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
     bodyHtml = `<div data-lang-view="id">${renderPrivacyBody()}</div><div data-lang-view="en" hidden>${renderPrivacyBodyEn()}</div>`;
   } else if (slug === 'ketentuan') {
     bodyHtml = `<div data-lang-view="id">${renderTermsBody()}</div><div data-lang-view="en" hidden>${renderTermsBodyEn()}</div>`;
+  } else if (slug === 'ide-kreatif') {
+    bodyHtml = `<div data-lang-view="id">${renderCreativeIdeasBodyId(safeOrigin)}</div><div data-lang-view="en" hidden>${renderCreativeIdeasBodyEn(safeOrigin)}</div>`;
   } else {
     bodyHtml = `<div data-lang-view="id">${renderDisclaimerBody()}</div><div data-lang-view="en" hidden>${renderDisclaimerBodyEn()}</div>`;
   }
@@ -1042,6 +1057,7 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
       padding: 18px 20px;
       background: #fcfcfd;
     }
+    ${slug === 'ide-kreatif' ? CREATIVE_IDEAS_CSS : ''}
     ${SITE_LANG_TOGGLE_CSS}
     ${SHARED_FOOTER_CSS}
     @media (max-width: 960px) {
@@ -1164,6 +1180,7 @@ export function getSitemapXml(origin: string): string {
     '/privasi',
     '/ketentuan',
     '/disclaimer',
+    '/ide-kreatif',
   ];
   const urls = paths
     .map((p) => `  <url><loc>${safeOrigin}${p}</loc></url>`)
