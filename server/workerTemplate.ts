@@ -724,8 +724,8 @@ export default {
         return jsonResponse({
           success: true,
           message: isEn
-            ? "Comment submitted and awaiting approval by the site owner via Telegram."
-            : "Komentar terkirim dan menunggu persetujuan pemilik situs via Telegram."
+            ? "Comment submitted and awaiting approval by the site owner."
+            : "Komentar terkirim dan menunggu persetujuan pemilik situs."
         }, 201, corsHeaders);
       }
 
