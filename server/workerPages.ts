@@ -1516,9 +1516,9 @@ export function getWorkerLandingTemplate(origin: string): string {
         <span class="step-num">1</span>
         <div class="step-body">
           <h3>Masukkan alamat website Anda</h3>
-          <p>Supaya kode yang Anda salin langsung terhubung ke website Anda.</p>
+          <p>Supaya kode verifikasi langsung terhubung ke website Anda. Untuk developer CMS/tema multi-domain, bagian ini boleh dikosongkan.</p>
           <div class="input-row">
-            <input id="gen-domain" class="input-domain" type="text" placeholder="Contoh: blogku.com" autocomplete="off" />
+            <input id="gen-domain" class="input-domain" type="text" placeholder="Contoh: blogku.com (kosong = deteksi otomatis)" autocomplete="off" />
             <button type="button" class="btn btn-primary" id="gen-btn">Buat Kode</button>
           </div>
         </div>
@@ -1538,7 +1538,8 @@ export function getWorkerLandingTemplate(origin: string): string {
             <summary>Untuk apa kode ini?</summary>
             <ul class="help-list">
               <li>Menampilkan kolom komentar di bagian bawah artikel Anda.</li>
-              <li>Verifikasi otomatis (<code class="inline">data-verify</code>) supaya hanya Anda yang bisa menyetujui dan membalas komentar di <strong>Kelola Komentar</strong> tanpa password.</li>
+              <li>Jika <code class="inline">data-domain</code> tidak ditulis, widget otomatis memakai domain tempat halaman dibuka (<code class="inline">location.hostname</code>) — cocok untuk CMS atau tema yang dipasang di banyak domain.</li>
+              <li>Verifikasi otomatis (<code class="inline">data-verify</code> atau tag <code class="inline">&lt;meta name="komen-verify"&gt;</code>) supaya hanya Anda yang bisa menyetujui dan membalas komentar di <strong>Kelola Komentar</strong> tanpa password.</li>
             </ul>
           </details>
         </div>
@@ -1646,6 +1647,9 @@ export function getWorkerLandingTemplate(origin: string): string {
           <div class="install-panel" id="panel-custom">
             <p>
               Tempel kode dari Langkah 2 di file template atau komponen halaman artikel Anda (Next.js, Laravel, PHP, Django, Rails, Express, Go, dan lainnya), tepat setelah blok isi artikel. Widget otomatis memisahkan komentar per URL halaman.
+            </p>
+            <p class="mini-note" style="margin-top:0 !important;margin-bottom:8px !important;">
+              <strong>Skenario Developer CMS / Pembuat Tema (Multi-Domain):</strong> Jika CMS atau tema akan diinstal oleh banyak pengguna di domain berbeda-beda, <strong>kosongkan Langkah 1</strong> dan tempel snippet tanpa <code class="inline">data-domain</code>. Widget otomatis membaca domain aktif (<code class="inline">location.hostname</code>) di situs masing-masing pengguna, dan pemilik situs kelak tinggal menambah tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> di <code class="inline">&lt;head&gt;</code> saat klaim di <a href="/kelola" style="color:var(--accent);font-weight:600;text-decoration:none;">Kelola Komentar</a>.
             </p>
             <p class="mini-note" style="margin-top:0 !important;margin-bottom:10px !important;">
               Jika URL halaman bisa berubah atau memakai SPA, tambahkan atribut <code class="inline">data-slug="/artikel-anda"</code> di <a href="#pengaturan-lanjutan" style="color:var(--accent);font-weight:600;text-decoration:none;">Pengaturan Lanjutan</a> agar komentar tidak tercampur.
@@ -2001,6 +2005,12 @@ export function getWorkerLandingTemplate(origin: string): string {
       var domainLine = currentDomain
         ? 'Domain website saya adalah ' + currentDomain + '. '
         : '';
+      var verifyNoteAi = currentDomain
+        ? '- Pertahankan atribut data-domain dan data-verify apa adanya agar saya bisa mengelola komentar di ${safeOrigin}/kelola.\\n'
+        : '- Biarkan tanpa atribut data-domain agar widget otomatis mendeteksi domain website saat dijalankan (location.hostname).\\n';
+      var verifyNoteCustom = currentDomain
+        ? '- Pertahankan data-domain dan data-verify persis seperti di atas agar verifikasi kepemilikan di ${safeOrigin}/kelola langsung lolos.\\n'
+        : '- Mode multi-domain CMS: biarkan tanpa data-domain sehingga widget otomatis mengikuti domain tempat CMS diinstal (location.hostname), dan sediakan slot <meta name="komen-verify"> di <head> agar pemilik situs kelak bisa verifikasi di ${safeOrigin}/kelola.\\n';
 
       var aiPrompt =
         'Tolong pasangkan kolom komentar komen.web.id di bagian bawah setiap halaman artikel/tulisan pada website saya.\\n\\n' +
@@ -2008,7 +2018,7 @@ export function getWorkerLandingTemplate(origin: string): string {
         snippet + '\\n\\n' +
         'Catatan penting:\\n' +
         '- ' + stackHint + '\\n' +
-        '- Pertahankan atribut data-domain dan data-verify apa adanya agar saya bisa mengelola komentar di ${safeOrigin}/kelola.\\n' +
+        verifyNoteAi +
         '- Jangan membungkusnya dengan overflow:hidden atau tinggi tetap karena tinggi kolom komentar menyesuaikan otomatis.\\n' +
         '- Jika sudah selesai, beri tahu saya file mana yang diubah dan satu contoh URL artikel tempat widget tampil.';
 
@@ -2019,7 +2029,7 @@ export function getWorkerLandingTemplate(origin: string): string {
         domainLine + 'Tempel persis kode berikut di template detail artikel (output HTML server/SSR) tepat di bawah isi artikel:\\n\\n' +
         snippet + '\\n\\n' +
         'Kebutuhan integrasi:\\n' +
-        '- Pertahankan data-domain dan data-verify persis seperti di atas agar verifikasi kepemilikan di ${safeOrigin}/kelola langsung lolos.\\n' +
+        verifyNoteCustom +
         '- Jika URL artikel bisa berubah, tambahkan atribut data-slug dinamis (misal path permanen atau slug unik artikel) agar riwayat komentar tetap menempel pada artikel yang sama.\\n' +
         '- Opsional: gunakan data-lang="id" atau data-lang="en", data-theme="light|dark|auto", dan data-per-page="10" bila diperlukan.\\n' +
         '- Pastikan tinggi container fleksibel dan tidak memotong iframe komentar.\\n' +

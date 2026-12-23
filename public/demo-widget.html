@@ -538,7 +538,7 @@
       <div class="hero-eyebrow">HTML Snippet Playground</div>
       <h1>Demo Snippet Widget Standar &amp; Customized Cantik</h1>
       <p>
-        Halaman HTML tunggal untuk mencoba langsung tampilan bawaan <strong>komen.web.id</strong> serta meracik tema kustom yang menyatu dengan desain website Anda—lengkap dengan simulasi ukuran layar dan kode siap tempel.
+        Halaman HTML tunggal untuk mencoba langsung tampilan bawaan <strong>komen.web.id</strong> serta meracik tema kustom yang menyatu dengan desain website Anda. Kosongkan kolom <code>data-domain</code> bila dipakai di template CMS multi-domain—widget otomatis mendeteksi domain aktif (<code>location.hostname</code>).
       </p>
     </section>
 
@@ -561,8 +561,8 @@
             <p class="panel-title">Opsi Dasar Standar</p>
             <div class="form-grid" style="margin-bottom: 0;">
               <div class="field">
-                <label for="std-domain">Domain (data-domain)</label>
-                <input id="std-domain" type="text" value="domainmu.com" placeholder="domainmu.com" />
+                <label for="std-domain">Domain (data-domain, opsional)</label>
+                <input id="std-domain" type="text" value="" placeholder="Kosong = deteksi otomatis" />
               </div>
               <div class="field">
                 <label for="std-slug">Slug Halaman (data-slug)</label>
@@ -629,8 +629,8 @@
           <p class="panel-title">Pengaturan Widget</p>
           <div class="form-grid">
             <div class="field">
-              <label for="cus-domain">Domain (data-domain)</label>
-              <input id="cus-domain" type="text" value="domainmu.com" placeholder="domainmu.com" />
+              <label for="cus-domain">Domain (data-domain, opsional)</label>
+              <input id="cus-domain" type="text" value="" placeholder="Kosong = deteksi otomatis" />
             </div>
             <div class="field">
               <label for="cus-slug">Slug (data-slug)</label>
@@ -823,7 +823,7 @@
       var activePreset = PRESETS.filter(function (p) { return p.id === requestedPresetId; })[0] || PRESETS[0];
       var activeVp = '100%';
       var customState = {
-        domain: 'domainmu.com',
+        domain: '',
         slug: '/',
         lang: 'id',
         theme: activePreset.theme,
@@ -932,7 +932,9 @@
       // Build Customized Snippet & Frame
       function buildCustomSnippet() {
         var attrs = ['  id="komen-thread"'];
-        if (customState.domain) attrs.push('  data-domain="' + escAttr(customState.domain) + '"');
+        if (customState.domain && customState.domain !== 'domainmu.com') {
+          attrs.push('  data-domain="' + escAttr(customState.domain) + '"');
+        }
         if (customState.slug && customState.slug !== '/') attrs.push('  data-slug="' + escAttr(customState.slug) + '"');
         if (customState.lang !== 'id') attrs.push('  data-lang="' + escAttr(customState.lang) + '"');
         if (customState.theme !== 'light') attrs.push('  data-theme="' + escAttr(customState.theme) + '"');
@@ -957,7 +959,7 @@
 
         var updateUrl = function () {
           var params = [
-            'domain=' + encodeURIComponent(customState.domain || 'komen.web.id'),
+            'domain=' + encodeURIComponent(customState.domain || 'domainmu.com'),
             'slug=' + encodeURIComponent(customState.slug || '/'),
             'lang=' + encodeURIComponent(customState.lang),
             'theme=' + encodeURIComponent(customState.theme),
@@ -1126,7 +1128,7 @@
       document.getElementById('cus-reset').addEventListener('click', function () {
         activePreset = PRESETS[0];
         customState = {
-          domain: 'domainmu.com',
+          domain: '',
           slug: '/',
           lang: 'id',
           theme: activePreset.theme,
