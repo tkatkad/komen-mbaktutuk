@@ -1906,6 +1906,52 @@ export function getWorkerLandingTemplate(origin: string): string {
         color: var(--mg-accent-soft);
         font-weight: 600;
       }
+
+      /* Sync desktop footer base color & accent with active hero theme */
+      body[data-mg-theme] .site-footer {
+        background:
+          radial-gradient(62% 85% at 50% 0%, var(--mg-glow-b) 0%, rgba(0, 0, 0, 0) 72%),
+          linear-gradient(180deg, var(--mg-bg-2) 0%, var(--mg-bg-1) 100%);
+        border-top-color: rgba(148, 163, 184, 0.16);
+        color: rgba(203, 213, 225, 0.86);
+        transition: background 0.35s ease, border-color 0.35s ease;
+      }
+      body[data-mg-theme] .site-footer .footer-brand-desc {
+        color: rgba(203, 213, 225, 0.84);
+      }
+      body[data-mg-theme] .site-footer .footer-notice-box {
+        background: var(--mg-glass-bg);
+        border-color: rgba(148, 163, 184, 0.22);
+      }
+      body[data-mg-theme] .site-footer .footer-custom-badge {
+        background: rgba(var(--mg-accent-rgb), 0.22);
+        color: var(--mg-accent-soft);
+      }
+      body[data-mg-theme] .site-footer .footer-bottom-bar {
+        border-top-color: rgba(148, 163, 184, 0.16);
+        color: rgba(203, 213, 225, 0.72);
+      }
+      body[data-mg-theme] .site-footer .footer-bottom-bar a {
+        color: rgba(203, 213, 225, 0.88);
+      }
+      body[data-mg-theme] .site-footer .footer-bottom-sep {
+        color: rgba(148, 163, 184, 0.45);
+      }
+      body[data-mg-theme] .site-footer a:hover,
+      body[data-mg-theme] .site-footer .footer-bottom-bar a:hover,
+      body[data-mg-theme] .site-footer .footer-bottom-link:hover {
+        color: var(--mg-accent-brand) !important;
+      }
+      body[data-mg-theme] .site-footer .footer-brand-wrap .brand-word .bw-b {
+        color: var(--mg-accent-brand) !important;
+      }
+      body[data-mg-theme] .site-footer .footer-brand-wrap .brand-word::after {
+        background: linear-gradient(90deg, #f8fafc 0%, #f8fafc 39%, var(--mg-accent-brand) 39%, var(--mg-accent-brand) 100%) !important;
+      }
+      body[data-mg-theme] .site-footer .footer-brand-wrap .brand-sub {
+        color: rgba(203, 213, 225, 0.8) !important;
+      }
+
       @keyframes mgFloatA {
         0%, 100% { transform: translateY(0); }
         50% { transform: translateY(-6px); }
@@ -1918,6 +1964,9 @@ export function getWorkerLandingTemplate(origin: string): string {
         .mg-card-metric,
         .mg-card-comment {
           animation: none;
+        }
+        body[data-mg-theme] .site-footer {
+          transition: none;
         }
         html { scroll-behavior: auto; }
       }
