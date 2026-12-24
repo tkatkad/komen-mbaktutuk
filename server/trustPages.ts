@@ -36,8 +36,8 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   tentang: {
     slug: 'tentang',
     path: '/tentang',
-    title: 'Tentang Kami: Widget Komentar Gratis – komen.web.id Info',
-    titleEn: 'About Us: Free Comment Widget – komen.web.id Overview!',
+    title: 'Tentang komen.web.id – Widget Komentar Gratis & Ringan',
+    titleEn: 'About komen.web.id – Free Lightweight Comment Widget',
     description:
       'Kenali misi komen.web.id membangun widget komentar gratis di bawah 4 KB gzip yang cepat, bebas iklan, ramah SEO, dan profil pendiri resminya.',
     h1: 'Tentang komen.web.id',
@@ -48,12 +48,12 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   kontak: {
     slug: 'kontak',
     path: '/kontak',
-    title: 'Kontak & Dukungan Resmi Widget Komentar – komen.web.id!',
-    titleEn: 'Contact & Official Support for Widget – komen.web.id!!',
+    title: 'Kontak & Dukungan Resmi Widget Komentar – komen.web.id',
+    titleEn: 'Contact & Support for Comment Widget – komen.web.id',
     description:
       'Hubungi tim resmi komen.web.id untuk pertanyaan widget komentar gratis, laporan bug teknis, kerja sama media, atau bantuan moderasi domainmu.',
-    h1: 'Hubungi Kami',
-    h1En: 'Contact Us',
+    h1: 'Hubungi Tim komen.web.id',
+    h1En: 'Contact the komen.web.id Team',
     lead: 'Punya pertanyaan pemasangan widget, saran fitur, kerja sama, atau laporan konten? Kirim pesan langsung lewat formulir komentar resmi di halaman ini atau melalui email kami.',
     leadEn: 'Have widget setup questions, feature requests, partnership inquiries, or abuse reports? Send us a message directly via the official contact form below or by email.',
   },
@@ -61,7 +61,7 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
     slug: 'privasi',
     path: '/privasi',
     title: 'Kebijakan Privasi Widget Komentar Gratis – komen.web.id',
-    titleEn: 'Privacy Policy for Free Comment Widget – komen.web.id!',
+    titleEn: 'Privacy Policy – Free Comment Widget – komen.web.id',
     description:
       'Pelajari kebijakan privasi komen.web.id tentang pengelolaan data komentar, proteksi anti-spam, cookie sesi, serta transparansi iklan AdSense.',
     h1: 'Kebijakan Privasi',
@@ -72,8 +72,8 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   ketentuan: {
     slug: 'ketentuan',
     path: '/ketentuan',
-    title: 'Syarat & Ketentuan Layanan Komentar – komen.web.id Legal',
-    titleEn: 'Terms of Service for Comment Widget – komen.web.id Hub',
+    title: 'Syarat & Ketentuan Widget Komentar Gratis – komen.web.id',
+    titleEn: 'Terms of Service – Free Comment Widget – komen.web.id',
     description:
       'Baca syarat dan ketentuan resmi pemakaian widget komentar gratis komen.web.id, direktori situs publik, moderasi konten, dan batas layanan ya.',
     h1: 'Syarat & Ketentuan Layanan',
@@ -84,8 +84,8 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   disclaimer: {
     slug: 'disclaimer',
     path: '/disclaimer',
-    title: 'Disclaimer Layanan Widget Komentar – komen.web.id Publik',
-    titleEn: 'Service Disclaimer for Comment Widget – komen.web.id!',
+    title: 'Disclaimer Layanan Widget Komentar Gratis – komen.web.id',
+    titleEn: 'Disclaimer – Free Comment Widget Service – komen.web.id',
     description:
       'Penjelasan batas tanggung jawab konten komentar publik, moderasi pemilik website, serta ketersediaan layanan widget gratis komen.web.id kini.',
     h1: 'Disclaimer (Penafian)',
@@ -96,8 +96,8 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   'ide-kreatif': {
     slug: 'ide-kreatif',
     path: '/ide-kreatif',
-    title: '10 Ide Kreatif Form Komentar Gratis – komen.web.id Tips',
-    titleEn: '10 Creative Comment Form Ideas – komen.web.id Toolkit!',
+    title: '10 Ide Kreatif dengan Form Komentar Gratis – komen.web.id',
+    titleEn: '10 Creative Ideas with a Free Comment Form – komen.web.id',
     description:
       'Temukan 10 ide kreatif memakai form komentar gratis komen.web.id untuk forum mikro, dinding menfess, buku tamu digital, hingga katalog usaha.',
     h1: 'Ide-ide Kreatif dengan Form Komentar Gratis',

@@ -532,8 +532,8 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     titleEn: 'For Theme and CMS Developers: Shipping One Auto-Detect Comment Snippet Across Multiple Domains',
     deckId: 'Pembuat templat web, agensi, dan pengembang CMS tidak perlu menanamkan nama domain statis atau kunci API per klien di dalam berkas distribusi mereka.',
     deckEn: 'Template authors and multi-tenant CMS builders do not need hardcoded domains or per-client API keys to bundle a lightweight, ad-free comment form.',
-    descriptionId: 'Panduan developer tema dan CMS multi-domain untuk memasang form komentar gratis komen.web.id tanpa mencantumkan data-domain agar otomatis membaca domain setiap instalasi.',
-    descriptionEn: 'Technical guide for CMS and theme developers on embedding the komen.web.id comment widget without a hardcoded data-domain attribute for automatic multi-domain scoping.',
+    descriptionId: 'Panduan developer tema & CMS multi-domain memasang widget komentar gratis komen.web.id tanpa data-domain agar otomatis membaca tiap domain.',
+    descriptionEn: 'Guide for CMS and theme developers on embedding one komen.web.id comment snippet without data-domain for automatic multi-domain scoping.',
     bylineId: 'Meja Redaksi Teknologi komen.web.id',
     bylineEn: 'komen.web.id Technology Desk',
     bodyId: (origin) => `
@@ -702,8 +702,8 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     titleEn: 'A Faster, Ad-Free Alternative to Bloated Comment Widgets on the Modern Web',
     deckId: 'Mengapa skrip komentar pihak ketiga berukuran ratusan kilobyte diam-diam menurunkan skor kecepatan ponsel, dan bagaimana pemuat di bawah 4 KB gzip memulihkan halaman tanpa iklan.',
     deckEn: 'Third-party comment embeds can drag down mobile page speed with trackers and unsolicited ads. Replacing heavy scripts with a sub-4 KB loader restores performance without sacrificing discussion.',
-    descriptionId: 'Perbandingan bobot skrip, kecepatan loading di ponsel (Core Web Vitals), privasi tanpa pelacak, dan tampilan bebas iklan antara widget komentar berat vs komen.web.id (< 4 KB gzip).',
-    descriptionEn: 'Side-by-side comparison of payload weight, mobile Core Web Vitals speed, reader privacy, and ad-free rendering between legacy comment embeds and komen.web.id (< 4 KB gzip).',
+    descriptionId: 'Perbandingan ukuran skrip, kecepatan ponsel (Core Web Vitals), privasi, dan tampilan bebas iklan: widget komentar berat vs komen.web.id (< 4 KB).',
+    descriptionEn: 'Compare payload weight, mobile Core Web Vitals speed, privacy, and ad-free display between heavy comment widgets and komen.web.id (< 4 KB gzip).',
     bylineId: 'Meja Redaksi Teknologi komen.web.id',
     bylineEn: 'komen.web.id Technology Desk',
     bodyId: (origin) => `
@@ -2050,146 +2050,6 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     `,
   },
   {
-    idSlug: 'membuat-website-forum-mikro-komunitas-sekolah-hobi',
-    enSlug: 'building-micro-forum-websites-for-schools-and-communities',
-    categoryId: 'Ide Website Baru',
-    categoryEn: 'New Website Ideas',
-    dateId: '23 Desember 2026',
-    dateEn: 'Dec. 23, 2026',
-    readTimeId: '7 menit baca',
-    readTimeEn: '7 min read',
-    titleId: 'Membuat Website Forum Mikro dari Nol untuk Sekolah, Komplek, atau Hobi Tanpa Basis Data',
-    titleEn: 'Building a Lightweight Micro-Forum Website from Scratch for Schools and Communities',
-    deckId: 'Ide membangun website forum komunitas, paguyuban warga, atau klub hobi dalam hitungan jam menggunakan HTML statis dan widget komentar berukuran di bawah 4 KB.',
-    deckEn: 'A complete blueprint for launching community forum websites, alumni boards, and hobby clubs in hours using static HTML and an ad-free sub-4 KB comment widget.',
-    descriptionId: 'Panduan lengkap membuat website forum mikro untuk alumni sekolah, paguyuban warga komplek, atau klub hobi tanpa server database menggunakan widget komentar gratis.',
-    descriptionEn: 'Step-by-step guide on launching a micro-forum website for school alumni, neighborhood boards, or hobby clubs using static HTML and free comment threads.',
-    bylineId: 'Meja Redaksi Inovasi Web komen.web.id',
-    bylineEn: 'komen.web.id Web Innovation Desk',
-    bodyId: (origin) => `
-      <p class="art-drop">
-        Kebutuhan akan ruang diskusi digital yang hangat dan terarah sering kali terbentur oleh anggapan bahwa sebuah forum online harus dibangun menggunakan perangkat lunak server yang rumit dan mahal. Padahal, untuk kelompok alumni sekolah, paguyuban warga komplek perumahan, klub sepeda, hingga komunitas hobi fotografi, yang benar-benar dibutuhkan bukanlah fitur forum raksasa yang sepi, melainkan ruang tanya jawab yang ringkas, akrab, dan bebas dari gangguan iklan komersial.
-      </p>
-      <p>
-        Dengan memadukan halaman web HTML statis sederhana dan pemuat widget komentar asinkron berukuran di bawah 4 KB (<code class="inline">embed.js</code>), Anda dapat meluncurkan website forum mikro yang berfungsi penuh dalam hitungan jam—tanpa perlu mengurus instalasi database MySQL yang rentan diserang spam bot.
-      </p>
-
-      <h2>1. Arsitektur Sederhana Website Forum Mikro</h2>
-      <p>
-        Alih-alih menyewa platform forum berbayar, Anda cukup menyiapkan dua jenis halaman utama:
-      </p>
-      <ul class="art-list">
-        <li><strong>Halaman Indeks Topik (<code class="inline">index.html</code>):</strong> Berisi daftar tautan topik diskusi yang sedang hangat—misalnya agenda kerja bakti warga, jadwal gowes akhir pekan, atau galeri reuni angkatan.</li>
-        <li><strong>Halaman Detail Diskusi (<code class="inline">topik.html</code>):</strong> Halaman tunggal yang memuat pengantar singkat dari admin, diikuti oleh widget komentar asinkron di bagian bawah tempat seluruh anggota menuangkan tanggapan mereka.</li>
-      </ul>
-
-      <h2>2. Contoh Penerapan Teknis dengan Atribut <code class="inline">data-slug</code></h2>
-      <p>
-        Untuk memisahkan ruang diskusi setiap topik agar tidak saling bercampur, gunakan atribut <code class="inline">data-slug</code> yang unik pada setiap halaman:
-      </p>
-
-      <div class="art-snippet-card">
-        <div class="art-snippet-head">
-          <span>Contoh Implementasi pada Halaman Topik Diskusi Warga</span>
-          <button type="button" class="art-copy-btn" data-copy-snippet="id">Salin Snippet Forum</button>
-        </div>
-        <pre class="art-pre">&lt;article&gt;
-  &lt;h1&gt;Jadwal Ronda Malam &amp; Keamanan Warga RT 05&lt;/h1&gt;
-  &lt;p&gt;Silakan tulis masukan atau konfirmasi kehadiran jadwal ronda Anda di kolom bawah ini.&lt;/p&gt;
-&lt;/article&gt;
-
-&lt;div id="komen-thread" data-slug="/forum/ronda-malam-rt05" data-theme="auto"&gt;&lt;/div&gt;
-&lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
-        <p class="art-snippet-note">
-          Setiap topik baru cukup dibuatkan satu berkas HTML (atau halaman di CMS Anda) dengan nilai <code class="inline">data-slug</code> yang berbeda, seperti <code class="inline">/forum/agenda-agustusan</code> atau <code class="inline">/forum/jual-beli-warga</code>.
-        </p>
-      </div>
-
-      <h2>3. Menjaga Kebersihan Diskusi Melalui Moderasi 1-Klik</h2>
-      <p>
-        Keunggulan utama forum berbasis komentar terkurasi ini terletak pada kendali tangan pengelola (admin):
-      </p>
-      <ol class="art-steps">
-        <li><strong>Penyaringan Pra-Tayang Otomatis:</strong> Setiap pesan dari warga atau anggota baru tidak langsung tampil di publik sebelum Anda setujui.</li>
-        <li><strong>Pemberitahuan Telegram Instan:</strong> Sambungkan bot Telegram melalui panel <a href="/kelola">/kelola</a> agar Anda mendapat ping setiap kali ada warga yang mengirim usulan.</li>
-        <li><strong>Lencana Admin Resmi:</strong> Jawaban atau keputusan dari ketua RT atau ketua komunitas akan otomatis ditandai dengan lencana <strong>Admin</strong> khusus yang disegani anggota.</li>
-      </ol>
-
-      <div class="art-closing-box">
-        <div>
-          <h3>Mulai Bangun Forum Komunitas Anda Hari Ini</h3>
-          <p>Gunakan widget komentar ringan di bawah 4 KB dari komen.web.id dan wujudkan ruang diskusi yang bersih, cepat, dan bebas iklan.</p>
-        </div>
-        <div class="art-closing-actions">
-          <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/ide-kreatif">Lihat 10 Ide Kreatif Lainnya</a>
-          <a class="art-btn" href="/kelola">Buka Panel Moderasi</a>
-        </div>
-      </div>
-    `,
-    bodyEn: (origin) => `
-      <p class="art-drop">
-        The need for a warm, focused digital discussion space is frequently derailed by the assumption that any online forum requires a complex, resource-heavy backend server. In reality, school alumni groups, neighborhood residents’ associations, cycling clubs, and photography hobby circles do not need bloated forum software; they need a swift, intimate Q&amp;A space free from commercial banner ads and bot clutter.
-      </p>
-      <p>
-        By combining simple static HTML pages with an asynchronous comment widget under 4 KB (<code class="inline">embed.js</code>), you can launch a fully functional micro-forum website in hours—without managing vulnerable MySQL database tables or fighting endless spam scripts.
-      </p>
-
-      <h2>1. The Simple Architecture of a Micro-Forum Website</h2>
-      <p>
-        Instead of leasing expensive hosted forum suites, you only need two core page templates:
-      </p>
-      <ul class="art-list">
-        <li><strong>Topic Index Page (<code class="inline">index.html</code>):</strong> Lists active discussion threads—such as neighborhood cleanup schedules, weekend cycling routes, or alumni reunion photo galleries.</li>
-        <li><strong>Topic Detail Page (<code class="inline">topic.html</code>):</strong> A single-file layout featuring the admin’s opening prompt followed by an asynchronous comment thread where members share their replies.</li>
-      </ul>
-
-      <h2>2. Technical Example Using the <code class="inline">data-slug</code> Attribute</h2>
-      <p>
-        To isolate the discussion stream for each community topic so conversations never overlap, assign a unique <code class="inline">data-slug</code> attribute:
-      </p>
-
-      <div class="art-snippet-card">
-        <div class="art-snippet-head">
-          <span>Implementation Example for a Neighborhood Discussion Topic</span>
-          <button type="button" class="art-copy-btn" data-copy-snippet="en">Copy Forum Snippet</button>
-        </div>
-        <pre class="art-pre">&lt;article&gt;
-  &lt;h1&gt;Neighborhood Night Patrol Schedule — Block B&lt;/h1&gt;
-  &lt;p&gt;Please post your scheduling feedback or attendance confirmation in the thread below.&lt;/p&gt;
-&lt;/article&gt;
-
-&lt;div id="komen-thread" data-slug="/forum/night-patrol-block-b" data-theme="auto"&gt;&lt;/div&gt;
-&lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
-        <p class="art-snippet-note">
-          Every new community topic simply requires a new HTML file (or CMS route) with a distinct <code class="inline">data-slug</code> value, such as <code class="inline">/forum/annual-festival</code> or <code class="inline">/forum/local-marketplace</code>.
-        </p>
-      </div>
-
-      <h2>3. Maintaining Discussion Hygiene Through 1-Tap Moderation</h2>
-      <p>
-        The definitive advantage of a curated comment-powered forum lies in absolute administrative control:
-      </p>
-      <ol class="art-steps">
-        <li><strong>Automatic Pre-Publish Review:</strong> Every member submission waits safely in review until approved by you.</li>
-        <li><strong>Instant Telegram Alerts:</strong> Link your Telegram bot via <a href="/kelola">/kelola</a> to receive instant pings whenever a resident posts a new proposal.</li>
-        <li><strong>Official Admin Badge:</strong> Responses from the community moderator or neighborhood leader automatically display a distinct <strong>Admin</strong> badge for instant credibility.</li>
-      </ol>
-
-      <div class="art-closing-box">
-        <div>
-          <h3>Start Building Your Community Forum Today</h3>
-          <p>Deploy a sub-4 KB lightweight comment widget from komen.web.id and launch a clean, fast, and ad-free discussion board.</p>
-        </div>
-        <div class="art-closing-actions">
-          <a class="art-btn art-btn-primary" href="/#cara-pasang">Install Free Widget</a>
-          <a class="art-btn" href="/ide-kreatif">Browse 10 Creative Ideas</a>
-          <a class="art-btn" href="/kelola">Open Moderation Panel</a>
-        </div>
-      </div>
-    `,
-  },
-  {
     idSlug: 'membangun-papan-aspirasi-roadmap-dan-voting-fitur-publik',
     enSlug: 'building-public-roadmap-and-feature-voting-boards',
     categoryId: 'Ide Website Baru',
@@ -2442,7 +2302,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     dateEn: 'Dec. 23, 2026',
     readTimeId: '6 menit baca',
     readTimeEn: '6 min read',
-    titleId: 'Membuat Buku Tamu Digital, dinding Menfess, dan Papan Buletin Interaktif Tanpa Beban Spam',
+    titleId: 'Membuat Buku Tamu Digital, Dinding Menfess, dan Papan Buletin Interaktif Tanpa Beban Spam',
     titleEn: 'Building Digital Guestbooks, Confession Walls, and Bulletin Boards Without Spam Worries',
     deckId: 'Panduan kilat membangun dinding pesan menfess, buku tamu acara kampus, atau papan buletin personal dengan pengamanan moderasi pra-tayang otomatis.',
     deckEn: 'A quick guide to launching campus guestbooks, anonymous confession walls, and personal bulletin boards secured by automated pre-publish moderation.',
@@ -3292,7 +3152,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     titleEn: 'Building a Micro-Forum Website from Scratch for Schools, Neighborhoods, or Hobby Clubs Without a Database',
     deckId: 'Ide membangun website forum komunitas, paguyuban warga, atau klub hobi dalam hitungan jam menggunakan HTML statis dan widget komentar berukuran di bawah 4 KB.',
     deckEn: 'How to launch a fast community board, neighborhood notice forum, or hobby club discussion hub in hours using plain static HTML and a comment widget under 4 KB.',
-    descriptionId: 'Ide membangun website forum komunitas, paguyuban warga, atau klub hobi dalam hitungan jam menggunakan HTML statis dan widget komentar berukuran di bawah 4 KB tanpa basis data.',
+    descriptionId: 'Cara membuat website forum komunitas, paguyuban warga, atau klub hobi memakai HTML statis dan widget komentar di bawah 4 KB tanpa database.',
     descriptionEn: 'How to launch a fast community board, neighborhood notice forum, or hobby club discussion hub in hours using plain static HTML and a comment widget under 4 KB.',
     bodyId: (origin) => `
       <div class="mf-badges">
@@ -4443,8 +4303,8 @@ export function renderSubdirHubHTML(lang: SubdirLang, origin: string): string {
   const enPath = '/comment-form';
   const canonical = `${safeOrigin}${isEn ? enPath : idPath}`;
   const title = isEn
-    ? 'Free Comment Form Guides & Tutorials – komen.web.id Docs'
-    : 'Panduan & Artikel Form Komentar Gratis – komen.web.id ID';
+    ? 'Free Comment Form Guides & Tutorials – komen.web.id'
+    : 'Panduan & Artikel Form Komentar Gratis – komen.web.id';
   const description = isEn
     ? 'Practical guides for embedding a free comment form under 4 KB gzip on blogs, static sites, micro-forums, and product catalogs with full ease.'
     : 'Kumpulan panduan praktis memasang form komentar gratis di bawah 4 KB gzip untuk blog, website statis, forum mikro, dan toko online Indonesia.';
@@ -4595,7 +4455,92 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
   const idPath = `/form-komentar/${article.idSlug}`;
   const enPath = `/comment-form/${article.enSlug}`;
   const canonical = `${safeOrigin}${isEn ? enPath : idPath}`;
-  const title = isEn ? `${article.titleEn} — KOMEN` : `${article.titleId} — KOMEN`;
+  const ARTICLE_SEO_TITLES: Record<string, [string, string]> = {
+    'cara-pasang-form-komentar-blogger-wordpress-html-statis': [
+      'Cara Pasang Form Komentar di Blogger & WP – komen.web.id',
+      'Add a Free Comment Form to Blogger & WP – komen.web.id',
+    ],
+    'form-komentar-website-tanpa-backend-github-pages-astro-hugo-notion': [
+      'Form Komentar Website Statis Tanpa Backend – komen.web.id',
+      'Comment Form for Static & Jamstack Sites – komen.web.id',
+    ],
+    'panduan-developer-tema-cms-multi-domain-snippet-otomatis': [
+      'Snippet Komentar Multi-Domain untuk CMS – komen.web.id',
+      'Auto-Detect Comment Snippet for CMS – komen.web.id',
+    ],
+    'alternatif-ringan-pengganti-sistem-komentar-berat-bebas-iklan': [
+      'Alternatif Ringan Sistem Komentar Web – komen.web.id',
+      'Fast Ad-Free Alternative Comment Widget – komen.web.id',
+    ],
+    'cara-menghentikan-spam-komentar-tanpa-captcha-moderasi-pra-tayang': [
+      'Cara Cegah Spam Komentar Tanpa CAPTCHA – komen.web.id',
+      'Stop Comment Spam Without CAPTCHA – komen.web.id',
+    ],
+    'dampak-komentar-pembaca-terhadap-seo-website-schema-org': [
+      'Dampak Komentar pada SEO & Schema.org – komen.web.id',
+      'How Reader Comments Boost SEO & Schema – komen.web.id',
+    ],
+    'galeri-template-siap-pakai-forum-buku-tamu-voting-umkm': [
+      'Galeri Template Forum & Buku Tamu HTML – komen.web.id',
+      'Ready-to-Use Comment Widget Templates – komen.web.id',
+    ],
+    'papan-tanya-jawab-dan-request-fitur-komen': [
+      'Papan Tanya Jawab & Request Fitur – komen.web.id',
+      'Live Q&A & Feature Request Board Demo – komen.web.id',
+    ],
+    'checklist-etika-dan-aturan-moderasi-komentar-pemilik-situs': [
+      'Checklist Etika & Moderasi Komentar Web – komen.web.id',
+      'Comment Moderation Ethics Checklist – komen.web.id',
+    ],
+    'membangun-kontak-form-dengan-form-komentar-gratis-ringan': [
+      'Buat Kontak Form Gratis & Ringan – komen.web.id',
+      'Build a Free Lightweight Contact Form – komen.web.id',
+    ],
+    'membangun-papan-aspirasi-roadmap-dan-voting-fitur-publik': [
+      'Buat Papan Aspirasi & Voting Fitur Publik – komen.web.id',
+      'Build a Public Feature Voting Board – komen.web.id',
+    ],
+    'membangun-portal-tanya-jawab-ama-dan-meja-konsultasi': [
+      'Buat Portal AMA & Meja Konsultasi Web – komen.web.id',
+      'Build an AMA & Consultation Portal Free – komen.web.id',
+    ],
+    'membangun-buku-tamu-digital-dinding-menfess-dan-papan-buletin': [
+      'Buat Buku Tamu & Dinding Menfess Web – komen.web.id',
+      'Build Guestbooks & Confession Walls – komen.web.id',
+    ],
+    'membangun-halaman-undangan-pernikahan-webinar-dan-dinding-doa': [
+      'Undangan Digital & Dinding Doa Kustom – komen.web.id',
+      'Wedding Invites & Prayer Walls Online – komen.web.id',
+    ],
+    'diskusi-per-pelajaran-di-situs-kursus-dan-panduan-belajar': [
+      'Diskusi Per Bab Kursus & Modul Belajar – komen.web.id',
+      'Lesson Discussion Threads for Courses – komen.web.id',
+    ],
+    'kolom-tanya-stok-dan-pre-order-di-katalog-produk-umkm': [
+      'Tanya Stok & Pre-Order Katalog UMKM – komen.web.id',
+      'Stock Inquiry Threads for SMB Catalogs – komen.web.id',
+    ],
+    'membangun-dinding-testimoni-dan-ulasan-klien-terverifikasi': [
+      'Dinding Testimoni & Ulasan Klien Web – komen.web.id',
+      'Client Testimonial & Review Wall Free – komen.web.id',
+    ],
+    'kanal-koreksi-data-dan-request-topik-artikel-pembaca': [
+      'Kanal Koreksi Data & Request Topik Blog – komen.web.id',
+      'Reader Corrections & Topic Request Hub – komen.web.id',
+    ],
+    'pengganti-plugin-komentar-berat-di-blog-dan-template-cms': [
+      'Pengganti Plugin Komentar Berat di Blog – komen.web.id',
+      'Replace Heavy Comment Plugins Easily – komen.web.id',
+    ],
+    'membuat-website-forum-mikro': [
+      'Buat Website Forum Mikro Tanpa Database – komen.web.id',
+      'Build a Micro-Forum Without a Database – komen.web.id',
+    ],
+  };
+  const seoPair = ARTICLE_SEO_TITLES[article.idSlug];
+  const title = seoPair
+    ? (isEn ? seoPair[1] : seoPair[0])
+    : (isEn ? `${article.titleEn} – komen.web.id` : `${article.titleId} – komen.web.id`);
   const description = isEn ? article.descriptionEn : article.descriptionId;
   const h1 = isEn ? article.titleEn : article.titleId;
   const deck = isEn ? article.deckEn : article.deckId;
@@ -4632,6 +4577,17 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
         ],
   });
 
+  const articleSchemaJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: h1,
+    description,
+    inLanguage: lang,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    author: { '@type': 'Organization', name: byline || 'komen.web.id' },
+    publisher: { '@type': 'Organization', name: 'komen.web.id', url: `${safeOrigin}/` },
+  }).replace(/</g, '\\u003c');
+
   const html = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -4641,6 +4597,7 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   ${articleSeoHead}
+  <script type="application/ld+json">${articleSchemaJsonLd}</script>
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
   <style>${SUBDIR_PAGE_CSS}

@@ -1502,7 +1502,7 @@ export function getWorkerLandingTemplate(origin: string): string {
         <div class="hero">
           <div class="hero-split">
             <div class="hero-copy">
-              <h1 data-p-i18n="heroH1">Terima komentar pembaca dalam 30 detik.</h1>
+              <h1 data-p-i18n="heroH1">Form Komentar Gratis — Aktif dalam 30 Detik.</h1>
               <p class="lead" data-p-i18n="heroLead">
                 Cepat, ringan (&lt; 4 KB gzip), gratis, tanpa daftar akun. Kolom komentar langsung aktif di blog atau website Anda.
               </p>
@@ -2048,9 +2048,9 @@ export function getWorkerLandingTemplate(origin: string): string {
 
     var PAGE_I18N = {
       id: {
-        docTitle: 'KOMEN (komen.web.id) — Terima Komentar Pembaca dalam 30 Detik',
+        docTitle: 'Form Komentar Gratis, Ringan Tanpa Login – komen.web.id',
         navManage: 'Kelola Komentar',
-        heroH1: 'Terima komentar pembaca dalam 30 detik.',
+        heroH1: 'Form Komentar Gratis — Aktif dalam 30 Detik.',
         heroLead: 'Cepat, ringan (&lt; 4 KB gzip), gratis, tanpa daftar akun. Kolom komentar langsung aktif di blog atau website Anda.',
         heroCtaPrimary: 'Pasang Sekarang',
         heroCtaSecondary: 'Gratis &amp; Privasi',
@@ -2182,9 +2182,9 @@ export function getWorkerLandingTemplate(origin: string): string {
         presetLinkTitle: 'Buka & kustomisasi tema ini'
       },
       en: {
-        docTitle: 'KOMEN (komen.web.id) — Add Reader Comments in 30 Seconds',
+        docTitle: 'Free Comment Widget, Fast & No Login – komen.web.id',
         navManage: 'Manage Comments',
-        heroH1: 'Accept reader comments in 30 seconds.',
+        heroH1: 'Free Comment Form — Live in 30 Seconds.',
         heroLead: 'Fast, ultra-light (&lt; 4 KB gzip), free, no account signup required. Activate a live comment section on your blog or website right away.',
         heroCtaPrimary: 'Install Now',
         heroCtaSecondary: 'Free &amp; Privacy',
@@ -3551,7 +3551,7 @@ export function getPublicUsersTemplate(origin: string = ''): string {
   )}
 
   <main class="wrap">
-    <h1 data-u-i18n="h1">Situs Pengguna</h1>
+    <h1 data-u-i18n="h1">Direktori Situs Pengguna komen.web.id</h1>
     <p class="lead" data-u-i18n="lead">
       Daftar situs yang memakai widget komentar komen.web.id dan disetujui tampil di direktori publik.
       Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.
@@ -3589,18 +3589,18 @@ export function getPublicUsersTemplate(origin: string = ''): string {
     (function () {
       var DIR_I18N = {
         id: {
-          docTitle: 'Situs Pengguna — KOMEN (komen.web.id)',
+          docTitle: 'Direktori Situs Pengguna Widget Komentar – komen.web.id',
           navHome: 'Beranda',
           navManage: 'Kelola Komentar',
-          h1: 'Situs Pengguna',
+          h1: 'Direktori Situs Pengguna komen.web.id',
           lead: 'Daftar situs yang memakai widget komentar komen.web.id dan disetujui tampil di direktori publik. Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.',
           emptyState: 'Belum ada situs yang ditampilkan di direktori publik saat ini.'
         },
         en: {
-          docTitle: 'User Sites Directory — KOMEN (komen.web.id)',
+          docTitle: 'User Sites Directory — Free Comment Widget – komen.web.id',
           navHome: 'Home',
           navManage: 'Manage Comments',
-          h1: 'User Sites Directory',
+          h1: 'User Sites Directory — komen.web.id',
           lead: 'Directory of websites using the komen.web.id comment widget that have been approved for public listing. New domains stay private by default until approved.',
           emptyState: 'No public sites are listed in the directory right now.'
         }

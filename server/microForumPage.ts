@@ -603,7 +603,7 @@ export function renderMicroForumHTML(lang: MicroForumLang, origin: string): stri
     ? 'User Feedback & Support Forum for Widget – komen.web.id'
     : 'Forum Aspirasi & Layanan Pengguna Widget – komen.web.id';
   const h1 = isEn
-    ? 'User Feedback & User Service Forum for komen.web.id Free Comment Widget'
+    ? 'User Feedback & Support Forum — Free Comment Widget'
     : 'Ruang Aspirasi Pengguna Widget Komentar Gratis komen.web.id';
   const summary = isEn
     ? 'Request features, report embed issues, or ask about moderation.'

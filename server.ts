@@ -985,6 +985,26 @@ async function createApp(): Promise<void> {
     res.send(renderSubdirHubHTML('en', resolveOrigin(req)));
   });
 
+  app.get(
+    [
+      '/form-komentar/membuat-website-forum-mikro-komunitas-sekolah-hobi',
+      '/form-komentar/membuat-website-forum-mikro-komunitas-sekolah-hobi/',
+    ],
+    (_req, res) => {
+      res.redirect(301, '/form-komentar/membuat-website-forum-mikro');
+    },
+  );
+
+  app.get(
+    [
+      '/comment-form/building-micro-forum-websites-for-schools-and-communities',
+      '/comment-form/building-micro-forum-websites-for-schools-and-communities/',
+    ],
+    (_req, res) => {
+      res.redirect(301, '/comment-form/building-micro-forum-website-from-scratch');
+    },
+  );
+
   app.get(['/form-komentar/:slug', '/form-komentar/:slug/'], (req, res) => {
     const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : String(req.params.slug || '');
     const out = renderSubdirArticleHTML('id', slug, resolveOrigin(req));

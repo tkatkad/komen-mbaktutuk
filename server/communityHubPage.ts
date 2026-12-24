@@ -353,7 +353,7 @@ export function renderCommunityHubHTML(lang: CommunityLang, origin: string): str
 
   const title = isEn
     ? 'Community & Archive: Forum, Wall & Ideas – komen.web.id'
-    : 'Komunitas & Arsip: Forum, Menfess & Ide – komen.web.id!';
+    : 'Komunitas & Arsip: Forum, Menfess & Ide – komen.web.id';
   const description = isEn
     ? 'Explore the komen.web.id community and archive hub: User Service Forum, Confession Wall, Creative Ideas, Top 100 Trending, and user websites.'
     : 'Jelajahi hub komunitas dan arsip komen.web.id: Forum Aspirasi Widget, Dinding Menfess, Ide Kreatif, Trending 100, serta situs pengguna aktif.';

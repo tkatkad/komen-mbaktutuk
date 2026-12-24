@@ -452,6 +452,12 @@ export default {
         request.method === "GET"
       ) {
         const normalizedSub = path.replace(/\\/+$/, "") || "/";
+        if (normalizedSub === "/form-komentar/membuat-website-forum-mikro-komunitas-sekolah-hobi") {
+          return Response.redirect(url.origin + "/form-komentar/membuat-website-forum-mikro", 301);
+        }
+        if (normalizedSub === "/comment-form/building-micro-forum-websites-for-schools-and-communities") {
+          return Response.redirect(url.origin + "/comment-form/building-micro-forum-website-from-scratch", 301);
+        }
         const subMap = ${subdirHtmlMapLiteral};
         const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
         if (Object.prototype.hasOwnProperty.call(subMap, normalizedSub)) {

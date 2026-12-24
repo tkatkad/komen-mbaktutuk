@@ -172,7 +172,7 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
 
   const t = isEn
     ? {
-        docTitle: 'Top 100 Most Commented Articles (EN) – komen.web.id Hub',
+        docTitle: 'Top 100 Most Commented Articles (EN) – komen.web.id',
         metaDesc: 'Explore the top 100 most commented articles powered by the free komen.web.id comment widget in English. Discover trending stories and topics.',
         navHome: 'Home',
         navDir: 'User Sites',
@@ -187,7 +187,7 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
         footRight: 'Free, lightweight, and ad-free comments for your website.',
       }
     : {
-        docTitle: 'Top 100 Artikel Ramai Dikomentari (ID) – komen.web.id RI',
+        docTitle: 'Top 100 Artikel Paling Ramai Dikomentari – komen.web.id',
         metaDesc: 'Jelajahi 100 artikel paling ramai dikomentari pengguna widget komen.web.id di Indonesia. Temukan topik populer, kutipan, dan diskusi lengkap.',
         navHome: 'Beranda',
         navDir: 'Situs Pengguna',
@@ -930,8 +930,8 @@ export function renderTrendingPageHTML(data: TrendingPageRenderData): string {
     (page < totalPages ? `<link rel="next" href="${safeOrigin}${makeUrl(page + 1)}" />` : '');
 
   const docTitle = isEn
-    ? 'Top 100 Most Commented Articles (EN) – komen.web.id Hub'
-    : 'Top 100 Artikel Ramai Dikomentari (ID) – komen.web.id RI';
+    ? 'Top 100 Most Commented Articles (EN) – komen.web.id'
+    : 'Top 100 Artikel Paling Ramai Dikomentari – komen.web.id';
   const metaDesc = isEn
     ? 'Explore the top 100 most commented articles powered by the free komen.web.id comment widget in English. Discover trending stories and topics.'
     : 'Jelajahi 100 artikel paling ramai dikomentari pengguna widget komen.web.id di Indonesia. Temukan topik populer, kutipan, dan diskusi lengkap.';
