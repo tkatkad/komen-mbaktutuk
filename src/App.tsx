@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Globe, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
+import { BookOpen, Globe, Home, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
 import { WidgetPreview } from './components/WidgetPreview';
 import { ModerationPanel } from './components/ModerationPanel';
 import { CommentSeederPanel } from './components/CommentSeederPanel';
@@ -28,8 +28,25 @@ function getInitialTab(): TabKey {
   return 'preview';
 }
 
+function readInitialUiLang(): 'id' | 'en' {
+  try {
+    const q = new URLSearchParams(window.location.search || '').get('lang');
+    if (q === 'en' || q === 'id') return q;
+  } catch {
+    // ignore
+  }
+  try {
+    const saved = localStorage.getItem('komen_ui_lang');
+    if (saved === 'en' || saved === 'id') return saved;
+  } catch {
+    // ignore
+  }
+  return 'id';
+}
+
 export default function App() {
   const [tab, setTab] = useState<TabKey>(getInitialTab);
+  const [siteLang, setSiteLang] = useState<'id' | 'en'>(readInitialUiLang);
   const [config, setConfig] = useState<PublicConfig>({
     apiBase: window.location.origin,
     authRequired: false,
@@ -153,6 +170,19 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = siteLang;
+  }, [siteLang]);
+
+  const handleSetSiteLang = (next: 'id' | 'en') => {
+    setSiteLang(next);
+    try {
+      localStorage.setItem('komen_ui_lang', next);
+    } catch {
+      // ignore
+    }
+  };
+
   const switchTab = (next: TabKey) => {
     setTab(next);
     const urlMap: Record<TabKey, string> = {
@@ -266,67 +296,150 @@ export default function App() {
     }
   };
 
+  const isEn = siteLang === 'en';
   const navItems: Array<{ key: TabKey; label: string; icon: typeof MessageSquare; badge?: number }> = [
-    { key: 'preview', label: 'Widget Preview', icon: MessageSquare },
-    { key: 'admin', label: 'Moderation', icon: Shield, badge: stats.pending || undefined },
+    { key: 'preview', label: isEn ? 'Widget Preview' : 'Pratinjau Widget', icon: MessageSquare },
+    { key: 'admin', label: isEn ? 'Moderation' : 'Moderasi', icon: Shield, badge: stats.pending || undefined },
     { key: 'seeder', label: 'Seed Traction', icon: Sparkles },
-    { key: 'domains', label: 'Domains', icon: Globe },
-    { key: 'footer', label: 'Footer Manager', icon: LayoutTemplate },
-    { key: 'setup', label: 'Setup Guide', icon: BookOpen },
+    { key: 'domains', label: isEn ? 'Domains' : 'Domain', icon: Globe },
+    { key: 'footer', label: isEn ? 'Footer Manager' : 'Kelola Footer', icon: LayoutTemplate },
+    { key: 'setup', label: isEn ? 'Setup Guide' : 'Panduan Setup', icon: BookOpen },
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div className="flex flex-col items-start gap-0.5">
-            <div className="relative inline-flex items-baseline pb-1 text-xl font-extrabold tracking-[0.09em] leading-none">
+      {/* Main Header — identical structure, sizing, and behavior to frontpage */}
+      <header
+        role="banner"
+        className="sticky top-0 z-30 border-b border-slate-200 bg-white/96 backdrop-blur-sm"
+      >
+        <div className="mx-auto flex min-h-[50px] w-[min(1320px,calc(100%-24px))] flex-nowrap items-center justify-between gap-2 py-[7px] md:min-h-[82px] md:w-[min(1320px,calc(100%-clamp(52px,14vw,220px)))] md:gap-5 md:py-3">
+          <a
+            href="/"
+            aria-label="KOMEN — komen.web.id"
+            className="inline-flex shrink-0 flex-col items-start gap-[1px] leading-none no-underline md:gap-1"
+            style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}
+          >
+            <span className="relative inline-flex items-baseline pb-[2px] text-[19px] font-extrabold tracking-[0.05em] leading-none md:pb-[5px] md:text-[27px] md:tracking-[0.09em]">
               <span className="text-slate-900">KO</span>
               <span className="text-blue-600">MEN</span>
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full"
+                className="absolute inset-x-0 bottom-0 h-[2px] rounded-full md:h-[3px]"
                 style={{
-                  background:
-                    'linear-gradient(90deg, #0f172a 0%, #0f172a 39%, #2563eb 39%, #2563eb 100%)',
+                  background: 'linear-gradient(90deg, #0f172a 0%, #0f172a 39%, #2563eb 39%, #2563eb 100%)',
                 }}
               />
-            </div>
-            <p className="text-xs font-bold tracking-[0.05em] text-slate-600">komen.web.id</p>
-          </div>
+            </span>
+            <span className="text-[10px] font-bold tracking-[0.03em] text-slate-600 leading-[1.1] md:text-[13.5px] md:tracking-[0.05em]">
+              komen.web.id
+            </span>
+          </a>
 
-          <nav className="flex flex-wrap items-center gap-1.5">
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5 md:gap-2.5">
             <a
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 shadow-2xs mr-1"
+              href="/kelola"
+              className="inline-flex min-h-[32px] items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-[5px] text-[12.5px] font-semibold text-slate-900 no-underline transition hover:border-slate-400 hover:bg-slate-100 md:min-h-[46px] md:rounded-[11px] md:px-[18px] md:py-2.5 md:text-[16.5px]"
             >
-              🌐 Frontpage (/)
+              {isEn ? 'Manage Comments' : 'Kelola Komentar'}
             </a>
-            {navItems.map(({ key, label, icon: Icon, badge }) => (
+
+            <div
+              className="inline-flex shrink-0 items-center gap-[2px] rounded-lg border border-slate-300 bg-white p-[2px] md:gap-[3px] md:rounded-[10px] md:p-[3px]"
+              role="group"
+              aria-label={isEn ? 'Choose language' : 'Pilih bahasa'}
+            >
               <button
-                key={key}
                 type="button"
-                onClick={() => switchTab(key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  tab === key
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                onClick={() => handleSetSiteLang('id')}
+                aria-label="Bahasa Indonesia"
+                aria-pressed={!isEn}
+                title="Bahasa Indonesia"
+                className={`inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-[6px] px-1 py-[2px] transition md:min-h-[36px] md:min-w-[38px] md:rounded-[7px] md:px-[7px] md:py-1 ${
+                  !isEn
+                    ? 'bg-blue-50 opacity-100 shadow-[inset_0_0_0_1px_#93c5fd]'
+                    : 'bg-transparent opacity-55 hover:bg-slate-100 hover:opacity-95'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-                {badge ? (
-                  <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                    {badge}
-                  </span>
-                ) : null}
+                <svg className="block h-[11.5px] w-[17px] rounded-[2px] md:h-[15px] md:w-[22px]" viewBox="0 0 22 15" aria-hidden="true">
+                  <rect width="22" height="7.5" fill="#dc2626" />
+                  <rect y="7.5" width="22" height="7.5" fill="#ffffff" />
+                  <rect x="0.35" y="0.35" width="21.3" height="14.3" rx="1.6" fill="none" stroke="rgba(15,23,42,0.18)" strokeWidth="0.7" />
+                </svg>
               </button>
-            ))}
-          </nav>
+              <button
+                type="button"
+                onClick={() => handleSetSiteLang('en')}
+                aria-label="English"
+                aria-pressed={isEn}
+                title="English"
+                className={`inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-[6px] px-1 py-[2px] transition md:min-h-[36px] md:min-w-[38px] md:rounded-[7px] md:px-[7px] md:py-1 ${
+                  isEn
+                    ? 'bg-blue-50 opacity-100 shadow-[inset_0_0_0_1px_#93c5fd]'
+                    : 'bg-transparent opacity-55 hover:bg-slate-100 hover:opacity-95'
+                }`}
+              >
+                <svg className="block h-[11.5px] w-[17px] rounded-[2px] md:h-[15px] md:w-[22px]" viewBox="0 0 22 15" aria-hidden="true">
+                  <rect width="22" height="15" fill="#1d4ed8" />
+                  <path d="M0 0L22 15M22 0L0 15" stroke="#ffffff" strokeWidth="2.7" />
+                  <path d="M0 0L22 15M22 0L0 15" stroke="#dc2626" strokeWidth="1.35" />
+                  <path d="M11 0V15M0 7.5H22" stroke="#ffffff" strokeWidth="4.4" />
+                  <path d="M11 0V15M0 7.5H22" stroke="#dc2626" strokeWidth="2.5" />
+                  <rect x="0.35" y="0.35" width="21.3" height="14.3" rx="1.6" fill="none" stroke="rgba(15,23,42,0.18)" strokeWidth="0.7" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+      {/* Responsive Second-Level Header (internal page navigation) */}
+      <div
+        role="region"
+        aria-label={isEn ? 'Console & Setup Navigation' : 'Navigasi Konsol & Setup'}
+        className="border-b border-slate-200 bg-slate-100"
+      >
+        <div className="mx-auto flex min-h-0 w-[min(1320px,calc(100%-24px))] flex-wrap items-center justify-between gap-x-3.5 gap-y-1.5 py-[7px] md:min-h-[46px] md:w-[min(1320px,calc(100%-clamp(52px,14vw,220px)))] md:py-1.5">
+          <nav
+            aria-label={isEn ? 'Console & Setup Navigation' : 'Navigasi Konsol & Setup'}
+            className="flex w-full min-w-0 flex-wrap items-center gap-[5px] md:w-auto md:gap-x-1.5 md:gap-y-1"
+          >
+            <a
+              href="/"
+              className="inline-flex min-h-[32px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white/80 px-2.5 py-1 text-[12.5px] font-semibold text-slate-700 no-underline transition hover:border-slate-200 hover:bg-white hover:text-blue-700 md:min-h-[34px] md:flex-none md:border-transparent md:bg-transparent md:px-3 md:py-[5px] md:text-[14px]"
+            >
+              <Home className="h-3.5 w-3.5 shrink-0" />
+              {isEn ? 'Frontpage' : 'Beranda'}
+            </a>
+            {navItems.map(({ key, label, icon: Icon, badge }) => {
+              const isActive = tab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => switchTab(key)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex min-h-[32px] flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold transition md:min-h-[34px] md:flex-none md:px-3 md:py-[5px] md:text-[14px] ${
+                    isActive
+                      ? 'border-blue-300 bg-blue-50 text-blue-700 md:border-blue-200 md:bg-white'
+                      : 'border-slate-200 bg-white/80 text-slate-700 hover:border-slate-200 hover:bg-white hover:text-blue-700 md:border-transparent md:bg-transparent'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{label}</span>
+                  {badge ? (
+                    <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                      {badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
+
+      <main className="mx-auto w-[min(1320px,calc(100%-24px))] flex-1 py-6 md:w-[min(1320px,calc(100%-clamp(52px,14vw,220px)))]">
         {tab === 'preview' && (
           <WidgetPreview
             apiBase={config.apiBase}
@@ -410,7 +523,7 @@ export default function App() {
         </div>
       )}
 
-      <SiteFooter footerConfig={footerConfig} />
+      <SiteFooter footerConfig={footerConfig} lang={siteLang} />
     </div>
   );
 }
