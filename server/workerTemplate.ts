@@ -45,6 +45,22 @@ export function getCloudflareWorkerSource(): string {
   const ambilKodeWidgetHtmlLiteral = JSON.stringify(
     fs.readFileSync(path.resolve(process.cwd(), 'public/ambil-kode-widget.html'), 'utf8')
   );
+  const heroImageNames = [
+    'hero-emerald-editor.jpg',
+    'hero-midnight-editor.jpg',
+    'hero-terracotta-hijab.jpg',
+    'hero-violet-editor.jpg',
+    'hero-rose-noir-hijab.jpg',
+    'hero-oceanic-teal-editor.jpg',
+  ];
+  const heroImagesMap: Record<string, string> = {};
+  for (const name of heroImageNames) {
+    const imgPath = path.resolve(process.cwd(), 'public/images', name);
+    if (fs.existsSync(imgPath)) {
+      heroImagesMap[name] = fs.readFileSync(imgPath).toString('base64');
+    }
+  }
+  const heroImagesMapLiteral = JSON.stringify(heroImagesMap);
 
   return `// komen.web.id — Production Cloudflare Worker + D1
 // Includes:
@@ -246,6 +262,23 @@ export default {
             "Cache-Control": "public, max-age=86400",
           },
         });
+      }
+      if (path.startsWith("/images/") && request.method === "GET") {
+        const imgName = path.slice("/images/".length);
+        const heroImages = ${heroImagesMapLiteral};
+        const imgB64 = Object.prototype.hasOwnProperty.call(heroImages, imgName) ? heroImages[imgName] : "";
+        if (imgB64) {
+          const bin = atob(imgB64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return new Response(bytes, {
+            headers: {
+              "Content-Type": "image/jpeg",
+              "Cache-Control": "public, max-age=31536000, immutable",
+              "Cross-Origin-Resource-Policy": "cross-origin",
+            },
+          });
+        }
       }
 
       // 1. Embed Widget JS (auto-resizing iframe loader)
