@@ -3,11 +3,13 @@ import {
   ArrowRight,
   Check,
   Copy,
+  ExternalLink,
   FileText,
   Globe,
   Languages,
   Palette,
   RefreshCw,
+  RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
 import type { DomainRecord } from '../types';
@@ -19,6 +21,185 @@ interface WidgetPreviewProps {
   onGoToModeration: () => void;
   onNotify: (msg: string, tone?: 'ok' | 'err') => void;
 }
+
+interface WidgetColors {
+  bg: string;
+  surface: string;
+  text: string;
+  body: string;
+  muted: string;
+  border: string;
+  accent: string;
+  accentHover: string;
+}
+
+interface ThemePreset {
+  id: string;
+  name: string;
+  theme: 'light' | 'dark';
+  pageBg: string;
+  colors: WidgetColors;
+}
+
+const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'emerald',
+    name: 'Emerald Editorial',
+    theme: 'light',
+    pageBg: '#fdfbf7',
+    colors: {
+      bg: '#ffffff',
+      surface: '#f2f7f4',
+      text: '#0f291e',
+      body: '#1f3d2f',
+      muted: '#557164',
+      border: '#cfe3d8',
+      accent: '#059669',
+      accentHover: '#047857',
+    },
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight Glass',
+    theme: 'dark',
+    pageBg: '#0b1120',
+    colors: {
+      bg: '#111827',
+      surface: '#162033',
+      text: '#f8fafc',
+      body: '#cbd5e1',
+      muted: '#94a3b8',
+      border: '#293548',
+      accent: '#0ea5e9',
+      accentHover: '#0284c7',
+    },
+  },
+  {
+    id: 'terracotta',
+    name: 'Warm Terracotta',
+    theme: 'light',
+    pageBg: '#fffaf5',
+    colors: {
+      bg: '#ffffff',
+      surface: '#fef2e8',
+      text: '#2c1810',
+      body: '#4a2c20',
+      muted: '#8c6252',
+      border: '#f3d8c4',
+      accent: '#c2410c',
+      accentHover: '#9a3412',
+    },
+  },
+  {
+    id: 'violet',
+    name: 'Royal Violet',
+    theme: 'light',
+    pageBg: '#faf9ff',
+    colors: {
+      bg: '#ffffff',
+      surface: '#f3f0ff',
+      text: '#1e1b4b',
+      body: '#312e81',
+      muted: '#6b689c',
+      border: '#ddd6fe',
+      accent: '#7c3aed',
+      accentHover: '#6d28d9',
+    },
+  },
+  {
+    id: 'rose',
+    name: 'Rose Noir',
+    theme: 'dark',
+    pageBg: '#181216',
+    colors: {
+      bg: '#20181d',
+      surface: '#2a1f26',
+      text: '#fdf2f8',
+      body: '#f5d0fe',
+      muted: '#b894aa',
+      border: '#442e3b',
+      accent: '#e11d48',
+      accentHover: '#be123c',
+    },
+  },
+  {
+    id: 'oceanic',
+    name: 'Oceanic Teal',
+    theme: 'light',
+    pageBg: '#f7fbfc',
+    colors: {
+      bg: '#ffffff',
+      surface: '#ebf7f7',
+      text: '#0f2a2e',
+      body: '#1e464d',
+      muted: '#577b82',
+      border: '#c7e3e6',
+      accent: '#0d9488',
+      accentHover: '#0f766e',
+    },
+  },
+  {
+    id: 'crimson',
+    name: 'Crimson Studio',
+    theme: 'dark',
+    pageBg: '#16090d',
+    colors: {
+      bg: '#1f0d13',
+      surface: '#2b131b',
+      text: '#fef2f2',
+      body: '#fecdd3',
+      muted: '#c99ca6',
+      border: '#4a212e',
+      accent: '#dc2626',
+      accentHover: '#b91c1c',
+    },
+  },
+  {
+    id: 'teal-slate',
+    name: 'Teal Slate',
+    theme: 'dark',
+    pageBg: '#06181d',
+    colors: {
+      bg: '#092229',
+      surface: '#0e303a',
+      text: '#ecfeff',
+      body: '#cffafe',
+      muted: '#8ab7c2',
+      border: '#1a4a57',
+      accent: '#0891b2',
+      accentHover: '#0e7490',
+    },
+  },
+  {
+    id: 'amber',
+    name: 'Amber Espresso',
+    theme: 'dark',
+    pageBg: '#170f07',
+    colors: {
+      bg: '#1f150a',
+      surface: '#2b1e0f',
+      text: '#fffbeb',
+      body: '#fde68a',
+      muted: '#bfa582',
+      border: '#4a341b',
+      accent: '#d97706',
+      accentHover: '#b45309',
+    },
+  },
+];
+
+const COLOR_FIELDS: Array<{ key: keyof WidgetColors; attr: string; label: string }> = [
+  { key: 'bg', attr: 'data-bg', label: 'Background' },
+  { key: 'surface', attr: 'data-surface', label: 'Surface' },
+  { key: 'text', attr: 'data-text', label: 'Heading' },
+  { key: 'body', attr: 'data-body', label: 'Body Text' },
+  { key: 'muted', attr: 'data-muted', label: 'Muted' },
+  { key: 'border', attr: 'data-border', label: 'Border' },
+  { key: 'accent', attr: 'data-accent', label: 'Accent' },
+  { key: 'accentHover', attr: 'data-accent-hover', label: 'Hover' },
+];
+
+const DEFAULT_COLORS: WidgetColors = { ...THEME_PRESETS[0].colors };
 
 function sanitizeAttr(val: string): string {
   return String(val || '').replace(/["'<>\r\n]+/g, '').trim();
@@ -46,9 +227,8 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
   const [perPage, setPerPage] = useState<number>(2);
   const [jsonldEnabled, setJsonldEnabled] = useState(true);
   const [useCustomColors, setUseCustomColors] = useState(false);
-  const [customAccent, setCustomAccent] = useState('#2563eb');
-  const [customBg, setCustomBg] = useState('#ffffff');
-  const [customText, setCustomText] = useState('#0f172a');
+  const [activePresetId, setActivePresetId] = useState<string>('');
+  const [colors, setColors] = useState<WidgetColors>(DEFAULT_COLORS);
   const [autoDetectSnippet, setAutoDetectSnippet] = useState(false);
   const [includeVerify, setIncludeVerify] = useState(true);
   const [useMetaVerify, setUseMetaVerify] = useState(false);
@@ -65,6 +245,8 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
     typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false,
   );
   const mountRef = useRef<HTMLDivElement>(null);
+
+  const activePreset = activePresetId ? THEME_PRESETS.find((p) => p.id === activePresetId) : undefined;
 
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -142,6 +324,26 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
     };
   }, []);
 
+  const applyPreset = (preset: ThemePreset) => {
+    setActivePresetId(preset.id);
+    setTheme(preset.theme);
+    setColors({ ...preset.colors });
+    setUseCustomColors(true);
+  };
+
+  const resetColors = () => {
+    setActivePresetId('');
+    setUseCustomColors(false);
+    setTheme('light');
+    setColors({ ...DEFAULT_COLORS });
+  };
+
+  const updateColor = (key: keyof WidgetColors, value: string) => {
+    setActivePresetId('');
+    setUseCustomColors(true);
+    setColors((prev) => ({ ...prev, [key]: value }));
+  };
+
   const normalizedDomain = normalizeHostInput(selectedDomain);
   const effectivePreviewDomain = normalizedDomain || 'blog.example.com';
   const sanitizedSlug = sanitizeAttr(slug);
@@ -181,9 +383,11 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
       thread.dataset.turnstile = 'force';
     }
     if (useCustomColors) {
-      if (customAccent) thread.dataset.accent = customAccent;
-      if (customBg) thread.dataset.bg = customBg;
-      if (customText) thread.dataset.text = customText;
+      for (const f of COLOR_FIELDS) {
+        if (colors[f.key]) {
+          thread.dataset[f.key] = colors[f.key];
+        }
+      }
     }
     host.appendChild(thread);
 
@@ -211,9 +415,7 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
     jsonldEnabled,
     forceTurnstile,
     useCustomColors,
-    customAccent,
-    customBg,
-    customText,
+    colors,
     reloadTick,
   ]);
 
@@ -244,9 +446,11 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
     attrs.push('data-turnstile="force"');
   }
   if (useCustomColors) {
-    if (customAccent) attrs.push(`data-accent="${sanitizeAttr(customAccent)}"`);
-    if (customBg) attrs.push(`data-bg="${sanitizeAttr(customBg)}"`);
-    if (customText) attrs.push(`data-text="${sanitizeAttr(customText)}"`);
+    for (const f of COLOR_FIELDS) {
+      if (colors[f.key]) {
+        attrs.push(`${f.attr}="${sanitizeAttr(colors[f.key])}"`);
+      }
+    }
   }
 
   const attrStr = attrs.length ? ` ${attrs.join(' ')}` : '';
@@ -276,6 +480,10 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
   };
 
   const isDarkCanvas = theme === 'dark' || (theme === 'auto' && prefersDark);
+  const stagePageBg = useCustomColors && activePreset ? activePreset.pageBg : undefined;
+  const presetShareHref = `${lang === 'en' ? '/demo-widget.html' : '/ambil-kode-widget.html'}${
+    activePreset ? `?preset=${encodeURIComponent(activePreset.id)}` : ''
+  }#customized`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
@@ -283,7 +491,7 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <h2 className="text-sm font-semibold text-slate-900">Widget Simulator</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Test the live <code className="rounded bg-slate-100 px-1 py-0.5">/embed.js</code> widget across domains, slugs, themes, and custom options.
+            Test the live <code className="rounded bg-slate-100 px-1 py-0.5">/embed.js</code> widget across domains, slugs, 9 curated presets, and full 8-token colors.
           </p>
 
           <div className="mt-4 space-y-3.5">
@@ -385,16 +593,68 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
             </div>
 
             <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                  <Palette className="h-3.5 w-3.5 text-slate-400" />
+                  1-Click Theme Presets (9)
+                </label>
+                {useCustomColors && (
+                  <button
+                    type="button"
+                    onClick={resetColors}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 transition hover:text-slate-800"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {THEME_PRESETS.map((preset) => {
+                  const isActive = useCustomColors && activePresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => applyPreset(preset)}
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[11.5px] font-semibold transition last:odd:col-span-2 ${
+                        isActive
+                          ? 'border-blue-500 bg-blue-50 text-blue-800 ring-1 ring-blue-200'
+                          : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300 hover:bg-white'
+                      }`}
+                    >
+                      <span className="inline-flex shrink-0 items-center">
+                        <i
+                          className="block h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ background: preset.colors.accent }}
+                        />
+                        <i
+                          className="-ml-1.5 block h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ background: preset.colors.bg }}
+                        />
+                      </span>
+                      <span className="truncate">{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
               <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                <Palette className="h-3.5 w-3.5 text-slate-400" />
-                Theme (<code className="text-[11px]">data-theme</code>)
+                Base Mode (<code className="text-[11px]">data-theme</code>)
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['light', 'dark', 'auto'] as const).map((option) => (
                   <button
                     key={option}
                     type="button"
-                    onClick={() => setTheme(option)}
+                    onClick={() => {
+                      setTheme(option);
+                      if (activePreset && activePreset.theme !== option) {
+                        setActivePresetId('');
+                      }
+                    }}
                     className={`rounded-lg border px-2 py-1.5 text-xs font-medium uppercase transition ${
                       theme === option
                         ? 'border-blue-600 bg-blue-600 text-white'
@@ -460,7 +720,7 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
               >
                 <span className="inline-flex items-center gap-1.5">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
-                  Advanced Options (SEO, Colors, Verify)
+                  Advanced Options (SEO, 8 Colors, Verify)
                 </span>
                 <span className="text-[11px] text-slate-500">{showAdvanced ? 'Hide' : 'Show'}</span>
               </button>
@@ -534,38 +794,25 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
                       onChange={(e) => setUseCustomColors(e.target.checked)}
                       className="mt-0.5 rounded border-slate-300"
                     />
-                    <span>Custom widget colors</span>
+                    <span>Custom widget colors (all 8 tokens)</span>
                   </label>
 
                   {useCustomColors && (
-                    <div className="grid grid-cols-3 gap-2 pt-1">
-                      <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-600">
-                        Accent
-                        <input
-                          type="color"
-                          value={customAccent}
-                          onChange={(e) => setCustomAccent(e.target.value)}
-                          className="h-8 w-full cursor-pointer rounded border border-slate-300 bg-white p-0.5"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-600">
-                        Bg
-                        <input
-                          type="color"
-                          value={customBg}
-                          onChange={(e) => setCustomBg(e.target.value)}
-                          className="h-8 w-full cursor-pointer rounded border border-slate-300 bg-white p-0.5"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-600">
-                        Text
-                        <input
-                          type="color"
-                          value={customText}
-                          onChange={(e) => setCustomText(e.target.value)}
-                          className="h-8 w-full cursor-pointer rounded border border-slate-300 bg-white p-0.5"
-                        />
-                      </label>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      {COLOR_FIELDS.map((field) => (
+                        <label
+                          key={field.key}
+                          className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700"
+                        >
+                          <input
+                            type="color"
+                            value={colors[field.key]}
+                            onChange={(e) => updateColor(field.key, e.target.value)}
+                            className="h-6 w-6 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-0"
+                          />
+                          <span className="min-w-0 flex-1 truncate">{field.label}</span>
+                        </label>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -636,10 +883,11 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
           className={`rounded-xl border shadow-xs transition-colors ${
             isDarkCanvas ? 'border-slate-800 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'
           }`}
+          style={stagePageBg ? { backgroundColor: stagePageBg } : undefined}
         >
           <div
             className={`flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5 ${
-              isDarkCanvas ? 'border-slate-800' : 'border-slate-200'
+              isDarkCanvas ? 'border-white/10' : 'border-slate-200'
             }`}
           >
             <div className="min-w-0">
@@ -652,10 +900,27 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
               <h2 className="mt-0.5 text-base font-semibold">Live Embedded Thread</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {useCustomColors && activePreset && (
+                <a
+                  href={presetShareHref}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition hover:underline ${
+                    isDarkCanvas
+                      ? 'border-white/20 bg-white/10 text-slate-100'
+                      : 'border-blue-200 bg-blue-50 text-blue-700'
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: activePreset.colors.accent }}
+                  />
+                  {activePreset.name}
+                  <ExternalLink className="h-2.5 w-2.5 opacity-75" />
+                </a>
+              )}
               <span
                 className={`rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase ${
                   isDarkCanvas
-                    ? 'border-slate-700 bg-slate-800 text-slate-300'
+                    ? 'border-white/15 bg-white/5 text-slate-300'
                     : 'border-slate-200 bg-slate-50 text-slate-600'
                 }`}
               >
@@ -668,7 +933,7 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
                     : cacheStatus === 'MISS'
                       ? 'border-amber-200 bg-amber-50 text-amber-700'
                       : isDarkCanvas
-                        ? 'border-slate-700 bg-slate-800 text-slate-300'
+                        ? 'border-white/15 bg-white/5 text-slate-300'
                         : 'border-slate-200 bg-slate-50 text-slate-600'
                 }`}
               >
@@ -695,7 +960,7 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
           )}
 
           <div className="p-5 sm:p-6">
-            <div className={`mb-6 border-b pb-5 ${isDarkCanvas ? 'border-slate-800' : 'border-slate-100'}`}>
+            <div className={`mb-6 border-b pb-5 ${isDarkCanvas ? 'border-white/10' : 'border-slate-100'}`}>
               <h3 className={`text-lg font-bold ${isDarkCanvas ? 'text-slate-100' : 'text-slate-900'}`}>
                 {lang === 'en' ? 'Sample Article Page' : 'Contoh Halaman Artikel'}
               </h3>

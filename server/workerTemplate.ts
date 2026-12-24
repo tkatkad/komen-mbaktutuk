@@ -13,7 +13,7 @@ import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v9';
+export const WORKER_VERSION = '2026.12.24-v10';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));

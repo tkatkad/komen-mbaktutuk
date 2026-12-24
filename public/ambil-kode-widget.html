@@ -679,6 +679,10 @@
       margin-bottom: 16px;
     }
 
+    .preset-grid .preset-btn:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
     .preset-btn {
       display: flex;
       align-items: center;
@@ -1639,6 +1643,27 @@
           theme: 'light',
           pageBg: '#f7fbfc',
           colors: { bg: '#ffffff', surface: '#ebf7f7', text: '#0f2a2e', body: '#1e464d', muted: '#577b82', border: '#c7e3e6', accent: '#0d9488', accentHover: '#0f766e' }
+        },
+        {
+          id: 'crimson',
+          name: 'Crimson Studio',
+          theme: 'dark',
+          pageBg: '#16090d',
+          colors: { bg: '#1f0d13', surface: '#2b131b', text: '#fef2f2', body: '#fecdd3', muted: '#c99ca6', border: '#4a212e', accent: '#dc2626', accentHover: '#b91c1c' }
+        },
+        {
+          id: 'teal-slate',
+          name: 'Teal Slate',
+          theme: 'dark',
+          pageBg: '#06181d',
+          colors: { bg: '#092229', surface: '#0e303a', text: '#ecfeff', body: '#cffafe', muted: '#8ab7c2', border: '#1a4a57', accent: '#0891b2', accentHover: '#0e7490' }
+        },
+        {
+          id: 'amber',
+          name: 'Amber Espresso',
+          theme: 'dark',
+          pageBg: '#170f07',
+          colors: { bg: '#1f150a', surface: '#2b1e0f', text: '#fffbeb', body: '#fde68a', muted: '#bfa582', border: '#4a341b', accent: '#d97706', accentHover: '#b45309' }
         }
       ];
 
