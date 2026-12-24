@@ -380,7 +380,7 @@ export function renderCreativeIdeasBodyId(origin: string): string {
             Website undangan statis sering menempelkan form pihak ketiga yang tampilannya tidak serasi. Dengan palet warna kustom <code class="inline">data-*</code>, tamu dapat meninggalkan ucapan doa dan konfirmasi kehadiran yang langsung menyatu dengan desain undangan.
           </p>
           <div class="idea-how">
-            <strong>Teknis kunci:</strong> Pilih preset warna selaras di <a href="/demo-widget.html#customized">Demo Kustomisasi Tema</a> lalu tempel 2 baris snippet ke halaman undangan.
+            <strong>Teknis kunci:</strong> Pilih preset warna selaras di <a href="/ambil-kode-widget.html#customized">Demo Kustomisasi Tema</a> lalu tempel 2 baris snippet ke halaman undangan.
           </div>
         </article>
       </div>
@@ -495,7 +495,7 @@ export function renderCreativeIdeasBodyId(origin: string): string {
       </div>
       <div class="ideas-cta-actions">
         <a class="ideas-btn ideas-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-        <a class="ideas-btn" href="/demo-widget.html">Coba Demo Widget</a>
+        <a class="ideas-btn" href="/ambil-kode-widget.html">Coba Demo Widget</a>
         <a class="ideas-btn" href="/kelola">Buka Moderasi</a>
       </div>
     </section>

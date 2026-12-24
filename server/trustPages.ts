@@ -783,7 +783,6 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
     description: meta.description,
     canonicalUrl: canonical,
     idUrl: canonical,
-    enUrl: canonical,
     xDefaultUrl: canonical,
     breadcrumbs: [
       { name: 'Beranda', url: `${safeOrigin}/` },

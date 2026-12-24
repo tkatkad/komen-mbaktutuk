@@ -551,6 +551,7 @@ export default {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "no-store",
             "X-Frame-Options": "DENY",
+            "X-Robots-Tag": "noindex, nofollow",
           },
         });
       }
@@ -562,6 +563,7 @@ export default {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "no-store",
             "X-Frame-Options": "DENY",
+            "X-Robots-Tag": "noindex, nofollow",
           },
         });
       }
@@ -577,30 +579,28 @@ export default {
       }
 
       // 3c. Demo & Tester Pages (/ambil-kode-widget.html [ID], /demo-widget.html [EN])
-      if (
-        (path === "/ambil-kode-widget" ||
-          path === "/ambil-kode-widget/" ||
-          path === "/ambil-kode-widget.html") &&
-        request.method === "GET"
-      ) {
+      if (path === "/ambil-kode-widget" || path === "/ambil-kode-widget/") {
+        return Response.redirect(url.origin + "/ambil-kode-widget.html", 301);
+      }
+      if (path === "/ambil-kode-widget.html" && request.method === "GET") {
         return new Response(${ambilKodeWidgetHtmlLiteral}, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=300",
+            "Link": "<" + url.origin + "/ambil-kode-widget.html>; rel=\\"canonical\\"",
           },
         });
       }
 
-      if (
-        (path === "/demo-widget" ||
-          path === "/demo-widget/" ||
-          path === "/demo-widget.html") &&
-        request.method === "GET"
-      ) {
+      if (path === "/demo-widget" || path === "/demo-widget/") {
+        return Response.redirect(url.origin + "/demo-widget.html", 301);
+      }
+      if (path === "/demo-widget.html" && request.method === "GET") {
         return new Response(${demoWidgetHtmlLiteral}, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=300",
+            "Link": "<" + url.origin + "/demo-widget.html>; rel=\\"canonical\\"",
           },
         });
       }

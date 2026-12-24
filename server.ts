@@ -1063,7 +1063,16 @@ async function createApp(): Promise<void> {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.send(getOwnerManageHTML());
+  });
+
+  app.use((req, res, next) => {
+    if (req.path === '/ambil-kode-widget.html' || req.path === '/demo-widget.html') {
+      const origin = resolveOrigin(req);
+      res.setHeader('Link', `<${origin}${req.path}>; rel="canonical"`);
+    }
+    next();
   });
 
   app.get(['/ambil-kode-widget', '/ambil-kode-widget/'], (_req, res) => {

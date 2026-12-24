@@ -543,17 +543,19 @@ export interface StandardSeoOptions {
   description: string;
   canonicalUrl: string;
   idUrl: string;
-  enUrl: string;
+  enUrl?: string;
   xDefaultUrl?: string;
   ogType?: 'website' | 'article';
   breadcrumbs: Array<{ name: string; url: string }>;
   faqs?: Array<{ question: string; answer: string }>;
+  extraGraph?: Record<string, unknown>[];
 }
 
 export function buildStandardSeoMetaAndJsonLd(opts: StandardSeoOptions): string {
   const isEn = opts.lang === 'en';
   const xDef = opts.xDefaultUrl || opts.idUrl;
   const ogType = opts.ogType || 'website';
+  const hasDistinctEn = Boolean(opts.enUrl && opts.enUrl !== opts.idUrl);
   const graph: Record<string, unknown>[] = [
     {
       '@type': 'WebPage',
@@ -568,6 +570,7 @@ export function buildStandardSeoMetaAndJsonLd(opts: StandardSeoOptions): string 
         url: 'https://komen.web.id/',
       },
     },
+    ...(opts.extraGraph || []),
     {
       '@type': 'BreadcrumbList',
       itemListElement: opts.breadcrumbs.map((b, i) => ({
@@ -592,18 +595,22 @@ export function buildStandardSeoMetaAndJsonLd(opts: StandardSeoOptions): string 
     });
   }
   const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+  const enAlternateTag = hasDistinctEn
+    ? `\n  <link rel="alternate" hreflang="en" href="${escapeSeoAttr(opts.enUrl!)}" />`
+    : '';
+  const ogLocaleAltTag = hasDistinctEn
+    ? `\n  <meta property="og:locale:alternate" content="${isEn ? 'id_ID' : 'en_US'}" />`
+    : '';
   return `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="${escapeSeoAttr(opts.canonicalUrl)}" />
-  <link rel="alternate" hreflang="id" href="${escapeSeoAttr(opts.idUrl)}" />
-  <link rel="alternate" hreflang="en" href="${escapeSeoAttr(opts.enUrl)}" />
+  <link rel="alternate" hreflang="id" href="${escapeSeoAttr(opts.idUrl)}" />${enAlternateTag}
   <link rel="alternate" hreflang="x-default" href="${escapeSeoAttr(xDef)}" />
   <meta property="og:type" content="${ogType}" />
   <meta property="og:site_name" content="komen.web.id" />
   <meta property="og:url" content="${escapeSeoAttr(opts.canonicalUrl)}" />
   <meta property="og:title" content="${escapeSeoAttr(opts.title)}" />
   <meta property="og:description" content="${escapeSeoAttr(opts.description)}" />
-  <meta property="og:locale" content="${isEn ? 'en_US' : 'id_ID'}" />
-  <meta property="og:locale:alternate" content="${isEn ? 'id_ID' : 'en_US'}" />
+  <meta property="og:locale" content="${isEn ? 'en_US' : 'id_ID'}" />${ogLocaleAltTag}
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeSeoAttr(opts.title)}" />
   <meta name="twitter:description" content="${escapeSeoAttr(opts.description)}" />

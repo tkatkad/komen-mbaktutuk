@@ -1009,7 +1009,7 @@ export function renderMenfessHTML(lang: MenfessLang, origin: string): string {
         </div>
         <div class="cta-actions">
           <a class="btn btn-light" href="/#cara-pasang">${isEn ? 'Install Free Widget' : 'Pasang Widget Gratis'}</a>
-          <a class="btn btn-outline" href="/demo-widget.html">${isEn ? 'Try Live Demo' : 'Buka Demo'}</a>
+          <a class="btn btn-outline" href="${isEn ? '/demo-widget.html' : '/ambil-kode-widget.html'}">${isEn ? 'Try Live Demo' : 'Buka Demo'}</a>
         </div>
       </section>
     </article>

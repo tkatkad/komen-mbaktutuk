@@ -55,9 +55,39 @@ export function getWorkerLandingTemplate(origin: string): string {
     description: homeDesc,
     canonicalUrl: `${safeOrigin}/`,
     idUrl: `${safeOrigin}/`,
-    enUrl: `${safeOrigin}/demo-widget.html`,
     xDefaultUrl: `${safeOrigin}/`,
     breadcrumbs: [{ name: 'Beranda', url: `${safeOrigin}/` }],
+    extraGraph: [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'komen.web.id — Widget Komentar Gratis',
+        url: `${safeOrigin}/`,
+        inLanguage: 'id',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'All',
+        browserRequirements: 'Membutuhkan browser web modern & JavaScript',
+        isAccessibleForFree: true,
+        description: homeDesc,
+        featureList: [
+          '100% gratis dan bebas iklan',
+          'Snippet embed 2 baris di bawah 4 KB gzip',
+          'Tanpa login atau pendaftaran akun pembaca',
+          'Moderasi pra-tayang tanpa password di /kelola',
+          'Mendukung Blogger, WordPress, HTML statis, Astro, Hugo, dan Cloudflare Pages',
+          'Markup SEO Schema.org Comment JSON-LD bawaan',
+        ],
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'IDR',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'komen.web.id',
+          url: `${safeOrigin}/`,
+        },
+      },
+    ],
     faqs: [
       {
         question: 'Berapa ukuran script widget komentar komen.web.id?',
@@ -1521,7 +1551,7 @@ export function getWorkerLandingTemplate(origin: string): string {
                     <svg class="demo-live-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="10 8 15 12 10 16"/></svg>
                     <strong id="demo-head-label">Live Preview &bull; Bisa diklik</strong>
                     <span class="demo-preset-sep" aria-hidden="true">&bull;</span>
-                    <a class="demo-preset-link" id="demo-preset-name" href="/demo-widget.html?preset=emerald#customized" title="Buka &amp; kustomisasi tema ini">Emerald Editorial</a>
+                    <a class="demo-preset-link" id="demo-preset-name" href="/ambil-kode-widget.html?preset=emerald#customized" title="Buka &amp; kustomisasi tema ini">Emerald Editorial</a>
                   </div>
                 </div>
                 <div class="demo-controls">
@@ -2973,8 +3003,9 @@ export function getWorkerLandingTemplate(origin: string): string {
         demoFrame.classList.toggle('is-dark', preset.isDark);
         if (demoWidget) demoWidget.classList.toggle('is-dark', preset.isDark);
         if (demoPresetName) {
+          var presetBase = (typeof getSiteLang === 'function' && getSiteLang() === 'en') ? '/demo-widget.html' : '/ambil-kode-widget.html';
           demoPresetName.textContent = preset.name;
-          demoPresetName.setAttribute('href', '/demo-widget.html?preset=' + encodeURIComponent(preset.id) + '#customized');
+          demoPresetName.setAttribute('href', presetBase + '?preset=' + encodeURIComponent(preset.id) + '#customized');
         }
         for (var u = 0; u < themeBtns.length; u++) {
           var tMode = themeBtns[u].getAttribute('data-demo-theme');
@@ -3264,7 +3295,12 @@ export function getWorkerLandingTemplate(origin: string): string {
             pEl.setAttribute('placeholder', dict[pk]);
           }
         }
-        if (demoPresetName) demoPresetName.setAttribute('title', dict.presetLinkTitle);
+        if (demoPresetName) {
+          var presetLangBase = lang === 'en' ? '/demo-widget.html' : '/ambil-kode-widget.html';
+          var curPreset = DEMO_PRESETS[demoPresetIdx % DEMO_PRESETS.length];
+          demoPresetName.setAttribute('title', dict.presetLinkTitle);
+          if (curPreset) demoPresetName.setAttribute('href', presetLangBase + '?preset=' + encodeURIComponent(curPreset.id) + '#customized');
+        }
         renderGenNote();
         syncWidgetSnippet();
         setDemoLang(lang);
@@ -3326,7 +3362,6 @@ export function getPublicUsersTemplate(origin: string = ''): string {
     description: dirDesc,
     canonicalUrl: `${safeOrigin}/pengguna`,
     idUrl: `${safeOrigin}/pengguna`,
-    enUrl: `${safeOrigin}/pengguna`,
     xDefaultUrl: `${safeOrigin}/pengguna`,
     breadcrumbs: [
       { name: 'Beranda', url: `${safeOrigin}/` },

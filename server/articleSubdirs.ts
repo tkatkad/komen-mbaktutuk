@@ -166,7 +166,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>Gratis Selamanya dan Bebas Iklan Pihak Ketiga:</strong> Tidak ada spanduk iklan yang merusak kredibilitas situs bisnis atau artikel editorial Anda, dan tidak ada batas kuota komentar harian.</li>
         <li><strong>Tanpa Daftar Akun Pembaca:</strong> Pengunjung cukup mengetik nama dan komentarnya; balasan berantai (1 tingkat), tombol suka (&hearts;), dan kolom kontak opsional (yang hanya terlihat privat oleh pemilik situs) langsung siap dipakai.</li>
         <li><strong>Moderasi Pra-Tayang Tanpa Password:</strong> Seluruh komentar masuk ditahan terlebih dahulu dan hanya tampil setelah Anda setujui melalui halaman <a href="/kelola">/kelola</a> atau notifikasi 1-klik Telegram—cukup dengan tag verifikasi <code class="inline">&lt;meta name="komen-verify"&gt;</code> di domain Anda tanpa perlu mengingat kata sandi baru.</li>
-        <li><strong>Selaras dengan Desain Terang maupun Gelap:</strong> Tersedia atribut <code class="inline">data-theme="light|dark|auto"</code> serta 8 token warna kustom yang dapat diracik langsung di <a href="/demo-widget.html#customized">Demo Kustomisasi Tema</a>.</li>
+        <li><strong>Selaras dengan Desain Terang maupun Gelap:</strong> Tersedia atribut <code class="inline">data-theme="light|dark|auto"</code> serta 8 token warna kustom yang dapat diracik langsung di <a href="/ambil-kode-widget.html#customized">Demo Kustomisasi Tema</a>.</li>
       </ul>
 
       <div class="art-closing-box">
@@ -176,7 +176,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Sekarang &mdash; Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Moderasi</a>
         </div>
       </div>
@@ -412,7 +412,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Buat Kode Gratis</a>
-          <a class="art-btn" href="/demo-widget.html#customized">Kustomisasi Warna</a>
+          <a class="art-btn" href="/ambil-kode-widget.html#customized">Kustomisasi Warna</a>
           <a class="art-btn" href="/kelola">Buka Moderasi</a>
         </div>
       </div>
@@ -597,7 +597,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       </ul>
 
       <p>
-        Lihat pula panduan praktis kami untuk <a href="/form-komentar/form-komentar-website-tanpa-backend-github-pages-astro-hugo-notion">Website Tanpa Backend (Astro, Hugo, GitHub Pages, Notion)</a> atau coba langsung generator atribut di halaman <a href="/demo-widget.html#customized">Demo Kustomisasi Tema</a>.
+        Lihat pula panduan praktis kami untuk <a href="/form-komentar/form-komentar-website-tanpa-backend-github-pages-astro-hugo-notion">Website Tanpa Backend (Astro, Hugo, GitHub Pages, Notion)</a> atau coba langsung generator atribut di halaman <a href="/ambil-kode-widget.html#customized">Demo Kustomisasi Tema</a>.
       </p>
 
       <div class="art-closing-box">
@@ -606,7 +606,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
           <p>Ringan di bawah 4 KB gzip, gratis selamanya tanpa batas domain, bebas iklan, dan siap pakai di templat distribusi publik.</p>
         </div>
         <div class="art-closing-actions">
-          <a class="art-btn art-btn-primary" href="/demo-widget.html">Uji Snippet di Demo</a>
+          <a class="art-btn art-btn-primary" href="/ambil-kode-widget.html">Uji Snippet di Demo</a>
           <a class="art-btn" href="/#cara-pasang">Lihat Dokumentasi Pasang</a>
           <a class="art-btn" href="/kelola">Portal Pemilik Domain</a>
         </div>
@@ -813,7 +813,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Gratis Sekarang</a>
-          <a class="art-btn" href="/demo-widget.html">Lihat Demo Widget</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Lihat Demo Widget</a>
           <a class="art-btn" href="/kelola">Buka Moderasi</a>
         </div>
       </div>
@@ -1036,7 +1036,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
           <a class="art-btn" href="/kelola">Coba Portal Moderasi</a>
-          <a class="art-btn" href="/demo-widget.html">Lihat Demo Langsung</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Lihat Demo Langsung</a>
         </div>
       </div>
     `,
@@ -1240,7 +1240,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Sekarang</a>
-          <a class="art-btn" href="/demo-widget.html">Lihat Demo Widget</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Lihat Demo Widget</a>
           <a class="art-btn" href="/kelola">Buka Moderasi</a>
         </div>
       </div>
@@ -1486,7 +1486,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Sekarang &mdash; Gratis</a>
-          <a class="art-btn" href="/demo-widget.html#customized">Coba Demo Kustomisasi</a>
+          <a class="art-btn" href="/ambil-kode-widget.html#customized">Coba Demo Kustomisasi</a>
           <a class="art-btn" href="/kelola">Buka Moderasi</a>
         </div>
       </div>
@@ -1692,7 +1692,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Sekarang</a>
-          <a class="art-btn" href="/demo-widget.html">Buka Demo Kustomisasi</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Buka Demo Kustomisasi</a>
           <a class="art-btn" href="/kelola">Kelola Komentar Anda</a>
         </div>
       </div>
@@ -1988,7 +1988,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2115,7 +2115,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2237,7 +2237,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2355,7 +2355,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2438,7 +2438,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
 
       <h2>1. Menyelaraskan Palet Warna dengan Estetika Undangan</h2>
       <p>
-        Melalui <a href="/demo-widget.html#customized">Demo Kustomisasi Tema</a>, Anda dapat mencocokkan token warna widget dengan palet undangan Anda:
+        Melalui <a href="/ambil-kode-widget.html#customized">Demo Kustomisasi Tema</a>, Anda dapat mencocokkan token warna widget dengan palet undangan Anda:
       </p>
       <ul class="art-list">
         <li><strong>Pemilihan Preset Warna Harmonis:</strong> Pilih nuansa warna emas hangat, rose gold, mint lembut, atau monokrom elegan agar widget tidak terlihat kaku.</li>
@@ -2473,7 +2473,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html#customized">Kustomisasi Warna Tema</a>
+          <a class="art-btn" href="/ambil-kode-widget.html#customized">Kustomisasi Warna Tema</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2598,7 +2598,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2728,7 +2728,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2847,7 +2847,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -2962,7 +2962,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -3081,7 +3081,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
-          <a class="art-btn" href="/demo-widget.html">Coba Demo Interaktif</a>
+          <a class="art-btn" href="/ambil-kode-widget.html">Coba Demo Interaktif</a>
           <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
         </div>
       </div>
@@ -4376,20 +4376,20 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
     </section>
 
     <section class="hub-roadmap">
-      <h3>${isEn ? 'Upcoming Topics in This Series' : 'Topik Berikutnya dalam Seri Ini'}</h3>
+      <h3>${isEn ? 'Featured Deep-Dives in This Series' : 'Panduan Lanjutan Pilihan dalam Seri Ini'}</h3>
       <p>${isEn
-        ? 'Additional step-by-step essays are being prepared to help publishers launch faster, cleaner reader discussions:'
-        : 'Seri tulisan berikutnya disiapkan secara bertahap untuk membantu pemilik blog dan situs web menjaga interaksi pembaca tanpa membebani performa halaman:'}</p>
+        ? 'All core technical and editorial guides are now live. Start with these high-impact tutorials:'
+        : 'Seluruh topik utama dalam seri ini sudah terbit. Pelajari panduan lanjutan berikut sesuai kebutuhan situs Anda:'}</p>
       <ul>
-        <li>${isEn
-          ? 'How structured Schema.org reader discussions support search visibility'
-          : 'Dampak diskusi pembaca dan markup Schema.org terhadap kesehatan SEO halaman'}</li>
-        <li>${isEn
-          ? 'Comment moderation ethics &amp; practical community safety checklist for publishers'
-          : 'Checklist etika moderasi komentar sehat dan aman bagi pemilik website'}</li>
-        <li>${isEn
-          ? 'Building micro-forums, feature voting boards, and small-business inquiry pages from one comment form'
-          : 'Ide pemanfaatan form komentar untuk forum mikro, papan aspirasi, hingga katalog usaha'} &mdash; <a href="/ide-kreatif">${isEn ? 'Browse 10 creative ideas now' : 'Lihat 10 ide kreatif sekarang'}</a></li>
+        ${isEn
+          ? `<li><a href="/comment-form/impact-of-reader-comments-on-seo-schema-org">How Reader Comments &amp; Schema.org Markup Strengthen SEO</a></li>
+        <li><a href="/comment-form/comment-moderation-ethics-and-safety-checklist-for-publishers">Publisher’s Checklist: Comment Moderation Ethics &amp; Spam Safety</a></li>
+        <li><a href="/comment-form/building-micro-forum-website-from-scratch">Building a Micro-Forum Website from Scratch Without a Database</a></li>
+        <li><a href="/comment-form/ready-to-use-template-gallery-forum-guestbook-voting-umkm">Ready-to-Use Template Gallery: Voting Boards, Guestbooks &amp; SMB Catalogs</a></li>`
+          : `<li><a href="/form-komentar/dampak-komentar-pembaca-terhadap-seo-website-schema-org">Dampak Komentar Pembaca &amp; Markup Schema.org terhadap SEO Website</a></li>
+        <li><a href="/form-komentar/checklist-etika-dan-aturan-moderasi-komentar-pemilik-situs">Checklist Etika &amp; Aturan Moderasi Komentar untuk Pemilik Situs</a></li>
+        <li><a href="/form-komentar/membuat-website-forum-mikro">Membuat Website Forum Mikro dari Nol Tanpa Database</a></li>
+        <li><a href="/ide-kreatif">10 Ide Kreatif Memanfaatkan Form Komentar Gratis</a></li>`}
       </ul>
     </section>
 
@@ -4402,7 +4402,7 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
       </div>
       <div class="art-closing-actions">
         <a class="art-btn art-btn-primary" href="/#cara-pasang">${isEn ? 'Install Widget Free' : 'Pasang Sekarang'}</a>
-        <a class="art-btn" href="/demo-widget.html">${isEn ? 'Open Interactive Demo' : 'Buka Demo Widget'}</a>
+        <a class="art-btn" href="${isEn ? '/demo-widget.html' : '/ambil-kode-widget.html'}">${isEn ? 'Open Interactive Demo' : 'Ambil Kode &amp; Demo'}</a>
       </div>
     </section>
   </main>
@@ -4579,7 +4579,9 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
 
   const articleSchemaJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    '@type': 'TechArticle',
+    proficiencyLevel: 'Beginner',
+    articleSection: category,
     headline: h1,
     description,
     inLanguage: lang,
@@ -4587,6 +4589,25 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
     author: { '@type': 'Organization', name: byline || 'komen.web.id' },
     publisher: { '@type': 'Organization', name: 'komen.web.id', url: `${safeOrigin}/` },
   }).replace(/</g, '\\u003c');
+
+  const artIdx = SUBDIR_ARTICLES.findIndex((a) => a.idSlug === article.idSlug);
+  const relatedArticles = [1, 2, 3]
+    .map((offset) => SUBDIR_ARTICLES[(artIdx + offset) % SUBDIR_ARTICLES.length])
+    .filter((a) => a && a.idSlug !== article.idSlug);
+  const relatedHtml = relatedArticles.length
+    ? `\n      <section class="hub-roadmap" aria-label="${isEn ? 'Related guides' : 'Panduan terkait'}">
+        <h3>${isEn ? 'Related Guides in This Series' : 'Panduan Terkait Lainnya'}</h3>
+        <ul>
+          ${relatedArticles
+            .map((rel) => {
+              const relHref = isEn ? `/comment-form/${rel.enSlug}` : `/form-komentar/${rel.idSlug}`;
+              const relTitle = isEn ? rel.titleEn : rel.titleId;
+              return `<li><a href="${relHref}">${escapeHtml(relTitle)}</a></li>`;
+            })
+            .join('\n          ')}
+        </ul>
+      </section>`
+    : '';
 
   const html = `<!doctype html>
 <html lang="${lang}">
@@ -4624,7 +4645,7 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
 
       <div class="art-body">
         ${bodyHtml}
-      </div>
+      </div>${relatedHtml}
     </article>
   </main>
   ${renderSharedFooterHTML(safeOrigin, lang)}

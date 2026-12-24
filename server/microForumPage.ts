@@ -520,7 +520,7 @@ function getCategories(lang: MicroForumLang): FeedbackCategory[] {
       title: 'Permintaan Fitur & Kustomisasi Widget',
       desc: 'Ajukan saran tema warna, dukungan bahasa baru, preset tampilan, atau atribut pengembang yang paling Anda butuhkan di komen.web.id.',
       tips: 'Sebutkan platform situs Anda (HTML, Astro, WordPress, Blogger) serta manfaat fitur tersebut bagi pembaca.',
-      href: '/demo-widget.html#customized',
+      href: '/ambil-kode-widget.html#customized',
       linkLabel: 'Buka Demo Tema',
     },
     {
@@ -688,7 +688,7 @@ export function renderMicroForumHTML(lang: MicroForumLang, origin: string): stri
       <div class="hero-actions">
         <a class="btn btn-primary" href="#${threadAnchorId}">${isEn ? 'Post Feedback or Bug Report' : 'Tulis Aspirasi / Laporan Bug'}</a>
         <a class="btn btn-dark" href="/kelola">${isEn ? 'Open /kelola Panel' : 'Buka Panel Kelola'}</a>
-        <a class="btn" href="/demo-widget.html">${isEn ? 'Try Widget Demo' : 'Coba Demo Widget'}</a>
+        <a class="btn" href="${isEn ? '/demo-widget.html' : '/ambil-kode-widget.html'}">${isEn ? 'Try Widget Demo' : 'Coba Demo Widget'}</a>
       </div>
     </section>
 
