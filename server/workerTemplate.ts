@@ -8,6 +8,7 @@ import { getTrustPageHTML, getRobotsTxt, getSitemapXml } from './trustPages.ts';
 import { getAllSubdirHtmlMap } from './articleSubdirs.ts';
 import { getAllMicroForumHtmlMap } from './microForumPage.ts';
 import { getAllMenfessHtmlMap } from './menfessPage.ts';
+import { getAllCommunityHtmlMap } from './communityHubPage.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
@@ -28,6 +29,7 @@ export function getCloudflareWorkerSource(): string {
   const subdirHtmlMapLiteral = JSON.stringify(getAllSubdirHtmlMap('https://komen.web.id'));
   const microForumHtmlMapLiteral = JSON.stringify(getAllMicroForumHtmlMap('https://komen.web.id'));
   const menfessHtmlMapLiteral = JSON.stringify(getAllMenfessHtmlMap('https://komen.web.id'));
+  const communityHtmlMapLiteral = JSON.stringify(getAllCommunityHtmlMap('https://komen.web.id'));
   const adsTxtLiteral = JSON.stringify(ADSENSE_ADS_TXT);
   const robotsTxtLiteral = JSON.stringify(getRobotsTxt('https://komen.web.id'));
   const sitemapXmlLiteral = JSON.stringify(getSitemapXml('https://komen.web.id'));
@@ -496,6 +498,23 @@ export default {
         const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
         if (Object.prototype.hasOwnProperty.call(menfessMap, path)) {
           return new Response(menfessMap[path].split("https://komen.web.id").join(safeOrigin), {
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
+        }
+      }
+
+      if (
+        (path === "/komunitas" || path === "/komunitas/" ||
+          path === "/community" || path === "/community/") &&
+        request.method === "GET"
+      ) {
+        const communityMap = ${communityHtmlMapLiteral};
+        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
+        if (Object.prototype.hasOwnProperty.call(communityMap, path)) {
+          return new Response(communityMap[path].split("https://komen.web.id").join(safeOrigin), {
             headers: {
               "Content-Type": "text/html; charset=utf-8",
               "Cache-Control": "public, max-age=300",

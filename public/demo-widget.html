@@ -981,8 +981,8 @@
     }
     .footer-grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr 1fr;
-      gap: 40px;
+      grid-template-columns: 1.45fr 1fr 1fr 1fr;
+      gap: 36px;
       align-items: start;
       margin-bottom: 36px;
     }
@@ -990,6 +990,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
     }
     .footer-heading {
       font-size: 13.5px;
@@ -1005,7 +1006,7 @@
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
     }
     .footer-links-list li {
       margin: 0;
@@ -1016,7 +1017,7 @@
       font-size: 15px;
       line-height: 1.65;
       margin: 8px 0 0;
-      max-width: 380px;
+      max-width: 340px;
     }
     .footer-bottom-bar {
       border-top: 1px solid #1e293b;
@@ -1039,7 +1040,17 @@
       display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 12px;
+      gap: 8px 14px;
+    }
+    .footer-bottom-link {
+      color: #cbd5e1 !important;
+      font-weight: 600;
+    }
+    .footer-bottom-link:hover {
+      color: #60a5fa !important;
+    }
+    .footer-bottom-sep {
+      color: #475569;
     }
     .footer-brand-wrap .brand-word .bw-a {
       color: #f8fafc !important;
@@ -1054,22 +1065,39 @@
       color: #94a3b8 !important;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .footer-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 32px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px 24px;
       }
       .footer-col:first-child {
         grid-column: 1 / -1;
       }
+      .footer-brand-desc {
+        max-width: 560px;
+      }
     }
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .footer-grid {
         grid-template-columns: 1fr;
-        gap: 28px;
+        gap: 24px;
       }
       .footer-col:first-child {
         grid-column: auto;
+      }
+      .footer-links-list {
+        gap: 4px;
+      }
+      .footer-links-list a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 4px 0;
+      }
+      .footer-bottom-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
       }
       .site-footer {
         padding: 40px 0 24px;
@@ -1495,32 +1523,30 @@
               <span class="brand-sub">komen.web.id</span>
             </a>
           </div>
-          <p class="footer-brand-desc">Ultra-lightweight (&lt; 4 KB gzip), fast, and privacy-first comment widget for websites and blogs. Zero accounts needed for readers, spam-free moderation, and ad-free.</p>
+          <p class="footer-brand-desc">Free comment widget under 4 KB gzip, fast and privacy-first for websites and blogs. No reader accounts needed, spam-free moderation, and ad-free.</p>
         </div>
 
         <div class="footer-col">
-          <h3 class="footer-heading">Features &amp; Directory</h3>
+          <h3 class="footer-heading">Product &amp; Setup</h3>
           <ul class="footer-links-list">
-            <li><a href="/">Home</a></li>
             <li><a href="/#cara-pasang">Install Widget</a></li>
-            <li><a href="/ambil-kode-widget.html" data-save-ui-lang="id">Get Widget Code (ID)</a></li>
-            <li><a href="/demo-widget.html" data-save-ui-lang="en">Free Comment Widget Demo (EN)</a></li>
+            <li><a href="/demo-widget.html" data-save-ui-lang="en">Live Demo &amp; Code</a></li>
             <li><a href="/kelola">Owner Moderation</a></li>
-            <li><a href="/pengguna">User Sites Directory</a></li>
-            <li><a href="/trending-topics-100-indonesia">Trending Top 100 (ID)</a></li>
-            <li><a href="/trending-topics-100-english">Trending Top 100 (EN)</a></li>
-            <li><a href="/ide-kreatif">Creative Ideas with a Free Comment Form</a></li>
-            <li><a href="/form-komentar" data-save-ui-lang="id">Comment Form Articles (ID)</a></li>
-            <li><a href="/comment-form" data-save-ui-lang="en">Comment Form Guides (EN)</a></li>
-            <li><a href="/forum-mikro/" data-save-ui-lang="id">User Feedback Forum (ID)</a></li>
-            <li><a href="/micro-forum/" data-save-ui-lang="en">User Service Forum (EN)</a></li>
-            <li><a href="/menfess" data-save-ui-lang="id">Menfess Wall (ID)</a></li>
-            <li><a href="/confession" data-save-ui-lang="en">Confession Wall (EN)</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <h3 class="footer-heading">Legal &amp; Information</h3>
+          <h3 class="footer-heading">Proof &amp; Guides</h3>
+          <ul class="footer-links-list">
+            <li><a href="/pengguna">User Sites Directory</a></li>
+            <li><a href="/trending-topics-100-english">Trending Top 100</a></li>
+            <li><a href="/comment-form" data-save-ui-lang="en">Guides &amp; Articles</a></li>
+            <li><a href="/community" data-save-ui-lang="en">Community &amp; Archive</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3 class="footer-heading">Legal &amp; Info</h3>
           <ul class="footer-links-list">
             <li><a href="/tentang">About Us</a></li>
             <li><a href="/kontak">Contact</a></li>
@@ -1535,7 +1561,9 @@
       <div class="footer-bottom-bar">
         <span>&copy; 2026 komen.web.id &bull; All rights reserved.</span>
         <div class="footer-bottom-links">
-          <span>Lightweight, fast, and ad-free comment engine.</span>
+          <span>Lightweight, fast, and ad-free comment widget.</span>
+          <span class="footer-bottom-sep" aria-hidden="true">&bull;</span>
+          <a class="footer-bottom-link" href="/ambil-kode-widget.html" hreflang="id" data-save-ui-lang="id">Versi Indonesia</a>
         </div>
       </div>
     </div>

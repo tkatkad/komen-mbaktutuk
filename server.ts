@@ -20,6 +20,7 @@ import { getTrustPageHTML, getRobotsTxt, getSitemapXml, type TrustPageSlug } fro
 import { renderSubdirHubHTML, renderSubdirArticleHTML } from './server/articleSubdirs.ts';
 import { renderMicroForumHTML } from './server/microForumPage.ts';
 import { renderMenfessHTML } from './server/menfessPage.ts';
+import { renderCommunityHubHTML } from './server/communityHubPage.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './server/brandAssets.ts';
 import { currentFooterConfig, updateCurrentFooterConfig, SHARED_FOOTER_CSS, renderSharedFooterHTML } from './server/footerAssets.ts';
@@ -1024,6 +1025,18 @@ async function createApp(): Promise<void> {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.send(renderMenfessHTML('en', resolveOrigin(req)));
+  });
+
+  app.get(['/komunitas', '/komunitas/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderCommunityHubHTML('id', resolveOrigin(req)));
+  });
+
+  app.get(['/community', '/community/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderCommunityHubHTML('en', resolveOrigin(req)));
   });
 
   app.get(['/kelola', '/kelola/'], (_req, res) => {

@@ -3489,6 +3489,48 @@ export function getPublicUsersTemplate(origin: string = ''): string {
       .site-grid { grid-template-columns: 1fr; }
       .site-card { padding: 18px 20px; }
     }
+    .community-box {
+      margin-top: 34px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+    }
+    .community-box h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--text);
+    }
+    .community-box p {
+      margin: 0 0 16px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+    .community-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .community-link-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .community-link-card:hover {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: var(--accent-hover);
+      text-decoration: none;
+    }
     ${STANDARD_HEADER_SUBBAR_CSS}
   </style>
 </head>
@@ -3502,7 +3544,7 @@ export function getPublicUsersTemplate(origin: string = ''): string {
     [
       { label: 'Beranda', href: '/', i18nAttr: 'data-u-i18n="navHome"' },
       { label: 'Trending 100', href: '/trending-topics-100-indonesia' },
-      { label: 'Forum Aspirasi', href: '/forum-mikro/' },
+      { label: 'Komunitas & Arsip', href: '/komunitas' },
       { label: 'Ambil Kode', href: '/ambil-kode-widget.html' },
     ],
     'Navigasi direktori pengguna',
@@ -3515,6 +3557,29 @@ export function getPublicUsersTemplate(origin: string = ''): string {
       Semua situs baru tersimpan privat secara default sampai admin mengaktifkannya.
     </p>
     __KOMEN_SITE_LIST__
+
+    <section class="community-box" aria-label="Komunitas dan Arsip">
+      <div data-lang-view="id">
+        <h2>Komunitas &amp; Arsip</h2>
+        <p>Jelajahi ruang diskusi pengguna, papan terbuka, dan arsip inspirasi di luar alur pemasangan widget.</p>
+        <div class="community-links">
+          <a class="community-link-card" href="/komunitas" data-save-ui-lang="id"><span>Semua Komunitas &amp; Arsip</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/forum-mikro/" data-save-ui-lang="id"><span>Forum Aspirasi Widget</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/menfess" data-save-ui-lang="id"><span>Dinding Menfess</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/ide-kreatif"><span>Ide-ide Kreatif</span><span>&rarr;</span></a>
+        </div>
+      </div>
+      <div data-lang-view="en" hidden>
+        <h2>Community &amp; Archive</h2>
+        <p>Explore feedback discussions, the open confession wall, and creative showcase archives outside the widget setup flow.</p>
+        <div class="community-links">
+          <a class="community-link-card" href="/community" data-save-ui-lang="en"><span>All Community &amp; Archive</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/micro-forum/" data-save-ui-lang="en"><span>User Service Forum</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/confession" data-save-ui-lang="en"><span>Confession Wall</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/ide-kreatif"><span>Creative Ideas</span><span>&rarr;</span></a>
+        </div>
+      </div>
+    </section>
   </main>
 
   ${renderSharedFooterHTML(origin, 'id')}

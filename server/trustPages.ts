@@ -16,6 +16,7 @@ import { CREATIVE_IDEAS_CSS, renderCreativeIdeasBodyId, renderCreativeIdeasBodyE
 import { getSubdirSitemapPaths } from './articleSubdirs.ts';
 import { getMicroForumSitemapPaths } from './microForumPage.ts';
 import { getMenfessSitemapPaths } from './menfessPage.ts';
+import { getCommunitySitemapPaths } from './communityHubPage.ts';
 
 export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer' | 'ide-kreatif';
 
@@ -1250,6 +1251,7 @@ export function getSitemapXml(origin: string): string {
     ...getSubdirSitemapPaths(),
     ...getMicroForumSitemapPaths(),
     ...getMenfessSitemapPaths(),
+    ...getCommunitySitemapPaths(),
   ];
   const urls = paths
     .map((p) => `  <url><loc>${safeOrigin}${p}</loc></url>`)

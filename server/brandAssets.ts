@@ -177,56 +177,60 @@ export function getSiteI18nScript(): string {
       var STORAGE_KEY = 'komen_ui_lang';
       var FOOTER_DICT = {
         id: {
-          desc: 'Form Komentar gratis yang super ringan (< 4 KB gzip), cepat, dan bebas iklan untuk blog serta website. Tanpa registrasi akun pembaca, bebas spam, dan privasi terjaga.',
-          col2: 'Fitur & Navigasi',
-          home: 'Beranda',
+          desc: 'Widget komentar gratis di bawah 4 KB gzip, cepat, dan bebas iklan untuk blog serta website. Tanpa akun pembaca, bebas spam, dan privasi terjaga.',
+          col1: 'Produk & Pasang',
+          col2: 'Bukti & Panduan',
+          col3: 'Legal & Info',
           install: 'Pasang Widget',
-          getCodeId: 'Ambil Kode Widget (ID)',
-          demo: 'Demo Free Comment Widget (EN)',
+          getCode: 'Ambil Kode Widget',
           manage: 'Kelola Komentar',
           dir: 'Situs Pengguna',
-          trendId: 'Trending 100 Indonesia',
-          trendEn: 'Trending 100 English',
-          ideas: 'Ide-ide Kreatif dengan Form Komentar Gratis',
-          subId: 'Artikel Form Komentar (ID)',
-          subEn: 'Panduan Comment Form (EN)',
-          microForumId: 'Forum Aspirasi Widget (ID)',
-          microForumEn: 'User Service Forum (EN)',
-          menfessId: 'Dinding Menfess (ID)',
-          confessionEn: 'Confession Wall (EN)',
-          col3: 'Informasi & Legal',
+          trend: 'Trending 100',
+          guides: 'Panduan & Artikel',
+          community: 'Komunitas & Arsip',
           about: 'Tentang Kami',
           contact: 'Kontak',
           privacy: 'Kebijakan Privasi',
           terms: 'Syarat & Ketentuan',
           rights: '© 2026 komen.web.id • Hak cipta dilindungi.',
-          tagline: 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'
+          tagline: 'Widget komentar ringan, cepat, dan bebas iklan.',
+          crossLang: 'English Demo'
         },
         en: {
-          desc: 'Ultra-lightweight (< 4 KB gzip), fast, and privacy-first comment widget for websites and blogs. Zero accounts needed for readers, spam-free moderation, and ad-free.',
-          col2: 'Features & Directory',
-          home: 'Home',
+          desc: 'Free comment widget under 4 KB gzip, fast and privacy-first for websites and blogs. No reader accounts needed, spam-free moderation, and ad-free.',
+          col1: 'Product & Setup',
+          col2: 'Proof & Guides',
+          col3: 'Legal & Info',
           install: 'Install Widget',
-          getCodeId: 'Get Widget Code (ID)',
-          demo: 'Free Comment Widget Demo (EN)',
+          getCode: 'Live Demo & Code',
           manage: 'Owner Moderation',
           dir: 'User Sites Directory',
-          trendId: 'Trending Top 100 (ID)',
-          trendEn: 'Trending Top 100 (EN)',
-          ideas: 'Creative Ideas with a Free Comment Form',
-          subId: 'Comment Form Articles (ID)',
-          subEn: 'Comment Form Guides (EN)',
-          microForumId: 'User Feedback Forum (ID)',
-          microForumEn: 'User Service Forum (EN)',
-          menfessId: 'Menfess Wall (ID)',
-          confessionEn: 'Confession Wall (EN)',
-          col3: 'Legal & Information',
+          trend: 'Trending Top 100',
+          guides: 'Guides & Articles',
+          community: 'Community & Archive',
           about: 'About Us',
           contact: 'Contact',
           privacy: 'Privacy Policy',
           terms: 'Terms of Service',
           rights: '© 2026 komen.web.id • All rights reserved.',
-          tagline: 'Lightweight, fast, and ad-free comment engine.'
+          tagline: 'Lightweight, fast, and ad-free comment widget.',
+          crossLang: 'Versi Indonesia'
+        }
+      };
+      var FOOTER_HREF = {
+        id: {
+          getCode: '/ambil-kode-widget.html',
+          trend: '/trending-topics-100-indonesia',
+          guides: '/form-komentar',
+          community: '/komunitas',
+          crossLang: '/demo-widget.html'
+        },
+        en: {
+          getCode: '/demo-widget.html',
+          trend: '/trending-topics-100-english',
+          guides: '/comment-form',
+          community: '/community',
+          crossLang: '/ambil-kode-widget.html'
         }
       };
 
@@ -246,6 +250,7 @@ export function getSiteI18nScript(): string {
 
       function applyLang(lang, persist) {
         var next = lang === 'en' ? 'en' : 'id';
+        var other = next === 'en' ? 'id' : 'en';
         currentLang = next;
         if (persist) {
           try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
@@ -274,6 +279,24 @@ export function getSiteI18nScript(): string {
           if (fk && Object.prototype.hasOwnProperty.call(fDict, fk)) {
             fn.textContent = fDict[fk];
           }
+        }
+        var fHrefMap = FOOTER_HREF[next];
+        var fHrefNodes = document.querySelectorAll('[data-fi18n-href]');
+        for (var fh = 0; fh < fHrefNodes.length; fh++) {
+          var fhn = fHrefNodes[fh];
+          var fhk = fhn.getAttribute('data-fi18n-href');
+          if (fhk && Object.prototype.hasOwnProperty.call(fHrefMap, fhk)) {
+            fhn.setAttribute('href', fHrefMap[fhk]);
+          }
+        }
+        var fHlNodes = document.querySelectorAll('[data-fi18n-hreflang]');
+        for (var fl = 0; fl < fHlNodes.length; fl++) {
+          fHlNodes[fl].setAttribute('hreflang', other);
+        }
+        var fSaveNodes = document.querySelectorAll('[data-fi18n-save-lang]');
+        for (var fs = 0; fs < fSaveNodes.length; fs++) {
+          var mode = fSaveNodes[fs].getAttribute('data-fi18n-save-lang');
+          fSaveNodes[fs].setAttribute('data-save-ui-lang', mode === 'crossLang' ? other : next);
         }
 
         if (window.__komenApplyPageLang) {
