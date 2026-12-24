@@ -48,6 +48,19 @@ export const BRAND_LOCKUP_CSS = `
       color: #475569;
       line-height: 1.1;
     }
+    @media (max-width: 720px) {
+      .brand { gap: 1px; }
+      .brand-word {
+        font-size: 19px;
+        padding-bottom: 2px;
+        letter-spacing: 0.05em;
+      }
+      .brand-word::after { height: 2px; }
+      .brand-sub {
+        font-size: 10px;
+        letter-spacing: 0.03em;
+      }
+    }
 `.trim();
 
 export function getBrandLockupHTML(href = '/'): string {
@@ -131,6 +144,23 @@ export const SITE_LANG_TOGGLE_CSS = `
     .site-flag-svg {
       display: block;
       border-radius: 2px;
+    }
+    @media (max-width: 720px) {
+      .site-lang-toggle {
+        gap: 2px;
+        padding: 2px;
+        border-radius: 8px;
+      }
+      .site-lang-btn {
+        min-width: 28px;
+        min-height: 28px;
+        padding: 2px 4px;
+        border-radius: 6px;
+      }
+      .site-flag-svg {
+        width: 17px;
+        height: 11.5px;
+      }
     }
 `.trim();
 
