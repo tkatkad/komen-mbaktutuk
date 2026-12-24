@@ -1,6 +1,7 @@
 import { ADSENSE_HEAD_TAGS, ADSENSE_PUBLISHER_ID, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, SITE_LANG_TOGGLE_CSS, getSiteLangToggleHTML, getSiteI18nScript } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 import { CREATIVE_IDEAS_CSS, renderCreativeIdeasBodyId, renderCreativeIdeasBodyEn } from './ideasPage.ts';
+import { getSubdirSitemapPaths } from './articleSubdirs.ts';
 
 export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer' | 'ide-kreatif';
 
@@ -1181,6 +1182,7 @@ export function getSitemapXml(origin: string): string {
     '/ketentuan',
     '/disclaimer',
     '/ide-kreatif',
+    ...getSubdirSitemapPaths(),
   ];
   const urls = paths
     .map((p) => `  <url><loc>${safeOrigin}${p}</loc></url>`)

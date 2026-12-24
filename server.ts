@@ -17,6 +17,7 @@ import {
   type TrendingSort,
 } from './server/trendingPages.ts';
 import { getTrustPageHTML, getRobotsTxt, getSitemapXml, type TrustPageSlug } from './server/trustPages.ts';
+import { renderSubdirHubHTML, renderSubdirArticleHTML } from './server/articleSubdirs.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './server/brandAssets.ts';
 import { currentFooterConfig, updateCurrentFooterConfig, SHARED_FOOTER_CSS, renderSharedFooterHTML } from './server/footerAssets.ts';
@@ -969,6 +970,36 @@ async function createApp(): Promise<void> {
     },
   );
 
+  app.get(['/form-komentar', '/form-komentar/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderSubdirHubHTML('id', resolveOrigin(req)));
+  });
+
+  app.get(['/comment-form', '/comment-form/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderSubdirHubHTML('en', resolveOrigin(req)));
+  });
+
+  app.get(['/form-komentar/:slug', '/form-komentar/:slug/'], (req, res) => {
+    const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : String(req.params.slug || '');
+    const out = renderSubdirArticleHTML('id', slug, resolveOrigin(req));
+    res.status(out.status);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', out.status === 200 ? 'public, max-age=300' : 'no-store');
+    res.send(out.html);
+  });
+
+  app.get(['/comment-form/:slug', '/comment-form/:slug/'], (req, res) => {
+    const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : String(req.params.slug || '');
+    const out = renderSubdirArticleHTML('en', slug, resolveOrigin(req));
+    res.status(out.status);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', out.status === 200 ? 'public, max-age=300' : 'no-store');
+    res.send(out.html);
+  });
+
   app.get(['/kelola', '/kelola/'], (_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -1003,6 +1034,7 @@ async function createApp(): Promise<void> {
     'server/trendingPages.ts',
     'server/trustPages.ts',
     'server/ideasPage.ts',
+    'server/articleSubdirs.ts',
     'server/footerAssets.ts',
     'server/ownerPage.ts',
     'server/webPush.ts',

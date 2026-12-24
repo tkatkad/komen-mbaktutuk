@@ -5,6 +5,7 @@ import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } from './workerPages.ts';
 import { getTrendingPageTemplate, TRENDING_CATEGORIES } from './trendingPages.ts';
 import { getTrustPageHTML, getRobotsTxt, getSitemapXml } from './trustPages.ts';
+import { getAllSubdirHtmlMap } from './articleSubdirs.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
@@ -22,6 +23,7 @@ export function getCloudflareWorkerSource(): string {
   const ketentuanHtmlLiteral = JSON.stringify(getTrustPageHTML('ketentuan', 'https://komen.web.id'));
   const disclaimerHtmlLiteral = JSON.stringify(getTrustPageHTML('disclaimer', 'https://komen.web.id'));
   const ideKreatifHtmlLiteral = JSON.stringify(getTrustPageHTML('ide-kreatif', 'https://komen.web.id'));
+  const subdirHtmlMapLiteral = JSON.stringify(getAllSubdirHtmlMap('https://komen.web.id'));
   const adsTxtLiteral = JSON.stringify(ADSENSE_ADS_TXT);
   const robotsTxtLiteral = JSON.stringify(getRobotsTxt('https://komen.web.id'));
   const sitemapXmlLiteral = JSON.stringify(getSitemapXml('https://komen.web.id'));
@@ -431,6 +433,32 @@ export default {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+
+      if (
+        (path === "/form-komentar" || path.startsWith("/form-komentar/") ||
+          path === "/comment-form" || path.startsWith("/comment-form/")) &&
+        request.method === "GET"
+      ) {
+        const normalizedSub = path.replace(/\\/+$/, "") || "/";
+        const subMap = ${subdirHtmlMapLiteral};
+        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
+        if (Object.prototype.hasOwnProperty.call(subMap, normalizedSub)) {
+          return new Response(subMap[normalizedSub].split("https://komen.web.id").join(safeOrigin), {
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
+        }
+        const nfKey = normalizedSub.startsWith("/comment-form") ? "__404_en__" : "__404_id__";
+        return new Response(subMap[nfKey].split("https://komen.web.id").join(safeOrigin), {
+          status: 404,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
           },
         });
       }

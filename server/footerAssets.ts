@@ -287,6 +287,8 @@ export function renderSharedFooterHTML(
             <li><a href="/trending-topics-100-indonesia" data-fi18n="trendId">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>
             <li><a href="/trending-topics-100-english" data-fi18n="trendEn">${isEn ? 'Trending Top 100 (EN)' : 'Trending 100 English'}</a></li>
             <li><a href="/ide-kreatif" data-fi18n="ideas">${isEn ? 'Creative Ideas with a Free Comment Form' : 'Ide-ide Kreatif dengan Form Komentar Gratis'}</a></li>
+            <li><a href="/form-komentar" data-fi18n="subId" data-save-ui-lang="id">${isEn ? 'Comment Form Articles (ID)' : 'Artikel Form Komentar (ID)'}</a></li>
+            <li><a href="/comment-form" data-fi18n="subEn" data-save-ui-lang="en">${isEn ? 'Comment Form Guides (EN)' : 'Panduan Comment Form (EN)'}</a></li>
             ${col2Custom.map(renderCustomItem).join('')}
           </ul>
         </div>
