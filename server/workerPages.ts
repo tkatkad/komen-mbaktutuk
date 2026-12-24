@@ -1529,7 +1529,7 @@ export function getWorkerLandingTemplate(origin: string): string {
     @media (min-width: 1024px) {
       html { scroll-behavior: smooth; }
 
-      /* 6 Randomizable Preset Theme Palettes (synced with DEMO_PRESETS) */
+      /* 9 Randomizable Preset Theme Palettes (synced with DEMO_PRESETS & Footer) */
       body[data-mg-theme="midnight"],
       body:not([data-mg-theme]) {
         --mg-bg-1: #060b18;
@@ -1626,6 +1626,54 @@ export function getWorkerLandingTemplate(origin: string): string {
         --mg-accent-soft: #5eead4;
         --mg-accent-brand: #2dd4bf;
         --mg-accent-rgb: 13, 148, 136;
+      }
+      body[data-mg-theme="crimson"] {
+        --mg-bg-1: #120609;
+        --mg-bg-2: #240c13;
+        --mg-bg-3: #2e1019;
+        --mg-glow-a: rgba(220, 38, 38, 0.26);
+        --mg-glow-b: rgba(251, 146, 60, 0.11);
+        --mg-header-bg: rgba(18, 6, 9, 0.66);
+        --mg-glass-bg: rgba(38, 13, 20, 0.72);
+        --mg-btn-sec-bg: rgba(48, 17, 25, 0.6);
+        --mg-btn-sec-hover: rgba(72, 24, 36, 0.76);
+        --mg-accent: #dc2626;
+        --mg-accent-hover: #b91c1c;
+        --mg-accent-soft: #fca5a5;
+        --mg-accent-brand: #f87171;
+        --mg-accent-rgb: 220, 38, 38;
+      }
+      body[data-mg-theme="teal-slate"] {
+        --mg-bg-1: #041317;
+        --mg-bg-2: #08242b;
+        --mg-bg-3: #0b2e37;
+        --mg-glow-a: rgba(6, 182, 212, 0.24);
+        --mg-glow-b: rgba(34, 211, 238, 0.11);
+        --mg-header-bg: rgba(4, 19, 23, 0.66);
+        --mg-glass-bg: rgba(8, 37, 44, 0.72);
+        --mg-btn-sec-bg: rgba(11, 46, 55, 0.6);
+        --mg-btn-sec-hover: rgba(15, 64, 76, 0.76);
+        --mg-accent: #0891b2;
+        --mg-accent-hover: #0e7490;
+        --mg-accent-soft: #67e8f9;
+        --mg-accent-brand: #22d3ee;
+        --mg-accent-rgb: 8, 145, 178;
+      }
+      body[data-mg-theme="amber"] {
+        --mg-bg-1: #140d05;
+        --mg-bg-2: #241709;
+        --mg-bg-3: #2e1e0c;
+        --mg-glow-a: rgba(217, 119, 6, 0.26);
+        --mg-glow-b: rgba(251, 191, 36, 0.12);
+        --mg-header-bg: rgba(20, 13, 5, 0.66);
+        --mg-glass-bg: rgba(38, 25, 10, 0.72);
+        --mg-btn-sec-bg: rgba(48, 31, 12, 0.6);
+        --mg-btn-sec-hover: rgba(70, 45, 18, 0.76);
+        --mg-accent: #d97706;
+        --mg-accent-hover: #b45309;
+        --mg-accent-soft: #fde68a;
+        --mg-accent-brand: #fbbf24;
+        --mg-accent-rgb: 217, 119, 6;
       }
 
       body.mg-at-top header {
@@ -2007,8 +2055,8 @@ export function getWorkerLandingTemplate(origin: string): string {
               id="mg-hero-img"
               src="/images/hero-midnight-editor.jpg"
               alt="Editor wanita modern bekerja mengelola komentar website pada laptop di studio kaca elegan"
-              width="560"
-              height="750"
+              width="480"
+              height="640"
               loading="eager"
               fetchpriority="high"
               decoding="async"
@@ -2045,7 +2093,10 @@ export function getWorkerLandingTemplate(origin: string): string {
           { id: 'terracotta', name: 'Warm Terracotta', presetIdx: 2, img: '/images/hero-terracotta-hijab.jpg', alt: 'Wanita modern Indonesia berhijab terracotta mengelola diskusi pembaca di studio kaca hangat' },
           { id: 'violet', name: 'Royal Violet', presetIdx: 3, img: '/images/hero-violet-editor.jpg', alt: 'Wanita kosmopolitan modern dengan blazer ungu gelap memoderasi komentar website saat senja' },
           { id: 'rose', name: 'Rose Noir', presetIdx: 4, img: '/images/hero-rose-noir-hijab.jpg', alt: 'Wanita modern elegan berhijab dusty rose meninjau komentar pembaca di studio kaca gelap' },
-          { id: 'oceanic', name: 'Oceanic Teal', presetIdx: 5, img: '/images/hero-oceanic-teal-editor.jpg', alt: 'Wanita modern dengan blazer teal mengelola kolom komentar website di kantor kaca malam' }
+          { id: 'oceanic', name: 'Oceanic Teal', presetIdx: 5, img: '/images/hero-oceanic-teal-editor.jpg', alt: 'Wanita modern dengan blazer teal mengelola kolom komentar website di kantor kaca malam' },
+          { id: 'crimson', name: 'Crimson Studio', presetIdx: 6, img: '/images/hero-crimson-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer crimson bekerja di meja kayu dengan laptop di studio kaca senja' },
+          { id: 'teal-slate', name: 'Teal Slate', presetIdx: 7, img: '/images/hero-teal-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer teal bekerja di meja PC modern berlatar studio kaca malam' },
+          { id: 'amber', name: 'Amber Espresso', presetIdx: 8, img: '/images/hero-amber-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer camel bekerja elegan di meja laptop dengan lampu kuningan hangat' }
         ];
         var lastId = '';
         try { lastId = sessionStorage.getItem('komen_mg_last_theme') || ''; } catch (e) {}
@@ -3574,6 +3625,99 @@ export function getWorkerLandingTemplate(origin: string): string {
             '--dw-ok-bg': '#ecfdf5',
             '--dw-ok-border': '#a7f3d0',
             '--dw-ok-text': '#065f46'
+          }
+        },
+        {
+          id: 'crimson',
+          name: 'Crimson Studio',
+          isDark: true,
+          vars: {
+            '--dw-bg': '#1f0d13',
+            '--dw-surface': '#2b131b',
+            '--dw-input-bg': '#16090d',
+            '--dw-border': '#4a212e',
+            '--dw-input-border': '#632c3d',
+            '--dw-head-bg': '#16090d',
+            '--dw-head-border': '#4a212e',
+            '--dw-toggle-bg': '#16090d',
+            '--dw-toggle-border': '#632c3d',
+            '--dw-text': '#fef2f2',
+            '--dw-body': '#fecdd3',
+            '--dw-muted': '#c99ca6',
+            '--dw-accent': '#dc2626',
+            '--dw-accent-hover': '#b91c1c',
+            '--dw-accent-rgb': '220, 38, 38',
+            '--dw-badge-bg': 'rgba(220, 38, 38, 0.22)',
+            '--dw-badge-border': 'rgba(248, 113, 113, 0.4)',
+            '--dw-badge-text': '#fca5a5',
+            '--dw-reply-bg': '#2b131b',
+            '--dw-reply-border': '#4a212e',
+            '--dw-reply-line': 'rgba(248, 113, 113, 0.5)',
+            '--dw-ok-bg': '#062c22',
+            '--dw-ok-border': 'rgba(52, 211, 153, 0.38)',
+            '--dw-ok-text': '#6ee7b7'
+          }
+        },
+        {
+          id: 'teal-slate',
+          name: 'Teal Slate',
+          isDark: true,
+          vars: {
+            '--dw-bg': '#092229',
+            '--dw-surface': '#0e303a',
+            '--dw-input-bg': '#06181d',
+            '--dw-border': '#1a4a57',
+            '--dw-input-border': '#256475',
+            '--dw-head-bg': '#06181d',
+            '--dw-head-border': '#1a4a57',
+            '--dw-toggle-bg': '#06181d',
+            '--dw-toggle-border': '#256475',
+            '--dw-text': '#ecfeff',
+            '--dw-body': '#cffafe',
+            '--dw-muted': '#8ab7c2',
+            '--dw-accent': '#0891b2',
+            '--dw-accent-hover': '#0e7490',
+            '--dw-accent-rgb': '8, 145, 178',
+            '--dw-badge-bg': 'rgba(6, 182, 212, 0.22)',
+            '--dw-badge-border': 'rgba(34, 211, 238, 0.38)',
+            '--dw-badge-text': '#67e8f9',
+            '--dw-reply-bg': '#0e303a',
+            '--dw-reply-border': '#1a4a57',
+            '--dw-reply-line': 'rgba(34, 211, 238, 0.5)',
+            '--dw-ok-bg': '#062c22',
+            '--dw-ok-border': 'rgba(52, 211, 153, 0.38)',
+            '--dw-ok-text': '#6ee7b7'
+          }
+        },
+        {
+          id: 'amber',
+          name: 'Amber Espresso',
+          isDark: true,
+          vars: {
+            '--dw-bg': '#1f150a',
+            '--dw-surface': '#2b1e0f',
+            '--dw-input-bg': '#170f07',
+            '--dw-border': '#4a341b',
+            '--dw-input-border': '#634625',
+            '--dw-head-bg': '#170f07',
+            '--dw-head-border': '#4a341b',
+            '--dw-toggle-bg': '#170f07',
+            '--dw-toggle-border': '#634625',
+            '--dw-text': '#fffbeb',
+            '--dw-body': '#fde68a',
+            '--dw-muted': '#bfa582',
+            '--dw-accent': '#d97706',
+            '--dw-accent-hover': '#b45309',
+            '--dw-accent-rgb': '217, 119, 6',
+            '--dw-badge-bg': 'rgba(217, 119, 6, 0.24)',
+            '--dw-badge-border': 'rgba(251, 191, 36, 0.42)',
+            '--dw-badge-text': '#fde68a',
+            '--dw-reply-bg': '#2b1e0f',
+            '--dw-reply-border': '#4a341b',
+            '--dw-reply-line': 'rgba(251, 191, 36, 0.5)',
+            '--dw-ok-bg': '#062c22',
+            '--dw-ok-border': 'rgba(52, 211, 153, 0.38)',
+            '--dw-ok-text': '#6ee7b7'
           }
         }
       ];

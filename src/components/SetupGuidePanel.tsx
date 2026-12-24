@@ -6,6 +6,8 @@ interface SetupGuidePanelProps {
 }
 
 interface WorkerMeta {
+  version?: string;
+  heroImagesCount?: number;
   updatedAt: string;
   lines: number;
   bytes: number;
@@ -267,6 +269,25 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
             </div>
           </div>
           <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Versi Worker:{' '}
+                <strong className="rounded bg-blue-50 px-1.5 py-0.5 font-mono font-semibold text-blue-700 border border-blue-200">
+                  {workerMeta?.version || '—'}
+                </strong>
+                {typeof workerMeta?.heroImagesCount === 'number' && (
+                  <span className="ml-2 text-slate-500">({workerMeta.heroImagesCount} potret hero tertanam)</span>
+                )}
+              </span>
+              <a
+                href="https://komen.web.id/api/worker-version"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-blue-700 hover:underline"
+              >
+                Cek versi live &nearr;
+              </a>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 Diperbarui:{' '}

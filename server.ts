@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getEmbedScript } from './server/embedScript.ts';
 import { renderEmbedFrameHTML } from './server/embedFramePage.ts';
-import { getCloudflareWorkerSource } from './server/workerTemplate.ts';
+import { getCloudflareWorkerSource, WORKER_VERSION } from './server/workerTemplate.ts';
 import { getOwnerManageHTML } from './server/ownerPage.ts';
 import { getPublicUsersHTML, getWorkerLandingTemplate } from './server/workerPages.ts';
 import {
@@ -1096,6 +1096,9 @@ async function createApp(): Promise<void> {
     'hero-violet-editor.jpg': 'hero_violet_editor_1798122415734.jpg',
     'hero-rose-noir-hijab.jpg': 'hero_rose_noir_hijab_1798122415062.jpg',
     'hero-oceanic-teal-editor.jpg': 'hero_oceanic_teal_editor_1798122416003.jpg',
+    'hero-crimson-glasses.jpg': 'hero_crimson_glasses_editor_1798151158335.jpg',
+    'hero-teal-glasses.jpg': 'hero_teal_glasses_editor_1798151160146.jpg',
+    'hero-amber-glasses.jpg': 'hero_amber_glasses_editor_1798151157966.jpg',
   };
 
   app.get('/images/:filename', async (req, res, next) => {
@@ -1122,6 +1125,8 @@ async function createApp(): Promise<void> {
     }
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('X-Komen-Worker-Version', WORKER_VERSION);
     res.sendFile(target);
   });
 
@@ -1191,11 +1196,24 @@ async function createApp(): Promise<void> {
     };
   }
 
+  app.get('/api/worker-version', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Komen-Worker-Version', WORKER_VERSION);
+    res.json({
+      service: 'komen.web.id',
+      version: WORKER_VERSION,
+      heroImages: Object.keys(HERO_PORTRAIT_FILES),
+    });
+  });
+
   // 2. Downloadable Cloudflare Worker & D1 Schema
   app.get('/api/worker-meta', async (_req, res) => {
     const meta = await getWorkerMeta();
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Komen-Worker-Version', WORKER_VERSION);
     res.json({
+      version: WORKER_VERSION,
+      heroImagesCount: Object.keys(HERO_PORTRAIT_FILES).length,
       updatedAt: meta.updatedAt,
       lines: meta.lines,
       bytes: meta.bytes,
@@ -1209,6 +1227,7 @@ async function createApp(): Promise<void> {
     const meta = await getWorkerMeta();
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Komen-Worker-Version', WORKER_VERSION);
     res.setHeader('X-Worker-Updated-At', meta.updatedAt);
     res.setHeader('X-Worker-Lines', String(meta.lines));
     res.setHeader('X-Schema-Hash', meta.schemaHash);

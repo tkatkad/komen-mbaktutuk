@@ -13,6 +13,8 @@ import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
 
+export const WORKER_VERSION = '2026.12.24-v9';
+
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
   const embedFrameTemplateLiteral = JSON.stringify(getEmbedFrameTemplate());
@@ -52,6 +54,9 @@ export function getCloudflareWorkerSource(): string {
     'hero-violet-editor.jpg',
     'hero-rose-noir-hijab.jpg',
     'hero-oceanic-teal-editor.jpg',
+    'hero-crimson-glasses.jpg',
+    'hero-teal-glasses.jpg',
+    'hero-amber-glasses.jpg',
   ];
   const heroImagesMap: Record<string, string> = {};
   for (const name of heroImageNames) {
@@ -63,8 +68,10 @@ export function getCloudflareWorkerSource(): string {
   const heroImagesMapLiteral = JSON.stringify(heroImagesMap);
 
   return `// komen.web.id — Production Cloudflare Worker + D1
+// Version: ${WORKER_VERSION}
+// Verify live version: GET /api/worker-version or GET /health
 // Includes:
-// - Landing page at GET /
+// - Landing page at GET / (9 random desktop themes + synced footer + embedded /images/hero-*.jpg)
 // - Dedicated Trending 100 SEO pages at GET /trending-topics-100-indonesia & GET /trending-topics-100-english
 // - Trust & AdSense compliance pages (/tentang, /kontak, /privasi, /ketentuan, /disclaimer, /robots.txt, /sitemap.xml)
 // - Protected Admin Dashboard at GET /adminkomen (Moderation + Domain Whitelist GUI)
@@ -72,6 +79,9 @@ export function getCloudflareWorkerSource(): string {
 // - Bilingual ID/EN embed widget (/embed.js) with lazy Turnstile & SPA cleanup
 // - Edge Cache + instant cache purge on Approve / Delete / Reply
 // - Telegram Bot 1-click inline moderation + Resend email fallback
+
+const WORKER_VERSION = ${JSON.stringify(WORKER_VERSION)};
+const HERO_IMAGES = ${heroImagesMapLiteral};
 
 let schemaReady = false;
 
@@ -248,9 +258,29 @@ export default {
     }
 
     try {
-      // 0. Health check & Favicon
+      // 0. Health check, Worker Version & Favicon
       if (path === "/health" && request.method === "GET") {
-        return jsonResponse({ ok: true, service: "komen.web.id" }, 200, corsHeaders);
+        return jsonResponse(
+          {
+            ok: true,
+            service: "komen.web.id",
+            version: WORKER_VERSION,
+            imagesCount: Object.keys(HERO_IMAGES).length,
+          },
+          200,
+          { ...corsHeaders, "X-Komen-Worker-Version": WORKER_VERSION }
+        );
+      }
+      if (path === "/api/worker-version" && request.method === "GET") {
+        return jsonResponse(
+          {
+            service: "komen.web.id",
+            version: WORKER_VERSION,
+            heroImages: Object.keys(HERO_IMAGES),
+          },
+          200,
+          { ...corsHeaders, "Cache-Control": "no-store", "X-Komen-Worker-Version": WORKER_VERSION }
+        );
       }
       if (path === "/favicon.ico" && request.method === "GET") {
         const bin = atob(${faviconBase64Literal});
@@ -265,8 +295,7 @@ export default {
       }
       if (path.startsWith("/images/") && request.method === "GET") {
         const imgName = path.slice("/images/".length);
-        const heroImages = ${heroImagesMapLiteral};
-        const imgB64 = Object.prototype.hasOwnProperty.call(heroImages, imgName) ? heroImages[imgName] : "";
+        const imgB64 = Object.prototype.hasOwnProperty.call(HERO_IMAGES, imgName) ? HERO_IMAGES[imgName] : "";
         if (imgB64) {
           const bin = atob(imgB64);
           const bytes = new Uint8Array(bin.length);
@@ -276,6 +305,7 @@ export default {
               "Content-Type": "image/jpeg",
               "Cache-Control": "public, max-age=31536000, immutable",
               "Cross-Origin-Resource-Policy": "cross-origin",
+              "X-Komen-Worker-Version": WORKER_VERSION,
             },
           });
         }
