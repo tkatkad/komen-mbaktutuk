@@ -1089,6 +1089,42 @@ async function createApp(): Promise<void> {
     res.send(Buffer.from(FAVICON_ICO_BASE64, 'base64'));
   });
 
+  const HERO_PORTRAIT_FILES: Record<string, string> = {
+    'hero-emerald-editor.jpg': 'hero_emerald_editor_1798122414133.jpg',
+    'hero-midnight-editor.jpg': 'hero_midnight_editor_1798121937276.jpg',
+    'hero-terracotta-hijab.jpg': 'hero_terracotta_hijab_1798122416163.jpg',
+    'hero-violet-editor.jpg': 'hero_violet_editor_1798122415734.jpg',
+    'hero-rose-noir-hijab.jpg': 'hero_rose_noir_hijab_1798122415062.jpg',
+    'hero-oceanic-teal-editor.jpg': 'hero_oceanic_teal_editor_1798122416003.jpg',
+  };
+
+  app.get('/images/:filename', async (req, res, next) => {
+    const fname = String(req.params.filename || '');
+    const srcName = HERO_PORTRAIT_FILES[fname];
+    if (!srcName) {
+      next();
+      return;
+    }
+    const publicImg = path.resolve(process.cwd(), 'public/images', fname);
+    const srcImg = path.resolve(process.cwd(), 'src/assets/images', srcName);
+    let target = '';
+    try {
+      await fs.access(publicImg);
+      target = publicImg;
+    } catch {
+      try {
+        await fs.access(srcImg);
+        target = srcImg;
+      } catch {
+        res.status(404).type('text/plain').send('Not Found');
+        return;
+      }
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(target);
+  });
+
   app.get('/sw.js', (_req, res) => {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache');

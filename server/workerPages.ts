@@ -225,7 +225,8 @@ export function getWorkerLandingTemplate(origin: string): string {
       gap: 32px 46px;
       align-items: start;
     }
-    h1 {
+    h1,
+    .hero-legacy-h2 {
       font-size: clamp(32px, 3.6vw, 46px);
       line-height: 1.18;
       margin: 0 0 18px;
@@ -1512,9 +1513,418 @@ export function getWorkerLandingTemplate(origin: string): string {
         font-size: 12px;
       }
     }
+    /* Desktop-only Midnight Glass Above-the-Fold Hero */
+    .mg-hero {
+      display: none;
+    }
+    header {
+      transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    header .brand-word .bw-a,
+    header .brand-word .bw-b,
+    header .brand-sub,
+    header .btn-ghost {
+      transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @media (min-width: 1024px) {
+      html { scroll-behavior: smooth; }
+
+      /* 6 Randomizable Preset Theme Palettes (synced with DEMO_PRESETS) */
+      body[data-mg-theme="midnight"],
+      body:not([data-mg-theme]) {
+        --mg-bg-1: #060b18;
+        --mg-bg-2: #091326;
+        --mg-bg-3: #0b1528;
+        --mg-glow-a: rgba(37, 99, 235, 0.28);
+        --mg-glow-b: rgba(56, 189, 248, 0.12);
+        --mg-header-bg: rgba(6, 11, 24, 0.62);
+        --mg-glass-bg: rgba(11, 22, 46, 0.68);
+        --mg-btn-sec-bg: rgba(15, 27, 52, 0.58);
+        --mg-btn-sec-hover: rgba(30, 48, 84, 0.72);
+        --mg-accent: #3b82f6;
+        --mg-accent-hover: #2563eb;
+        --mg-accent-soft: #93c5fd;
+        --mg-accent-brand: #60a5fa;
+        --mg-accent-rgb: 59, 130, 246;
+      }
+      body[data-mg-theme="emerald"] {
+        --mg-bg-1: #031511;
+        --mg-bg-2: #05251e;
+        --mg-bg-3: #062f26;
+        --mg-glow-a: rgba(16, 185, 129, 0.25);
+        --mg-glow-b: rgba(52, 211, 153, 0.11);
+        --mg-header-bg: rgba(3, 21, 17, 0.64);
+        --mg-glass-bg: rgba(6, 38, 30, 0.7);
+        --mg-btn-sec-bg: rgba(6, 44, 35, 0.58);
+        --mg-btn-sec-hover: rgba(10, 62, 49, 0.74);
+        --mg-accent: #059669;
+        --mg-accent-hover: #047857;
+        --mg-accent-soft: #6ee7b7;
+        --mg-accent-brand: #34d399;
+        --mg-accent-rgb: 5, 150, 105;
+      }
+      body[data-mg-theme="terracotta"] {
+        --mg-bg-1: #180b07;
+        --mg-bg-2: #29130c;
+        --mg-bg-3: #33180f;
+        --mg-glow-a: rgba(234, 88, 12, 0.25);
+        --mg-glow-b: rgba(251, 146, 60, 0.12);
+        --mg-header-bg: rgba(24, 11, 7, 0.64);
+        --mg-glass-bg: rgba(42, 20, 12, 0.72);
+        --mg-btn-sec-bg: rgba(52, 25, 15, 0.6);
+        --mg-btn-sec-hover: rgba(74, 36, 21, 0.76);
+        --mg-accent: #ea580c;
+        --mg-accent-hover: #c2410c;
+        --mg-accent-soft: #fdba74;
+        --mg-accent-brand: #fb923c;
+        --mg-accent-rgb: 234, 88, 12;
+      }
+      body[data-mg-theme="violet"] {
+        --mg-bg-1: #0c071c;
+        --mg-bg-2: #170e33;
+        --mg-bg-3: #1e1240;
+        --mg-glow-a: rgba(124, 58, 237, 0.28);
+        --mg-glow-b: rgba(167, 139, 250, 0.13);
+        --mg-header-bg: rgba(12, 7, 28, 0.64);
+        --mg-glass-bg: rgba(25, 15, 54, 0.72);
+        --mg-btn-sec-bg: rgba(31, 19, 66, 0.6);
+        --mg-btn-sec-hover: rgba(48, 30, 96, 0.76);
+        --mg-accent: #7c3aed;
+        --mg-accent-hover: #6d28d9;
+        --mg-accent-soft: #c4b5fd;
+        --mg-accent-brand: #a78bfa;
+        --mg-accent-rgb: 124, 58, 237;
+      }
+      body[data-mg-theme="rose"] {
+        --mg-bg-1: #14080e;
+        --mg-bg-2: #240d18;
+        --mg-bg-3: #2e1120;
+        --mg-glow-a: rgba(225, 29, 72, 0.25);
+        --mg-glow-b: rgba(251, 113, 133, 0.12);
+        --mg-header-bg: rgba(20, 8, 14, 0.64);
+        --mg-glass-bg: rgba(38, 15, 26, 0.72);
+        --mg-btn-sec-bg: rgba(46, 18, 32, 0.6);
+        --mg-btn-sec-hover: rgba(68, 27, 46, 0.76);
+        --mg-accent: #e11d48;
+        --mg-accent-hover: #be123c;
+        --mg-accent-soft: #fda4af;
+        --mg-accent-brand: #fb7185;
+        --mg-accent-rgb: 225, 29, 72;
+      }
+      body[data-mg-theme="oceanic"] {
+        --mg-bg-1: #041419;
+        --mg-bg-2: #07232c;
+        --mg-bg-3: #092c37;
+        --mg-glow-a: rgba(13, 148, 136, 0.27);
+        --mg-glow-b: rgba(45, 212, 191, 0.12);
+        --mg-header-bg: rgba(4, 20, 25, 0.64);
+        --mg-glass-bg: rgba(8, 36, 45, 0.72);
+        --mg-btn-sec-bg: rgba(10, 44, 54, 0.6);
+        --mg-btn-sec-hover: rgba(14, 62, 76, 0.76);
+        --mg-accent: #0d9488;
+        --mg-accent-hover: #0f766e;
+        --mg-accent-soft: #5eead4;
+        --mg-accent-brand: #2dd4bf;
+        --mg-accent-rgb: 13, 148, 136;
+      }
+
+      body.mg-at-top header {
+        background: var(--mg-header-bg);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-bottom-color: rgba(148, 163, 184, 0.14);
+        box-shadow: none;
+      }
+      body.mg-at-top header .brand-word .bw-a { color: #f8fafc; }
+      body.mg-at-top header .brand-word .bw-b { color: var(--mg-accent-brand); }
+      body.mg-at-top header .brand-word::after {
+        background: linear-gradient(90deg, #f8fafc 0%, #f8fafc 39%, var(--mg-accent-brand) 39%, var(--mg-accent-brand) 100%);
+      }
+      body.mg-at-top header .brand-sub { color: #cbd5e1; }
+      body.mg-at-top header .btn-ghost {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(148, 163, 184, 0.28);
+        color: #f8fafc;
+      }
+      body.mg-at-top header .btn-ghost:hover {
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(148, 163, 184, 0.44);
+      }
+      body.mg-at-top header .site-lang-toggle {
+        background: var(--mg-glass-bg);
+        border-color: rgba(148, 163, 184, 0.26);
+      }
+      body.mg-at-top header .site-lang-btn.active {
+        background: rgba(var(--mg-accent-rgb), 0.28);
+      }
+
+      .mg-hero {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: max(760px, 100vh);
+        margin-top: -82px;
+        padding: 106px 0 34px;
+        overflow: hidden;
+        color: #f8fafc;
+        background:
+          radial-gradient(62% 58% at 76% 42%, var(--mg-glow-a) 0%, rgba(0, 0, 0, 0) 72%),
+          radial-gradient(48% 52% at 14% 24%, var(--mg-glow-b) 0%, rgba(0, 0, 0, 0) 70%),
+          linear-gradient(155deg, var(--mg-bg-1) 0%, var(--mg-bg-2) 48%, var(--mg-bg-3) 100%);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        transition: background 0.35s ease;
+      }
+      .mg-grid {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+        align-items: center;
+        gap: clamp(32px, 4.5vw, 68px);
+        flex: 1;
+      }
+      .mg-copy {
+        max-width: 590px;
+      }
+      .mg-kicker {
+        margin: 0 0 18px;
+        font-size: 14.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--mg-accent-soft);
+        line-height: 1.4;
+      }
+      .mg-h1 {
+        margin: 0 0 22px;
+        font-size: clamp(2.55rem, 4.05vw, 3.7rem);
+        font-weight: 800;
+        line-height: 1.09;
+        letter-spacing: -0.03em;
+        color: #f8fafc;
+        text-wrap: balance;
+      }
+      .mg-lead {
+        margin: 0 0 32px;
+        font-size: clamp(17.5px, 1.35vw, 19.5px);
+        line-height: 1.65;
+        letter-spacing: 0.008em;
+        color: #cbd5e1;
+        max-width: 52ch;
+      }
+      .mg-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 14px;
+      }
+      .mg-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        padding: 12px 28px;
+        border-radius: 12px;
+        font-size: 16.5px;
+        font-weight: 700;
+        color: #ffffff;
+        background: var(--mg-accent);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        box-shadow: 0 10px 28px -8px rgba(var(--mg-accent-rgb), 0.65);
+        transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .mg-btn-primary:hover {
+        background: var(--mg-accent-hover);
+        transform: translateY(-1px);
+        box-shadow: 0 14px 32px -8px rgba(var(--mg-accent-rgb), 0.78);
+      }
+      .mg-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 50px;
+        padding: 12px 24px;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #e2e8f0;
+        background: var(--mg-btn-sec-bg);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .mg-btn-secondary:hover {
+        background: var(--mg-btn-sec-hover);
+        border-color: rgba(148, 163, 184, 0.48);
+        color: #ffffff;
+      }
+      .mg-trust {
+        margin: 22px 0 0;
+        font-size: 14.5px;
+        letter-spacing: 0.01em;
+        color: #cbd5e1;
+        opacity: 0.86;
+        font-variant-numeric: tabular-nums;
+      }
+      .mg-visual {
+        position: relative;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 14px 12px 22px 28px;
+      }
+      .mg-photo-frame {
+        position: relative;
+        width: min(100%, 490px);
+        aspect-ratio: 3 / 4;
+        max-height: min(630px, calc(100vh - 178px));
+        border-radius: 24px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 60% 30%, var(--mg-glow-a), rgba(0, 0, 0, 0.6) 68%),
+          linear-gradient(160deg, var(--mg-bg-2) 0%, var(--mg-bg-1) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        box-shadow: 0 32px 72px -24px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      }
+      .mg-photo-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 18%;
+        transition: opacity 0.25s ease;
+      }
+      .mg-photo-scrim {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0) 46%, rgba(0, 0, 0, 0.62) 100%);
+      }
+      .mg-glass-card {
+        position: absolute;
+        z-index: 3;
+        background: var(--mg-glass-bg);
+        border: 1px solid rgba(148, 163, 184, 0.26);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-radius: 16px;
+        box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.68);
+        color: #f8fafc;
+      }
+      .mg-card-metric {
+        top: 34px;
+        right: -6px;
+        padding: 14px 18px;
+        min-width: 176px;
+        animation: mgFloatA 7s ease-in-out infinite;
+      }
+      .mg-metric-val {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .mg-metric-sub {
+        margin-top: 4px;
+        font-size: 12.5px;
+        color: #cbd5e1;
+        line-height: 1.35;
+      }
+      .mg-card-comment {
+        left: 0;
+        bottom: 42px;
+        max-width: 316px;
+        padding: 16px 18px;
+        animation: mgFloatB 8.2s ease-in-out infinite;
+      }
+      .mg-comment-meta {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--mg-accent-soft);
+        line-height: 1.3;
+        margin-bottom: 6px;
+      }
+      .mg-comment-quote {
+        margin: 0 0 8px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #f1f5f9;
+        letter-spacing: 0.005em;
+      }
+      .mg-comment-foot {
+        font-size: 12.5px;
+        color: #cbd5e1;
+        opacity: 0.85;
+        line-height: 1.3;
+      }
+      .mg-bottom-bar {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 18px;
+      }
+      .mg-scroll-cue {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #cbd5e1;
+        opacity: 0.85;
+        text-decoration: none;
+        transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .mg-scroll-cue:hover { opacity: 1; color: #ffffff; }
+      .mg-theme-switch {
+        background: none;
+        border: none;
+        padding: 4px 0;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #cbd5e1;
+        opacity: 0.85;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .mg-theme-switch:hover { opacity: 1; color: #ffffff; }
+      .mg-theme-switch strong {
+        color: var(--mg-accent-soft);
+        font-weight: 600;
+      }
+      @keyframes mgFloatA {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes mgFloatB {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(6px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mg-card-metric,
+        .mg-card-comment {
+          animation: none;
+        }
+        html { scroll-behavior: auto; }
+      }
+    }
   </style>
 </head>
-<body>
+<body class="mg-at-top" data-mg-theme="midnight">
   <header>
     <div class="wrap nav">
       ${getBrandLockupHTML('/')}
@@ -1526,13 +1936,112 @@ export function getWorkerLandingTemplate(origin: string): string {
   </header>
 
   <main>
-    <!-- 1. Hero Split + Live Widget Demo (First 5 Seconds) -->
+    <!-- 0. Desktop-Only Randomized Preset Theme Above-the-Fold Hero -->
+    <section class="mg-hero" id="midnight-hero" aria-label="komen.web.id">
+      <div class="wrap mg-grid">
+        <div class="mg-copy">
+          <p class="mg-kicker" data-p-i18n="mgKicker">Widget Komentar Gratis &middot; Tanpa Login</p>
+          <h1 class="mg-h1" data-p-i18n="mgH1">Form Komentar Ringan yang Bikin Diskusi Tetap Hidup.</h1>
+          <p class="mg-lead" data-p-i18n="mgLead">
+            Aktif dalam 30 detik hanya dengan 2 baris kode. Gratis selamanya, bebas iklan, moderasi pra-tayang tanpa password, dan ukuran di bawah 4 KB gzip.
+          </p>
+          <div class="mg-actions">
+            <a class="mg-btn-primary" href="#cara-pasang" data-p-i18n="mgCtaPrimary">Pasang Sekarang</a>
+            <a class="mg-btn-secondary" href="#live-demo" data-p-i18n="mgCtaSecondary">Lihat Demo &darr;</a>
+          </div>
+          <p class="mg-trust" data-p-i18n="mgTrust">&lt; 4 KB gzip &middot; 2 baris kode &middot; 100% bebas iklan</p>
+        </div>
+
+        <div class="mg-visual">
+          <div class="mg-photo-frame">
+            <img
+              id="mg-hero-img"
+              src="/images/hero-midnight-editor.jpg"
+              alt="Editor wanita modern bekerja mengelola komentar website pada laptop di studio kaca elegan"
+              width="768"
+              height="1024"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+              referrerpolicy="no-referrer"
+            />
+            <div class="mg-photo-scrim" aria-hidden="true"></div>
+          </div>
+
+          <div class="mg-glass-card mg-card-metric">
+            <div class="mg-metric-val" data-p-i18n="mgMetricVal">&lt; 4 KB gzip</div>
+            <div class="mg-metric-sub" data-p-i18n="mgMetricSub">2 baris kode &middot; bebas iklan</div>
+          </div>
+
+          <div class="mg-glass-card mg-card-comment">
+            <div class="mg-comment-meta" data-p-i18n="mgCommentMeta">Komentar baru &middot; Baru saja</div>
+            <p class="mg-comment-quote" data-p-i18n="mgCommentQuote">&ldquo;Ringan sekali di blog saya, langsung aktif tanpa login pembaca.&rdquo;</p>
+            <div class="mg-comment-foot" data-p-i18n="mgCommentFoot">Moderasi pra-tayang &middot; 1-klik</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap mg-bottom-bar">
+        <a class="mg-scroll-cue" href="#live-demo" data-p-i18n="mgScrollCue">Gulir ke bawah untuk demo interaktif &darr;</a>
+        <button type="button" class="mg-theme-switch" id="mg-theme-switch" title="Ganti preset tema dan potret">
+          <span data-p-i18n="mgThemePrefix">Tema:</span> <strong id="mg-theme-name">Midnight Glass</strong> &middot; <span data-p-i18n="mgThemeNext">Ganti tema &#8635;</span>
+        </button>
+      </div>
+    </section>
+    <script>
+      (function () {
+        var HERO_THEMES = [
+          { id: 'emerald', name: 'Emerald Editorial', presetIdx: 0, img: '/images/hero-emerald-editor.jpg', alt: 'Editor wanita modern bergaya dengan blazer zamrud mengelola komentar website di studio kaca gelap' },
+          { id: 'midnight', name: 'Midnight Glass', presetIdx: 1, img: '/images/hero-midnight-editor.jpg', alt: 'Editor wanita modern bekerja mengelola komentar website pada laptop di studio kaca bernuansa midnight' },
+          { id: 'terracotta', name: 'Warm Terracotta', presetIdx: 2, img: '/images/hero-terracotta-hijab.jpg', alt: 'Wanita modern Indonesia berhijab terracotta mengelola diskusi pembaca di studio kaca hangat' },
+          { id: 'violet', name: 'Royal Violet', presetIdx: 3, img: '/images/hero-violet-editor.jpg', alt: 'Wanita kosmopolitan modern dengan blazer ungu gelap memoderasi komentar website saat senja' },
+          { id: 'rose', name: 'Rose Noir', presetIdx: 4, img: '/images/hero-rose-noir-hijab.jpg', alt: 'Wanita modern elegan berhijab dusty rose meninjau komentar pembaca di studio kaca gelap' },
+          { id: 'oceanic', name: 'Oceanic Teal', presetIdx: 5, img: '/images/hero-oceanic-teal-editor.jpg', alt: 'Wanita modern dengan blazer teal mengelola kolom komentar website di kantor kaca malam' }
+        ];
+        var lastId = '';
+        try { lastId = sessionStorage.getItem('komen_mg_last_theme') || ''; } catch (e) {}
+        var pool = HERO_THEMES.filter(function (t) { return t.id !== lastId; });
+        if (!pool.length) pool = HERO_THEMES;
+        var chosen = pool[Math.floor(Math.random() * pool.length)];
+        var curIdx = HERO_THEMES.indexOf(chosen);
+        window.__komenHeroThemes = HERO_THEMES;
+        window.__komenHeroPresetIdx = chosen.presetIdx;
+        function applyHeroTheme(idx) {
+          var t = HERO_THEMES[(idx + HERO_THEMES.length) % HERO_THEMES.length];
+          if (!t) return;
+          curIdx = HERO_THEMES.indexOf(t);
+          document.body.setAttribute('data-mg-theme', t.id);
+          var imgEl = document.getElementById('mg-hero-img');
+          if (imgEl && imgEl.getAttribute('src') !== t.img) {
+            imgEl.setAttribute('src', t.img);
+            imgEl.setAttribute('alt', t.alt);
+          }
+          var nameEl = document.getElementById('mg-theme-name');
+          if (nameEl) nameEl.textContent = t.name;
+          window.__komenHeroPresetIdx = t.presetIdx;
+          try { sessionStorage.setItem('komen_mg_last_theme', t.id); } catch (e) {}
+          if (typeof window.__komenApplyDemoPreset === 'function') {
+            window.__komenApplyDemoPreset(t.presetIdx);
+          }
+        }
+        window.__komenApplyHeroTheme = applyHeroTheme;
+        applyHeroTheme(curIdx);
+        var btn = document.getElementById('mg-theme-switch');
+        if (btn) {
+          btn.addEventListener('click', function () {
+            applyHeroTheme(curIdx + 1);
+          });
+        }
+      })();
+    </script>
+
+    <!-- 1. Hero Split + Live Widget Demo (Preserved Original Design) -->
     <section class="hero-band">
       <div class="wrap">
         <div class="hero">
           <div class="hero-split">
             <div class="hero-copy">
-              <h1 data-p-i18n="heroH1">Form Komentar Gratis — Aktif dalam 30 Detik.</h1>
+              <h2 class="hero-legacy-h2" data-p-i18n="heroH1">Form Komentar Gratis — Aktif dalam 30 Detik.</h2>
               <p class="lead" data-p-i18n="heroLead">
                 Cepat, ringan (&lt; 4 KB gzip), gratis, tanpa daftar akun. Kolom komentar langsung aktif di blog atau website Anda.
               </p>
@@ -2080,6 +2589,20 @@ export function getWorkerLandingTemplate(origin: string): string {
       id: {
         docTitle: 'Form Komentar Gratis, Ringan Tanpa Login – komen.web.id',
         navManage: 'Kelola Komentar',
+        mgKicker: 'Widget Komentar Gratis &middot; Tanpa Login',
+        mgH1: 'Form Komentar Ringan yang Bikin Diskusi Tetap Hidup.',
+        mgLead: 'Aktif dalam 30 detik hanya dengan 2 baris kode. Gratis selamanya, bebas iklan, moderasi pra-tayang tanpa password, dan ukuran di bawah 4 KB gzip.',
+        mgCtaPrimary: 'Pasang Sekarang',
+        mgCtaSecondary: 'Lihat Demo &darr;',
+        mgTrust: '&lt; 4 KB gzip &middot; 2 baris kode &middot; 100% bebas iklan',
+        mgMetricVal: '&lt; 4 KB gzip',
+        mgMetricSub: '2 baris kode &middot; bebas iklan',
+        mgCommentMeta: 'Komentar baru &middot; Baru saja',
+        mgCommentQuote: '&ldquo;Ringan sekali di blog saya, langsung aktif tanpa login pembaca.&rdquo;',
+        mgCommentFoot: 'Moderasi pra-tayang &middot; 1-klik',
+        mgScrollCue: 'Gulir ke bawah untuk demo interaktif &darr;',
+        mgThemePrefix: 'Tema:',
+        mgThemeNext: 'Ganti tema &#8635;',
         heroH1: 'Form Komentar Gratis — Aktif dalam 30 Detik.',
         heroLead: 'Cepat, ringan (&lt; 4 KB gzip), gratis, tanpa daftar akun. Kolom komentar langsung aktif di blog atau website Anda.',
         heroCtaPrimary: 'Pasang Sekarang',
@@ -2214,6 +2737,20 @@ export function getWorkerLandingTemplate(origin: string): string {
       en: {
         docTitle: 'Free Comment Widget, Fast & No Login – komen.web.id',
         navManage: 'Manage Comments',
+        mgKicker: 'Free Comment Widget &middot; No Login',
+        mgH1: 'A Lightweight Comment Form Built for Real Discussion.',
+        mgLead: 'Live in 30 seconds with just 2 lines of code. Free forever, ad-free, passwordless pre-publish moderation, and under 4 KB gzip.',
+        mgCtaPrimary: 'Install Now',
+        mgCtaSecondary: 'Explore Demo &darr;',
+        mgTrust: '&lt; 4 KB gzip &middot; 2 lines of code &middot; 100% ad-free',
+        mgMetricVal: '&lt; 4 KB gzip',
+        mgMetricSub: '2 lines of code &middot; ad-free',
+        mgCommentMeta: 'New comment &middot; Just now',
+        mgCommentQuote: '&ldquo;So light on my blog — live right away with zero reader login.&rdquo;',
+        mgCommentFoot: 'Pre-publish moderation &middot; 1-click',
+        mgScrollCue: 'Scroll down for live demo &darr;',
+        mgThemePrefix: 'Theme:',
+        mgThemeNext: 'Switch theme &#8635;',
         heroH1: 'Free Comment Form — Live in 30 Seconds.',
         heroLead: 'Fast, ultra-light (&lt; 4 KB gzip), free, no account signup required. Activate a live comment section on your blog or website right away.',
         heroCtaPrimary: 'Install Now',
@@ -3191,7 +3728,8 @@ export function getWorkerLandingTemplate(origin: string): string {
         });
       }
 
-      applyDemoPreset(0);
+      window.__komenApplyDemoPreset = applyDemoPreset;
+      applyDemoPreset(typeof window.__komenHeroPresetIdx === 'number' ? window.__komenHeroPresetIdx : 0);
       startDemoCycle();
 
       for (var l = 0; l < langBtns.length; l++) {
@@ -3307,6 +3845,29 @@ export function getWorkerLandingTemplate(origin: string): string {
       };
 
       window.__komenApplyPageLang(getSiteLang());
+
+      (function () {
+        var mgHero = document.getElementById('midnight-hero');
+        if (!mgHero) return;
+        function syncHeaderGlass() {
+          var isDesktop = window.innerWidth >= 1024;
+          if (!isDesktop) {
+            document.body.classList.remove('mg-at-top');
+            return;
+          }
+          var rect = mgHero.getBoundingClientRect();
+          document.body.classList.toggle('mg-at-top', rect.bottom > 96);
+        }
+        if ('IntersectionObserver' in window) {
+          var io = new IntersectionObserver(function () {
+            syncHeaderGlass();
+          }, { threshold: [0, 0.08, 0.15, 0.5, 1] });
+          io.observe(mgHero);
+        }
+        window.addEventListener('scroll', syncHeaderGlass, { passive: true });
+        window.addEventListener('resize', syncHeaderGlass, { passive: true });
+        syncHeaderGlass();
+      })();
     })();
   </script>
 </body>
