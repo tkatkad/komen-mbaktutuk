@@ -1,4 +1,14 @@
-import { BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, GOOGLE_TAG_HEAD_SCRIPT, SITE_LANG_TOGGLE_CSS, getSiteLangToggleHTML, getSiteI18nScript } from './brandAssets.ts';
+import {
+  BRAND_FONT_LINK,
+  BRAND_LOCKUP_CSS,
+  GOOGLE_TAG_HEAD_SCRIPT,
+  SITE_LANG_TOGGLE_CSS,
+  STANDARD_HEADER_SUBBAR_CSS,
+  getBrandLockupHTML,
+  getSiteI18nScript,
+  getSiteLangToggleHTML,
+  renderStandardSubbarHTML,
+} from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export function getOwnerManageHTML(): string {
@@ -7,6 +17,7 @@ export function getOwnerManageHTML(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Kelola Komentar — KOMEN (komen.web.id)</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   ${BRAND_FONT_LINK}
@@ -316,10 +327,38 @@ export function getOwnerManageHTML(): string {
     .empty { text-align: center; color: var(--muted); padding: 32px 14px; font-size: 16px; }
     ${SITE_LANG_TOGGLE_CSS}
     ${SHARED_FOOTER_CSS}
+    @media (max-width: 720px) {
+      .wrap { width: min(1320px, calc(100% - 24px)); }
+      .nav {
+        flex-wrap: nowrap;
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 8px;
+      }
+      header .row-actions {
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex-shrink: 0;
+        min-width: 0;
+      }
+      #nav-domain {
+        font-size: 12px !important;
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      header .btn-sm {
+        min-height: 30px;
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+    }
+    ${STANDARD_HEADER_SUBBAR_CSS}
   </style>
 </head>
 <body>
-  <header>
+  <header class="site-header">
     <div class="wrap nav">
       ${getBrandLockupHTML('/')}
       <div class="row-actions">
@@ -329,6 +368,14 @@ export function getOwnerManageHTML(): string {
       </div>
     </div>
   </header>
+  ${renderStandardSubbarHTML(
+    [
+      { label: 'Beranda', href: '/' },
+      { label: 'Ambil Kode', href: '/ambil-kode-widget.html' },
+      { label: 'Forum Aspirasi', href: '/forum-mikro/' },
+    ],
+    'Navigasi panel kelola',
+  )}
 
   <main class="wrap">
     <div id="global-msg" class="alert hidden"></div>

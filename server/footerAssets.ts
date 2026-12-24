@@ -281,7 +281,8 @@ export function renderSharedFooterHTML(
           <ul class="footer-links-list">
             <li><a href="/" data-fi18n="home">${isEn ? 'Home' : 'Beranda'}</a></li>
             <li><a href="/#cara-pasang" data-fi18n="install">${isEn ? 'Install Widget' : 'Pasang Widget'}</a></li>
-            <li><a href="/demo-widget.html" data-fi18n="demo">${isEn ? 'Free Comment Widget Demo' : 'Demo Free Comment Widget'}</a></li>
+            <li><a href="/ambil-kode-widget.html" data-fi18n="getCodeId" data-save-ui-lang="id">${isEn ? 'Get Widget Code (ID)' : 'Ambil Kode Widget (ID)'}</a></li>
+            <li><a href="/demo-widget.html" data-fi18n="demo" data-save-ui-lang="en">${isEn ? 'Free Comment Widget Demo (EN)' : 'Demo Free Comment Widget (EN)'}</a></li>
             <li><a href="/kelola" data-fi18n="manage">${isEn ? 'Owner Moderation' : 'Kelola Komentar'}</a></li>
             <li><a href="/pengguna" data-fi18n="dir">${isEn ? 'User Sites Directory' : 'Situs Pengguna'}</a></li>
             <li><a href="/trending-topics-100-indonesia" data-fi18n="trendId">${isEn ? 'Trending Top 100 (ID)' : 'Trending 100 Indonesia'}</a></li>
@@ -289,6 +290,10 @@ export function renderSharedFooterHTML(
             <li><a href="/ide-kreatif" data-fi18n="ideas">${isEn ? 'Creative Ideas with a Free Comment Form' : 'Ide-ide Kreatif dengan Form Komentar Gratis'}</a></li>
             <li><a href="/form-komentar" data-fi18n="subId" data-save-ui-lang="id">${isEn ? 'Comment Form Articles (ID)' : 'Artikel Form Komentar (ID)'}</a></li>
             <li><a href="/comment-form" data-fi18n="subEn" data-save-ui-lang="en">${isEn ? 'Comment Form Guides (EN)' : 'Panduan Comment Form (EN)'}</a></li>
+            <li><a href="/forum-mikro/" data-fi18n="microForumId" data-save-ui-lang="id">${isEn ? 'User Feedback Forum (ID)' : 'Forum Aspirasi Widget (ID)'}</a></li>
+            <li><a href="/micro-forum/" data-fi18n="microForumEn" data-save-ui-lang="en">${isEn ? 'User Service Forum (EN)' : 'User Service Forum (EN)'}</a></li>
+            <li><a href="/menfess" data-fi18n="menfessId" data-save-ui-lang="id">${isEn ? 'Menfess Wall (ID)' : 'Dinding Menfess (ID)'}</a></li>
+            <li><a href="/confession" data-fi18n="confessionEn" data-save-ui-lang="en">${isEn ? 'Confession Wall (EN)' : 'Confession Wall (EN)'}</a></li>
             ${col2Custom.map(renderCustomItem).join('')}
           </ul>
         </div>
@@ -317,8 +322,6 @@ export function renderSharedFooterHTML(
       <div class="footer-bottom-bar">
         <span data-fi18n="rights">&copy; 2026 komen.web.id &bull; ${isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
         <div class="footer-bottom-links">
-          <a class="footer-bottom-link" href="/ide-kreatif" data-fi18n="ideas">${isEn ? 'Creative Ideas with a Free Comment Form' : 'Ide-ide Kreatif dengan Form Komentar Gratis'}</a>
-          <span class="footer-bottom-sep" aria-hidden="true">&bull;</span>
           <span data-fi18n="tagline">${isEn ? 'Lightweight, fast, and ad-free comment engine.' : 'Form Komentar gratis yang ringan, cepat, dan bebas iklan.'}</span>
         </div>
       </div>

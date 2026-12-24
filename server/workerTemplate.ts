@@ -6,6 +6,8 @@ import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } 
 import { getTrendingPageTemplate, TRENDING_CATEGORIES } from './trendingPages.ts';
 import { getTrustPageHTML, getRobotsTxt, getSitemapXml } from './trustPages.ts';
 import { getAllSubdirHtmlMap } from './articleSubdirs.ts';
+import { getAllMicroForumHtmlMap } from './microForumPage.ts';
+import { getAllMenfessHtmlMap } from './menfessPage.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
@@ -24,6 +26,8 @@ export function getCloudflareWorkerSource(): string {
   const disclaimerHtmlLiteral = JSON.stringify(getTrustPageHTML('disclaimer', 'https://komen.web.id'));
   const ideKreatifHtmlLiteral = JSON.stringify(getTrustPageHTML('ide-kreatif', 'https://komen.web.id'));
   const subdirHtmlMapLiteral = JSON.stringify(getAllSubdirHtmlMap('https://komen.web.id'));
+  const microForumHtmlMapLiteral = JSON.stringify(getAllMicroForumHtmlMap('https://komen.web.id'));
+  const menfessHtmlMapLiteral = JSON.stringify(getAllMenfessHtmlMap('https://komen.web.id'));
   const adsTxtLiteral = JSON.stringify(ADSENSE_ADS_TXT);
   const robotsTxtLiteral = JSON.stringify(getRobotsTxt('https://komen.web.id'));
   const sitemapXmlLiteral = JSON.stringify(getSitemapXml('https://komen.web.id'));
@@ -35,6 +39,9 @@ export function getCloudflareWorkerSource(): string {
   const faviconBase64Literal = JSON.stringify(FAVICON_ICO_BASE64);
   const demoWidgetHtmlLiteral = JSON.stringify(
     fs.readFileSync(path.resolve(process.cwd(), 'public/demo-widget.html'), 'utf8')
+  );
+  const ambilKodeWidgetHtmlLiteral = JSON.stringify(
+    fs.readFileSync(path.resolve(process.cwd(), 'public/ambil-kode-widget.html'), 'utf8')
   );
 
   return `// komen.web.id — Production Cloudflare Worker + D1
@@ -463,6 +470,40 @@ export default {
         });
       }
 
+      if (
+        (path === "/forum-mikro" || path === "/forum-mikro/" ||
+          path === "/micro-forum" || path === "/micro-forum/") &&
+        request.method === "GET"
+      ) {
+        const mfMap = ${microForumHtmlMapLiteral};
+        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
+        if (Object.prototype.hasOwnProperty.call(mfMap, path)) {
+          return new Response(mfMap[path].split("https://komen.web.id").join(safeOrigin), {
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
+        }
+      }
+
+      if (
+        (path === "/menfess" || path === "/menfess/" ||
+          path === "/confession" || path === "/confession/") &&
+        request.method === "GET"
+      ) {
+        const menfessMap = ${menfessHtmlMapLiteral};
+        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
+        if (Object.prototype.hasOwnProperty.call(menfessMap, path)) {
+          return new Response(menfessMap[path].split("https://komen.web.id").join(safeOrigin), {
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
+        }
+      }
+
       // 2b. Public Opt-In Directory (/pengguna)
       if ((path === "/pengguna" || path === "/pengguna/") && request.method === "GET") {
         await ensureSchema(env);
@@ -510,7 +551,21 @@ export default {
         });
       }
 
-      // 3c. Demo & Tester Page (/demo-widget, /demo-widget.html)
+      // 3c. Demo & Tester Pages (/ambil-kode-widget.html [ID], /demo-widget.html [EN])
+      if (
+        (path === "/ambil-kode-widget" ||
+          path === "/ambil-kode-widget/" ||
+          path === "/ambil-kode-widget.html") &&
+        request.method === "GET"
+      ) {
+        return new Response(${ambilKodeWidgetHtmlLiteral}, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+
       if (
         (path === "/demo-widget" ||
           path === "/demo-widget/" ||

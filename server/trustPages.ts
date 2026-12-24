@@ -1,7 +1,21 @@
-import { ADSENSE_HEAD_TAGS, ADSENSE_PUBLISHER_ID, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML, SITE_LANG_TOGGLE_CSS, getSiteLangToggleHTML, getSiteI18nScript } from './brandAssets.ts';
+import {
+  ADSENSE_HEAD_TAGS,
+  ADSENSE_PUBLISHER_ID,
+  BRAND_FONT_LINK,
+  BRAND_LOCKUP_CSS,
+  SITE_LANG_TOGGLE_CSS,
+  STANDARD_HEADER_SUBBAR_CSS,
+  buildStandardSeoMetaAndJsonLd,
+  getSiteI18nScript,
+  getSiteLangToggleHTML,
+  renderStandardHeaderHTML,
+  renderStandardSubbarHTML,
+} from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 import { CREATIVE_IDEAS_CSS, renderCreativeIdeasBodyId, renderCreativeIdeasBodyEn } from './ideasPage.ts';
 import { getSubdirSitemapPaths } from './articleSubdirs.ts';
+import { getMicroForumSitemapPaths } from './microForumPage.ts';
+import { getMenfessSitemapPaths } from './menfessPage.ts';
 
 export type TrustPageSlug = 'tentang' | 'kontak' | 'privasi' | 'ketentuan' | 'disclaimer' | 'ide-kreatif';
 
@@ -21,10 +35,10 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   tentang: {
     slug: 'tentang',
     path: '/tentang',
-    title: 'Tentang Kami & Profil Pendiri — KOMEN (komen.web.id)',
-    titleEn: 'About Us & Founder Profile — KOMEN (komen.web.id)',
+    title: 'Tentang Kami: Widget Komentar Gratis – komen.web.id Info',
+    titleEn: 'About Us: Free Comment Widget – komen.web.id Overview!',
     description:
-      'Arsitektur infrastruktur komentar web ringan (< 4 KB gzip), tata kelola data teraudit, dan profil Andreas Wikan sebagai Founder & Lead Architect komen.web.id.',
+      'Kenali misi komen.web.id membangun widget komentar gratis di bawah 4 KB gzip yang cepat, bebas iklan, ramah SEO, dan profil pendiri resminya.',
     h1: 'Tentang komen.web.id',
     h1En: 'About komen.web.id',
     lead: 'Infrastruktur komentar web berkinerja tinggi (< 4 KB gzip) yang dibangun dengan standar keandalan pengguna, privasi terisolasi, dan efisiensi modal jangka panjang.',
@@ -33,10 +47,10 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   kontak: {
     slug: 'kontak',
     path: '/kontak',
-    title: 'Hubungi Kami — KOMEN (komen.web.id)',
-    titleEn: 'Contact Us — KOMEN (komen.web.id)',
+    title: 'Kontak & Dukungan Resmi Widget Komentar – komen.web.id!',
+    titleEn: 'Contact & Official Support for Widget – komen.web.id!!',
     description:
-      'Saluran komunikasi resmi komen.web.id untuk bantuan pemasangan, masukan produk, kerja sama, dan pelaporan konten atau pelanggaran.',
+      'Hubungi tim resmi komen.web.id untuk pertanyaan widget komentar gratis, laporan bug teknis, kerja sama media, atau bantuan moderasi domainmu.',
     h1: 'Hubungi Kami',
     h1En: 'Contact Us',
     lead: 'Punya pertanyaan pemasangan widget, saran fitur, kerja sama, atau laporan konten? Kirim pesan langsung lewat formulir komentar resmi di halaman ini atau melalui email kami.',
@@ -45,10 +59,10 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   privasi: {
     slug: 'privasi',
     path: '/privasi',
-    title: 'Kebijakan Privasi — KOMEN (komen.web.id)',
-    titleEn: 'Privacy Policy — KOMEN (komen.web.id)',
+    title: 'Kebijakan Privasi Widget Komentar Gratis – komen.web.id',
+    titleEn: 'Privacy Policy for Free Comment Widget – komen.web.id!',
     description:
-      'Kebijakan privasi komen.web.id mengenai pengelolaan data komentar, keamanan anti-spam, cookie sesi, serta transparansi iklan pihak ketiga Google AdSense.',
+      'Pelajari kebijakan privasi komen.web.id tentang pengelolaan data komentar, proteksi anti-spam, cookie sesi, serta transparansi iklan AdSense.',
     h1: 'Kebijakan Privasi',
     h1En: 'Privacy Policy',
     lead: 'Penjelasan transparan mengenai data apa yang diproses saat Anda membaca situs ini, mengirim komentar, atau mengelola situs di komen.web.id.',
@@ -57,10 +71,10 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   ketentuan: {
     slug: 'ketentuan',
     path: '/ketentuan',
-    title: 'Syarat & Ketentuan — KOMEN (komen.web.id)',
-    titleEn: 'Terms of Service — KOMEN (komen.web.id)',
+    title: 'Syarat & Ketentuan Layanan Komentar – komen.web.id Legal',
+    titleEn: 'Terms of Service for Comment Widget – komen.web.id Hub',
     description:
-      'Syarat dan ketentuan penggunaan widget komentar komen.web.id, direktori situs pengguna, moderasi konten, dan batasan tanggung jawab layanan.',
+      'Baca syarat dan ketentuan resmi pemakaian widget komentar gratis komen.web.id, direktori situs publik, moderasi konten, dan batas layanan ya.',
     h1: 'Syarat & Ketentuan Layanan',
     h1En: 'Terms of Service',
     lead: 'Aturan penggunaan layanan widget komentar gratis dan halaman direktori publik pada jaringan komen.web.id.',
@@ -69,10 +83,10 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   disclaimer: {
     slug: 'disclaimer',
     path: '/disclaimer',
-    title: 'Disclaimer (Penafian) — KOMEN (komen.web.id)',
-    titleEn: 'Disclaimer — KOMEN (komen.web.id)',
+    title: 'Disclaimer Layanan Widget Komentar – komen.web.id Publik',
+    titleEn: 'Service Disclaimer for Comment Widget – komen.web.id!',
     description:
-      'Penafian resmi komen.web.id terkait konten buatan pengguna (UGC), tautan eksternal pada direktori/trending, akurasi materi, dan prosedur pelaporan hak cipta.',
+      'Penjelasan batas tanggung jawab konten komentar publik, moderasi pemilik website, serta ketersediaan layanan widget gratis komen.web.id kini.',
     h1: 'Disclaimer (Penafian)',
     h1En: 'Disclaimer',
     lead: 'Batasan tanggung jawab terkait komentar pengguna, tautan eksternal, serta informasi teknis yang ditampilkan di komen.web.id.',
@@ -81,10 +95,10 @@ const TRUST_PAGE_META: Record<TrustPageSlug, TrustPageMeta> = {
   'ide-kreatif': {
     slug: 'ide-kreatif',
     path: '/ide-kreatif',
-    title: 'Ide-ide Kreatif dengan Form Komentar Gratis — KOMEN (komen.web.id)',
-    titleEn: 'Creative Ideas with a Free Comment Form — KOMEN (komen.web.id)',
+    title: '10 Ide Kreatif Form Komentar Gratis – komen.web.id Tips',
+    titleEn: '10 Creative Comment Form Ideas – komen.web.id Toolkit!',
     description:
-      'Inspirasi membangun website forum mikro, papan aspirasi, tanya jawab kursus, dinding testimoni, hingga katalog UMKM menggunakan form komentar gratis < 4 KB gzip.',
+      'Temukan 10 ide kreatif memakai form komentar gratis komen.web.id untuk forum mikro, dinding menfess, buku tamu digital, hingga katalog usaha.',
     h1: 'Ide-ide Kreatif dengan Form Komentar Gratis',
     h1En: 'Creative Ideas with a Free Comment Form',
     lead: 'Berbagai cara praktis memanfaatkan form komentar ringan (< 4 KB gzip) tanpa login pembaca untuk membuat website baru maupun menghidupkan website yang sudah ada.',
@@ -762,6 +776,30 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
     bodyHtml = `<div data-lang-view="id">${renderDisclaimerBody()}</div><div data-lang-view="en" hidden>${renderDisclaimerBodyEn()}</div>`;
   }
 
+  const trustSeoHead = buildStandardSeoMetaAndJsonLd({
+    lang: 'id',
+    title: meta.title,
+    description: meta.description,
+    canonicalUrl: canonical,
+    idUrl: canonical,
+    enUrl: canonical,
+    xDefaultUrl: canonical,
+    breadcrumbs: [
+      { name: 'Beranda', url: `${safeOrigin}/` },
+      { name: meta.h1, url: canonical },
+    ],
+    faqs: [
+      {
+        question: 'Apakah widget komentar komen.web.id benar-benar gratis?',
+        answer: 'Ya, widget komentar komen.web.id gratis selamanya tanpa iklan di dalam utas komentar dan tanpa kewajiban login pembaca.',
+      },
+      {
+        question: 'Bagaimana cara menghubungi pengelola atau melaporkan pelanggaran?',
+        answer: `Gunakan halaman kontak resmi di ${safeOrigin}/kontak untuk laporan teknis, moderasi domain, atau permintaan penghapusan konten.`,
+      },
+    ],
+  });
+
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -770,7 +808,7 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
   <title>${meta.title}</title>
   <meta name="description" content="${meta.description}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="canonical" href="${canonical}" />
+  ${trustSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
   <style>
@@ -1066,26 +1104,52 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
       .pillar-grid, .trust-dual-grid, .contact-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 720px) {
-      .wrap { width: min(1320px, calc(100% - 32px)); }
+      .wrap { width: min(1320px, calc(100% - 24px)); }
+      .nav {
+        flex-wrap: nowrap;
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 8px;
+      }
+      .top-nav {
+        flex-wrap: nowrap;
+        gap: 6px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .top-nav::-webkit-scrollbar { display: none; }
+      .top-link {
+        font-size: 13px;
+        padding: 5px 7px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
       body { font-size: 17px; }
       main { padding: 26px 0 48px; }
       .doc-card { padding: 22px 18px; border-radius: 14px; }
       .stat-strip { grid-template-columns: 1fr; }
     }
+    ${STANDARD_HEADER_SUBBAR_CSS}
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
-      ${getBrandLockupHTML('/')}
-      <nav class="top-nav" aria-label="Navigasi utama">
-        <a class="top-link" href="/trending-topics-100-indonesia" data-t-i18n="navTrending">Trending 100</a>
-        <a class="top-link" href="/pengguna" data-t-i18n="navDir">Direktori</a>
-        <a class="top-link" href="/kelola" data-t-i18n="navManage">Kelola Komentar</a>
-        ${getSiteLangToggleHTML()}
-      </nav>
-    </div>
-  </header>
+  ${renderStandardHeaderHTML({
+    lang: 'id',
+    manageI18nAttr: 'data-t-i18n="navManage"',
+    langToggleHtml: getSiteLangToggleHTML(),
+  })}
+  ${renderStandardSubbarHTML(
+    [
+      { label: 'Beranda', href: '/' },
+      { label: 'Trending 100', href: '/trending-topics-100-indonesia', i18nAttr: 'data-t-i18n="navTrending"' },
+      { label: 'Direktori', href: '/pengguna', i18nAttr: 'data-t-i18n="navDir"' },
+      { label: 'Forum Aspirasi', href: '/forum-mikro/' },
+      { label: 'Ambil Kode', href: '/ambil-kode-widget.html' },
+    ],
+    'Navigasi informasi situs',
+  )}
 
   <main class="wrap">
     <section class="page-head">
@@ -1172,6 +1236,7 @@ export function getSitemapXml(origin: string): string {
   const safeOrigin = sanitizeOrigin(origin);
   const paths = [
     '/',
+    '/ambil-kode-widget.html',
     '/demo-widget.html',
     '/trending-topics-100-indonesia',
     '/trending-topics-100-english',
@@ -1183,6 +1248,8 @@ export function getSitemapXml(origin: string): string {
     '/disclaimer',
     '/ide-kreatif',
     ...getSubdirSitemapPaths(),
+    ...getMicroForumSitemapPaths(),
+    ...getMenfessSitemapPaths(),
   ];
   const urls = paths
     .map((p) => `  <url><loc>${safeOrigin}${p}</loc></url>`)

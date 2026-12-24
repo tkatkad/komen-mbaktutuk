@@ -3,9 +3,13 @@ import {
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
   SITE_LANG_TOGGLE_CSS,
+  STANDARD_HEADER_SUBBAR_CSS,
+  buildStandardSeoMetaAndJsonLd,
   getBrandLockupHTML,
   getSiteI18nScript,
   getSiteLangToggleHTML,
+  renderStandardHeaderHTML,
+  renderStandardSubbarHTML,
 } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
@@ -43,13 +47,37 @@ export interface LandingLeaderboardData {
 
 export function getWorkerLandingTemplate(origin: string): string {
   const safeOrigin = origin.replace(/\/+$/, '').replace(/[<>"'&]/g, '');
+  const homeTitle = 'Form Komentar Gratis, Ringan Tanpa Login – komen.web.id';
+  const homeDesc = 'Pasang form komentar gratis di bawah 4 KB gzip tanpa login pembaca dan bebas iklan. Moderasi cepat 1-klik serta ramah SEO untuk blog dan web.';
+  const homeSeoHead = buildStandardSeoMetaAndJsonLd({
+    lang: 'id',
+    title: homeTitle,
+    description: homeDesc,
+    canonicalUrl: `${safeOrigin}/`,
+    idUrl: `${safeOrigin}/`,
+    enUrl: `${safeOrigin}/demo-widget.html`,
+    xDefaultUrl: `${safeOrigin}/`,
+    breadcrumbs: [{ name: 'Beranda', url: `${safeOrigin}/` }],
+    faqs: [
+      {
+        question: 'Berapa ukuran script widget komentar komen.web.id?',
+        answer: 'Ukuran loader embed komen.web.id di bawah 4 KB (gzip) sehingga tetap ringan dan menjaga kecepatan halaman.',
+      },
+      {
+        question: 'Apakah pembaca harus membuat akun untuk berkomentar?',
+        answer: 'Tidak. Pembaca dapat langsung mengirim komentar tanpa login, sementara pemilik website memoderasi dengan cepat di /kelola.',
+      },
+    ],
+  });
   return `<!doctype html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KOMEN (komen.web.id) — Terima Komentar Pembaca dalam 30 Detik</title>
+  <title>${homeTitle}</title>
+  <meta name="description" content="${homeDesc}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
+  ${homeSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
   <style>
@@ -1409,9 +1437,10 @@ export function getWorkerLandingTemplate(origin: string): string {
     }
     /* Mobile & small tablet breakpoint */
     @media (max-width: 720px) {
+      .wrap { width: min(1320px, calc(100% - 24px)); }
       body { font-size: 17px; }
       main { padding: 0 0 52px; }
-      .hero-band { padding: 26px 0 32px; margin-bottom: 32px; }
+      .hero-band { padding: 20px 0 28px; margin-bottom: 28px; }
       .hero { margin-bottom: 0; }
       .demo-head { padding: 10px 13px; }
       .hero-benefits, .trust-grid { grid-template-columns: 1fr; gap: 16px; }
@@ -1423,7 +1452,35 @@ export function getWorkerLandingTemplate(origin: string): string {
       .input-row { flex-direction: column; }
       .input-row .btn, .input-row .input-domain { width: 100%; }
       pre, .prompt-pre { font-size: 14.5px; padding: 14px; }
-      .nav { justify-content: space-between; }
+      .nav {
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 8px;
+      }
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex-shrink: 0;
+        min-width: 0;
+      }
+      header .btn {
+        min-height: 32px;
+        padding: 5px 10px;
+        font-size: 12.5px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+    }
+    @media (max-width: 390px) {
+      .wrap { width: min(1320px, calc(100% - 20px)); }
+      header .btn {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
     }
   </style>
 </head>
@@ -1431,7 +1488,7 @@ export function getWorkerLandingTemplate(origin: string): string {
   <header>
     <div class="wrap nav">
       ${getBrandLockupHTML('/')}
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="nav-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap;">
         <a class="btn btn-ghost" href="/kelola" data-p-i18n="navManage">Kelola Komentar</a>
         ${getSiteLangToggleHTML()}
       </div>
@@ -3260,16 +3317,43 @@ function isSafePublicDomain(domain: string): boolean {
 }
 
 export function getPublicUsersTemplate(origin: string = ''): string {
+  const safeOrigin = String(origin || 'https://komen.web.id').trim().replace(/\/+$/, '').replace(/[<>"'&]/g, '') || 'https://komen.web.id';
+  const dirTitle = 'Direktori Situs Pengguna Widget Komentar – komen.web.id';
+  const dirDesc = 'Jelajahi daftar website dan blog aktif yang memakai widget komentar gratis komen.web.id. Cepat, ringan, bebas iklan, tanpa akun pembaca baru.';
+  const dirSeoHead = buildStandardSeoMetaAndJsonLd({
+    lang: 'id',
+    title: dirTitle,
+    description: dirDesc,
+    canonicalUrl: `${safeOrigin}/pengguna`,
+    idUrl: `${safeOrigin}/pengguna`,
+    enUrl: `${safeOrigin}/pengguna`,
+    xDefaultUrl: `${safeOrigin}/pengguna`,
+    breadcrumbs: [
+      { name: 'Beranda', url: `${safeOrigin}/` },
+      { name: 'Direktori Situs Pengguna', url: `${safeOrigin}/pengguna` },
+    ],
+    faqs: [
+      {
+        question: 'Bagaimana agar website saya masuk ke direktori pengguna komen.web.id?',
+        answer: 'Pasang widget komen.web.id di situs Anda lalu ajukan tampil di direktori publik melalui panel moderasi di /kelola.',
+      },
+      {
+        question: 'Apakah semua domain baru otomatis tampil di direktori ini?',
+        answer: 'Tidak. Semua domain baru bersifat privat secara default sampai pemilik atau admin menyetujui tampil di publik.',
+      },
+    ],
+  });
   return `<!doctype html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Situs Pengguna — KOMEN (komen.web.id)</title>
+  <title>${dirTitle}</title>
+  <meta name="description" content="${dirDesc}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
+  ${dirSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
-  <meta name="description" content="Daftar situs yang menggunakan widget komentar komen.web.id dan memilih tampil di direktori publik." />
   <style>
     :root {
       color-scheme: light;
@@ -3380,25 +3464,49 @@ export function getPublicUsersTemplate(origin: string = ''): string {
     }
     ${SITE_LANG_TOGGLE_CSS}
     ${SHARED_FOOTER_CSS}
+    @media (max-width: 720px) {
+      .wrap { width: min(1320px, calc(100% - 24px)); }
+      .nav {
+        flex-wrap: nowrap;
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 8px;
+      }
+      .nav-links {
+        flex-wrap: nowrap;
+        gap: 10px;
+        font-size: 13px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .nav-links::-webkit-scrollbar { display: none; }
+      .nav-links a { white-space: nowrap; flex-shrink: 0; }
+    }
     @media (max-width: 640px) {
       body { font-size: 17px; }
-      main { padding: 28px 0 48px; }
+      main { padding: 24px 0 48px; }
       .site-grid { grid-template-columns: 1fr; }
       .site-card { padding: 18px 20px; }
     }
+    ${STANDARD_HEADER_SUBBAR_CSS}
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
-      ${getBrandLockupHTML('/')}
-      <nav class="nav-links">
-        <a href="/" data-u-i18n="navHome">Beranda</a>
-        <a href="/kelola" data-u-i18n="navManage">Kelola Komentar</a>
-        ${getSiteLangToggleHTML()}
-      </nav>
-    </div>
-  </header>
+  ${renderStandardHeaderHTML({
+    lang: 'id',
+    manageI18nAttr: 'data-u-i18n="navManage"',
+    langToggleHtml: getSiteLangToggleHTML(),
+  })}
+  ${renderStandardSubbarHTML(
+    [
+      { label: 'Beranda', href: '/', i18nAttr: 'data-u-i18n="navHome"' },
+      { label: 'Trending 100', href: '/trending-topics-100-indonesia' },
+      { label: 'Forum Aspirasi', href: '/forum-mikro/' },
+      { label: 'Ambil Kode', href: '/ambil-kode-widget.html' },
+    ],
+    'Navigasi direktori pengguna',
+  )}
 
   <main class="wrap">
     <h1 data-u-i18n="h1">Situs Pengguna</h1>
@@ -3698,6 +3806,30 @@ export function getWorkerAdminHTML(): string {
       z-index: 50;
     }
     .toast.err { background: var(--red); color: #fff; border: none; margin: 0; }
+    @media (max-width: 720px) {
+      .wrap { width: min(1320px, calc(100% - 24px)); }
+      .nav {
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 6px 10px;
+      }
+      header .tabs {
+        flex-wrap: nowrap;
+        gap: 5px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        width: 100%;
+      }
+      header .tabs::-webkit-scrollbar { display: none; }
+      header .tabs .btn {
+        min-height: 32px;
+        padding: 5px 10px;
+        font-size: 12.5px;
+        border-radius: 8px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+    }
     @media (max-width: 640px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .toolbar-group, .toolbar-group input, .toolbar-group select { width: 100%; }

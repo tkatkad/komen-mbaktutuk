@@ -2,10 +2,12 @@ import {
   ADSENSE_HEAD_TAGS,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
-  getBrandLockupHTML,
-  SITE_ID_FLAG_SVG,
-  SITE_EN_FLAG_SVG,
   SITE_LANG_TOGGLE_CSS,
+  STANDARD_HEADER_SUBBAR_CSS,
+  buildStandardSeoMetaAndJsonLd,
+  renderLinkLangToggleHTML,
+  renderStandardHeaderHTML,
+  renderStandardSubbarHTML,
 } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
@@ -1349,11 +1351,11 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     readTimeId: '8 menit baca',
     readTimeEn: '8 min read',
     titleId: 'Galeri Template Halaman Siap Pakai: Dari Forum Mikro hingga Katalog UMKM Tanpa Backend',
-    titleEn: 'Ready-to-Use Template Gallery: From Single-File Micro-Forums to UMKM Product Catalogs',
+    titleEn: 'Ready-to-Use Template Gallery: From Single-File Micro-Forums to Small-Business Product Catalogs',
     deckId: 'Kumpulan contoh kode HTML siap salin dan unduh untuk mewujudkan forum komunitas, buku tamu modern, papan aspirasi, hingga tanya jawab katalog usaha dalam hitungan menit.',
     deckEn: 'A curated gallery of copy-and-paste HTML templates designed to launch community forums, modern guestbooks, feature voting boards and product inquiry desks instantly.',
     descriptionId: 'Galeri contoh template HTML siap salin untuk membuat halaman forum mikro, buku tamu acara, papan voting fitur, dan katalog tanya jawab UMKM dengan komen.web.id.',
-    descriptionEn: 'Copy-and-paste HTML template gallery for micro-forums, event guestbooks, feature voting boards and UMKM inquiry catalogs powered by komen.web.id.',
+    descriptionEn: 'Copy-and-paste HTML template gallery for micro-forums, event guestbooks, feature voting boards and small-business inquiry catalogs powered by komen.web.id.',
     bylineId: 'Meja Redaksi Teknologi komen.web.id',
     bylineEn: 'komen.web.id Technology Desk',
     bodyId: (origin) => `
@@ -1580,14 +1582,14 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
 &lt;/section&gt;</pre>
       </div>
 
-      <h2>4. UMKM Product Inquiry &amp; Stock Desk</h2>
+      <h2>4. Small-Business Product Inquiry &amp; Stock Desk</h2>
       <p>
         Small-business brochure sites and product catalogs can collect wholesale pricing queries or stock checks using an optional private contact field visible only to the domain owner.
       </p>
       <div class="art-snippet-card">
         <div class="art-snippet-head">
-          <span>HTML Code Example &mdash; UMKM Product Catalog Inquiry</span>
-          <button type="button" class="art-copy-btn" data-copy-snippet="en">Copy UMKM Template</button>
+          <span>HTML Code Example &mdash; Small-Business Product Catalog Inquiry</span>
+          <button type="button" class="art-copy-btn" data-copy-snippet="en">Copy Catalog Template</button>
         </div>
         <pre class="art-pre">&lt;div class="product-card"&gt;
   &lt;h3&gt;Premium Casual Flannel Shirt&lt;/h3&gt;
@@ -2289,7 +2291,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <pre class="art-pre">&lt;h1&gt;Product Roadmap &amp; Feature Requests&lt;/h1&gt;
 &lt;p&gt;Have a feature idea or improvement suggestion? Drop it below and upvote your favorite community proposals with a heart (&hearts;).&lt;/p&gt;
 
-&lt;div id="komen-thread" data-slug="/roadmap-aspirasi-pengguna" data-theme="auto"&gt;&lt;/div&gt;
+&lt;div id="komen-thread" data-slug="/roadmap-feature-requests" data-theme="auto"&gt;&lt;/div&gt;
 &lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
       </div>
 
@@ -2441,11 +2443,11 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     readTimeId: '6 menit baca',
     readTimeEn: '6 min read',
     titleId: 'Membuat Buku Tamu Digital, dinding Menfess, dan Papan Buletin Interaktif Tanpa Beban Spam',
-    titleEn: 'Building Digital Guestbooks, Menfess Walls, and Bulletin Boards Without Spam Worries',
+    titleEn: 'Building Digital Guestbooks, Confession Walls, and Bulletin Boards Without Spam Worries',
     deckId: 'Panduan kilat membangun dinding pesan menfess, buku tamu acara kampus, atau papan buletin personal dengan pengamanan moderasi pra-tayang otomatis.',
-    deckEn: 'A quick guide to launching campus guestbooks, menfess walls, and personal bulletin boards secured by automated pre-publish moderation.',
+    deckEn: 'A quick guide to launching campus guestbooks, anonymous confession walls, and personal bulletin boards secured by automated pre-publish moderation.',
     descriptionId: 'Cara membuat buku tamu digital, dinding menfess, atau papan buletin personal secara gratis dengan widget komentar ringan bebas spam.',
-    descriptionEn: 'How to create digital guestbooks, menfess walls, or personal bulletin boards for free using a lightweight, spam-resistant comment widget.',
+    descriptionEn: 'How to create digital guestbooks, anonymous confession walls, or personal bulletin boards for free using a lightweight, spam-resistant comment widget.',
     bylineId: 'Meja Redaksi Komunitas & Kreatif komen.web.id',
     bylineEn: 'komen.web.id Community & Creative Desk',
     bodyId: (origin) => `
@@ -2500,29 +2502,29 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     `,
     bodyEn: (origin) => `
       <p class="art-drop">
-        The enduring popularity of anonymous confession walls (<em>menfess walls</em>), digital guestbooks for weddings or alumni reunions, and personal bulletin boards highlights a timeless craving for casual, warm human connection on the web. These relaxed message spaces evoke the friendly, unpretentious charm of early internet communities.
+        The enduring popularity of anonymous confession walls, digital guestbooks for weddings or alumni reunions, and personal bulletin boards highlights a timeless craving for casual, warm human connection on the web. These relaxed message spaces evoke the friendly, unpretentious charm of early internet communities.
       </p>
       <p>
-        Yet the perennial headache for any menfess wall or guestbook administrator has always been the influx of online gambling spam or toxic anonymous abuse. By embedding an asynchronous comment widget under 4 KB (<code class="inline">embed.js</code>) backed by automated pre-publish moderation, site operators can relax completely—every submission waits safely in a private queue until manually approved.
+        Yet the perennial headache for any confession wall or guestbook administrator has always been the influx of online gambling spam or toxic anonymous abuse. By embedding an asynchronous comment widget under 4 KB (<code class="inline">embed.js</code>) backed by automated pre-publish moderation, site operators can relax completely—every submission waits safely in a private queue until manually approved.
       </p>
 
-      <h2>1. Blueprint for a Menfess Wall &amp; Digital Guestbook</h2>
+      <h2>1. Blueprint for a Confession Wall &amp; Digital Guestbook</h2>
       <p>
-        Build a single standalone page (<code class="inline">guestbook.html</code> or <code class="inline">menfess.html</code>) featuring a clean layout:
+        Build a single standalone page (<code class="inline">guestbook.html</code> or <code class="inline">confessions.html</code>) featuring a clean layout:
       </p>
       <ul class="art-list">
         <li><strong>Chronological Message Stream:</strong> The widget automatically stacks incoming greetings so readers can scroll through heartfelt notes left by previous visitors.</li>
         <li><strong>Frictionless Posting:</strong> Visitors enter a friendly display name and leave their message instantly without enduring mandatory account registrations.</li>
-        <li><strong>1% Safe Filtration:</strong> Wild promotional links or inappropriate remarks get filtered safely inside your review queue before ever reaching the public.</li>
+        <li><strong>100% Safe Filtration:</strong> Wild promotional links or inappropriate remarks get filtered safely inside your review queue before ever reaching the public.</li>
       </ul>
 
       <h2>2. Message Board Embedding Snippet</h2>
       <div class="art-snippet-card">
         <div class="art-snippet-head">
-          <span>Menfess Wall / Digital Guestbook Snippet</span>
+          <span>Confession Wall / Digital Guestbook Snippet</span>
           <button type="button" class="art-copy-btn" data-copy-snippet="en">Copy Guestbook Snippet</button>
         </div>
-        <pre class="art-pre">&lt;h1&gt;Digital Guestbook &amp; Campus Menfess Wall&lt;/h1&gt;
+        <pre class="art-pre">&lt;h1&gt;Digital Guestbook &amp; Campus Confession Wall&lt;/h1&gt;
 &lt;p&gt;Leave your warm greetings, notes, or friendly remarks for visitors below:&lt;/p&gt;
 
 &lt;div id="komen-thread" data-slug="/main-digital-guestbook" data-theme="auto"&gt;&lt;/div&gt;
@@ -2538,7 +2540,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
 
       <div class="art-closing-box">
         <div>
-          <h3>Ready to Open Your Guestbook or Menfess Wall?</h3>
+          <h3>Ready to Open Your Guestbook or Confession Wall?</h3>
           <p>Deploy the lightweight komen.web.id comment widget and enjoy warm, fast, and strictly spam-free reader interactions today.</p>
         </div>
         <div class="art-closing-actions">
@@ -3275,26 +3277,369 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       </div>
     `,
   },
+  {
+    idSlug: 'membuat-website-forum-mikro',
+    enSlug: 'building-micro-forum-website-from-scratch',
+    categoryId: 'Inovasi Web',
+    categoryEn: 'Web Innovation',
+    dateId: '23 Desember 2026',
+    dateEn: 'December 23, 2026',
+    readTimeId: '7 menit baca',
+    readTimeEn: '7 min read',
+    bylineId: 'Meja Redaksi Inovasi Web komen.web.id',
+    bylineEn: 'Web Innovation Desk komen.web.id',
+    titleId: 'Membuat Website Forum Mikro dari Nol untuk Sekolah, Komplek, atau Hobi Tanpa Basis Data',
+    titleEn: 'Building a Micro-Forum Website from Scratch for Schools, Neighborhoods, or Hobby Clubs Without a Database',
+    deckId: 'Ide membangun website forum komunitas, paguyuban warga, atau klub hobi dalam hitungan jam menggunakan HTML statis dan widget komentar berukuran di bawah 4 KB.',
+    deckEn: 'How to launch a fast community board, neighborhood notice forum, or hobby club discussion hub in hours using plain static HTML and a comment widget under 4 KB.',
+    descriptionId: 'Ide membangun website forum komunitas, paguyuban warga, atau klub hobi dalam hitungan jam menggunakan HTML statis dan widget komentar berukuran di bawah 4 KB tanpa basis data.',
+    descriptionEn: 'How to launch a fast community board, neighborhood notice forum, or hobby club discussion hub in hours using plain static HTML and a comment widget under 4 KB.',
+    bodyId: (origin) => `
+      <div class="mf-badges">
+        <span class="mf-badge mf-badge-teal">Tanpa Database</span>
+        <span class="mf-badge mf-badge-teal">&lt; 4 KB gzip</span>
+        <span class="mf-badge mf-badge-primary">Forum Komunitas &amp; Aspirasi</span>
+      </div>
+
+      <p class="art-drop">
+        Sekolah, pengurus RT/RW, paguyuban warga, maupun klub hobi pada umumnya tidak membutuhkan forum berbasis PHP dan MySQL yang menuntut perawatan server rutin, pembaruan plugin, serta cadangan basis data berkala. Anggota hanya memerlukan halaman ringan yang cepat dibuka dari ponsel: pengumuman singkat di bagian atas dan kolom diskusi tertata di bawahnya, tanpa wajib membuat akun atau terganggu iklan.
+      </p>
+      <p>
+        Dengan memadukan halaman HTML statis gratis (seperti di GitHub Pages, Cloudflare Pages, atau Netlify) dan widget komentar <strong>komen.web.id</strong> (&lt; 4 KB gzip), setiap topik langsung memiliki ruang diskusi aktif dan termoderasi tanpa perlu menyewa server maupun mengelola basis data.
+      </p>
+
+      <h2>1. Arsitektur Sederhana Website Forum Mikro</h2>
+      <p>
+        Cukup siapkan dua templat HTML sederhana untuk menjalankan satu website forum komunitas yang rapi dan mudah dipelihara oleh pengurus mana pun.
+      </p>
+      <div class="mf-arch-grid">
+        <div class="mf-arch-box">
+          <span class="mf-arch-file">index.html</span>
+          <h3>Indeks Topik Diskusi</h3>
+          <p>Menampilkan daftar pengumuman dan kartu topik yang bisa diklik warga. Biarkan halaman indeks bebas dari beban embed komentar agar pemuatan halaman tetap instan di ponsel.</p>
+        </div>
+        <div class="mf-arch-box">
+          <span class="mf-arch-file">topik.html</span>
+          <h3>Detail Diskusi per Topik</h3>
+          <p>Setiap topik menempati satu halaman tersendiri yang berisi ringkasan <code class="inline">&lt;article&gt;</code> diikuti tepat satu widget <code class="inline">#komen-thread</code> dengan atribut <code class="inline">data-slug</code> yang unik.</p>
+        </div>
+      </div>
+
+      <h2>2. Contoh Penerapan Teknis dengan Atribut data-slug</h2>
+      <p>
+        Atribut <code class="inline">data-slug</code> berfungsi memisahkan riwayat komentar antar topik secara presisi, sehingga diskusi ronda malam tidak pernah tercampur dengan lapak jual-beli warga. Pastikan hanya ada satu elemen <code class="inline">#komen-thread</code> aktif pada setiap halaman detail topik.
+      </p>
+
+      <div class="art-snippet-card">
+        <div class="art-snippet-head">
+          <span>Contoh snippet topik (/forum-komentar/ronda-malam-rt05)</span>
+          <button type="button" class="art-copy-btn" data-copy-snippet="id">Salin Snippet Forum</button>
+        </div>
+        <pre class="art-pre">&lt;article&gt;
+  &lt;h1&gt;Jadwal Ronda Malam &amp; Keamanan Warga RT 05&lt;/h1&gt;
+  &lt;p&gt;Silakan tulis masukan atau konfirmasi kehadiran jadwal ronda Anda di kolom bawah ini.&lt;/p&gt;
+&lt;/article&gt;
+
+&lt;div id="komen-thread" data-slug="/forum-komentar/ronda-malam-rt05" data-theme="auto"&gt;&lt;/div&gt;
+&lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
+        <p class="art-snippet-note">
+          Awalan jalur <code class="inline">/forum-komentar/</code> membuat seluruh topik forum terkelompok rapi di panel moderasi <a href="/kelola">/kelola</a> dan tidak bertabrakan dengan komentar artikel blog biasa pada domain yang sama.
+        </p>
+      </div>
+
+      <h2>3. Menjaga Kebersihan Diskusi Melalui Moderasi 1-Klik</h2>
+      <p>
+        Forum terbuka tetap nyaman diikuti warga apabila pesan spam dapat disaring cepat dan jawaban pengurus mudah dikenali. komen.web.id menyediakan tiga lapis perlindungan bawaan:
+      </p>
+      <div class="mf-mod-grid">
+        <div class="mf-mod-box">
+          <span class="mf-badge mf-badge-teal">Otomatis</span>
+          <h3>Penyaringan Pra-Tayang Otomatis</h3>
+          <p>Tautan mencurigakan dan bot spam tertahan sebelum tayang ke publik, sehingga forum warga maupun sekolah tetap bersih tanpa CAPTCHA yang merepotkan.</p>
+        </div>
+        <div class="mf-mod-box">
+          <span class="mf-badge mf-badge-primary">Notifikasi Cepat</span>
+          <h3>Pemberitahuan Telegram Instan</h3>
+          <p>Terima pesan baru langsung di Telegram lengkap dengan tombol Setujui atau Hapus 1-klik, atau kelola seluruh topik kapan saja di <a href="/kelola">/kelola</a>.</p>
+        </div>
+        <div class="mf-mod-box">
+          <span class="mf-badge mf-badge-admin">Admin</span>
+          <h3>Lencana Admin Resmi</h3>
+          <p>Balasan dari pemilik situs otomatis menampilkan lencana Admin berwarna amber lembut agar warga mudah membedakan pengumuman resmi pengurus.</p>
+        </div>
+      </div>
+
+      <h2>Contoh Kartu Topik Forum Komunitas</h2>
+      <p>
+        Berikut contoh tiga kartu topik yang biasa dipasang pada <code class="inline">index.html</code> forum warga lengkap dengan pemisahan atribut <code class="inline">data-slug</code>:
+      </p>
+      <div class="mf-topics-grid">
+        <div class="mf-topic-card">
+          <div class="mf-topic-top">
+            <span class="mf-topic-cat">Keamanan &amp; Warga</span>
+            <span class="mf-badge mf-badge-admin">Admin</span>
+          </div>
+          <h3>Jadwal Ronda Malam &amp; Keamanan Warga RT 05</h3>
+          <p>Koordinasi giliran jaga malam, laporan lampu jalan padam, serta usulan jalur patroli gang timur.</p>
+          <code class="mf-topic-slug">data-slug="/forum-komentar/ronda-malam-rt05"</code>
+        </div>
+        <div class="mf-topic-card">
+          <div class="mf-topic-top">
+            <span class="mf-topic-cat">Agenda &amp; Acara</span>
+            <span class="mf-badge mf-badge-admin">Admin</span>
+          </div>
+          <h3>Agenda Agustusan &amp; Pembentukan Panitia Warga</h3>
+          <p>Kumpulan ide lomba anak, malam panggung warga, hingga pembagian seksi konsumsi dan dokumentasi.</p>
+          <code class="mf-topic-slug">data-slug="/forum-komentar/agenda-agustusan-warga"</code>
+        </div>
+        <div class="mf-topic-card">
+          <div class="mf-topic-top">
+            <span class="mf-topic-cat">Ekonomi Lokal</span>
+            <span class="mf-badge mf-badge-teal">Tanpa Database</span>
+          </div>
+          <h3>Lapak Jual-Beli &amp; Rekomendasi Jasa Warga</h3>
+          <p>Papan pengumuman jual-beli sederhana untuk UMKM warga, les privat, hingga tukang servis tepercaya.</p>
+          <code class="mf-topic-slug">data-slug="/forum-komentar/jual-beli-warga"</code>
+        </div>
+      </div>
+
+      <h2>Generator Cepat data-slug Forum</h2>
+      <p>
+        Ketik judul topik komunitas Anda untuk membuat snippet HTML siap tempel berawalan <code class="inline">/forum-komentar/...</code>:
+      </p>
+      <div class="mf-gen-panel" data-mf-prefix="/forum-komentar/" data-mf-origin="${origin}" data-mf-lang="id">
+        <div class="mf-gen-row">
+          <div class="mf-gen-field">
+            <label for="mf-gen-title">Judul Topik</label>
+            <input class="mf-gen-input" id="mf-gen-title" type="text" value="Kerja Bakti Minggu Pagi RT 05" placeholder="mis. Kerja Bakti Minggu Pagi RT 05" />
+          </div>
+          <div class="mf-gen-field">
+            <label for="mf-gen-slug">Slug Kustom (opsional)</label>
+            <input class="mf-gen-input" id="mf-gen-slug" type="text" value="kerja-bakti-minggu-pagi" placeholder="kerja-bakti-minggu-pagi" />
+          </div>
+        </div>
+        <div class="mf-gen-preview">Nilai data-slug aktif: <strong id="mf-gen-preview">/forum-komentar/kerja-bakti-minggu-pagi</strong></div>
+        <div class="art-snippet-card" style="margin:0;">
+          <div class="art-snippet-head">
+            <span>Hasil snippet HTML</span>
+            <button type="button" class="art-copy-btn" data-copy-snippet="id">Salin Snippet Forum</button>
+          </div>
+          <pre class="art-pre" id="mf-gen-output">&lt;article&gt;
+  &lt;h1&gt;Kerja Bakti Minggu Pagi RT 05&lt;/h1&gt;
+  &lt;p&gt;Silakan tulis konfirmasi kehadiran atau usulan perlengkapan kerja bakti di bawah ini.&lt;/p&gt;
+&lt;/article&gt;
+
+&lt;div id="komen-thread" data-slug="/forum-komentar/kerja-bakti-minggu-pagi" data-theme="auto"&gt;&lt;/div&gt;
+&lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
+        </div>
+      </div>
+
+      <section class="mf-thread-card" aria-label="Ruang diskusi dan aspirasi pengguna">
+        <div class="mf-thread-head">
+          <h3>Ruang Aspirasi &amp; Diskusi Pembaca</h3>
+          <span class="mf-badge mf-badge-teal">&lt; 4 KB gzip</span>
+        </div>
+        <p style="font-size:15.5px;color:var(--body);margin:0 0 14px;">Sampaikan pertanyaan, pengalaman membangun forum mikro, atau usulan fitur widget komen.web.id di bawah ini.</p>
+        <div id="komen-thread" data-slug="/form-komentar/membuat-website-forum-mikro" data-theme="auto"></div>
+        <script async src="${origin}/embed.js"></script>
+      </section>
+
+      <div class="art-closing-box">
+        <div>
+          <h3>Siap Luncurkan Forum Komunitas Tanpa Server?</h3>
+          <p>Gunakan form komentar gratis komen.web.id berukuran di bawah 4 KB gzip, tanpa database dan bebas iklan.</p>
+        </div>
+        <div class="art-closing-actions">
+          <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
+          <a class="art-btn" href="/kelola">Buka Panel Kelola</a>
+          <a class="art-btn" href="/form-komentar">Artikel Lainnya</a>
+        </div>
+      </div>
+    `,
+    bodyEn: (origin) => `
+      <div class="mf-badges">
+        <span class="mf-badge mf-badge-teal">No Database</span>
+        <span class="mf-badge mf-badge-teal">&lt; 4 KB gzip</span>
+        <span class="mf-badge mf-badge-primary">Community &amp; Feedback Board</span>
+      </div>
+
+      <p class="art-drop">
+        Schools, homeowner associations, study groups, and hobby clubs rarely need the maintenance burden of PHP forums, VPS patches, or SQL backups. In practice, members just want a fast page on their phone where announcements sit at the top and replies load cleanly underneath—without forced account registration or ad trackers.
+      </p>
+      <p>
+        By pairing plain static HTML files (hosted free on GitHub Pages, Cloudflare Pages, or Netlify) with the lightweight <strong>komen.web.id</strong> comment widget (&lt; 4 KB gzip), every topic gets its own live, moderated discussion thread with zero backend infrastructure to manage.
+      </p>
+
+      <h2>1. A Simple Static Architecture for Micro-Forums</h2>
+      <p>
+        You only need two lightweight HTML templates to run an entire community forum. No build framework, database table, or user login system is required.
+      </p>
+      <div class="mf-arch-grid">
+        <div class="mf-arch-box">
+          <span class="mf-arch-file">index.html</span>
+          <h3>Topic Index &amp; Announcements</h3>
+          <p>Lists pinned announcements and clickable topic cards. Keep this page free of live comment widgets so visitors scan headlines instantly and load times stay near zero.</p>
+        </div>
+        <div class="mf-arch-box">
+          <span class="mf-arch-file">topic.html</span>
+          <h3>Isolated Discussion Thread</h3>
+          <p>Each topic lives on its own page containing a clean <code class="inline">&lt;article&gt;</code> header followed by exactly one <code class="inline">#komen-thread</code> widget with a unique <code class="inline">data-slug</code> value.</p>
+        </div>
+      </div>
+
+      <h2>2. Technical Implementation with the data-slug Attribute</h2>
+      <p>
+        The <code class="inline">data-slug</code> attribute ensures replies stay cleanly separated between topics—even if two pages share the same domain or preview filename. Always keep a single active <code class="inline">#komen-thread</code> container on each discussion detail page.
+      </p>
+
+      <div class="art-snippet-card">
+        <div class="art-snippet-head">
+          <span>Sample thread snippet (/forum-comments/night-watch-schedule-block5)</span>
+          <button type="button" class="art-copy-btn" data-copy-snippet="en">Copy Forum Snippet</button>
+        </div>
+        <pre class="art-pre">&lt;article&gt;
+  &lt;h1&gt;Neighborhood Night Watch &amp; Safety Schedule (Block 5)&lt;/h1&gt;
+  &lt;p&gt;Please share your feedback or confirm your availability for this week's night watch rotation below.&lt;/p&gt;
+&lt;/article&gt;
+
+&lt;div id="komen-thread" data-slug="/forum-comments/night-watch-schedule-block5" data-theme="auto"&gt;&lt;/div&gt;
+&lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
+        <p class="art-snippet-note">
+          Prefixing every slug with <code class="inline">/forum-comments/</code> keeps forum threads cleanly grouped inside your moderation dashboard at <a href="/kelola">/kelola</a> and prevents collisions with regular blog articles on the same domain.
+        </p>
+      </div>
+
+      <h2>3. Keeping Discussions Clean with One-Click Moderation</h2>
+      <p>
+        Open community boards stay welcoming only when spam is stopped quickly and official replies are easy to recognize. komen.web.id gives administrators three built-in safeguards out of the box:
+      </p>
+      <div class="mf-mod-grid">
+        <div class="mf-mod-box">
+          <span class="mf-badge mf-badge-teal">Pre-Publish</span>
+          <h3>Automated Pre-Publish Filtering</h3>
+          <p>Suspicious links and spam bots are held before appearing publicly, keeping your neighborhood or school forum tidy without ugly CAPTCHA puzzles.</p>
+        </div>
+        <div class="mf-mod-box">
+          <span class="mf-badge mf-badge-primary">1-Click Alerts</span>
+          <h3>Instant Telegram Alerts</h3>
+          <p>Receive incoming replies directly on Telegram with one-tap Approve or Delete buttons, or manage every thread anytime at <a href="/kelola">/kelola</a>.</p>
+        </div>
+        <div class="mf-mod-box">
+          <span class="mf-badge mf-badge-admin">Admin</span>
+          <h3>Official Admin Badge</h3>
+          <p>Replies posted by the site owner display a soft amber Admin badge so members immediately distinguish official announcements from general comments.</p>
+        </div>
+      </div>
+
+      <h2>Sample Community Forum Topic Cards</h2>
+      <p>
+        Here is how three typical topic cards can be organized inside <code class="inline">index.html</code>, each pointing to its own isolated <code class="inline">data-slug</code> thread:
+      </p>
+      <div class="mf-topics-grid">
+        <div class="mf-topic-card">
+          <div class="mf-topic-top">
+            <span class="mf-topic-cat">Safety &amp; Neighborhood</span>
+            <span class="mf-badge mf-badge-admin">Admin</span>
+          </div>
+          <h3>Neighborhood Night Watch &amp; Safety Schedule (Block 5)</h3>
+          <p>Coordinate rotating evening watch shifts, report dark streetlights, and suggest patrol routes.</p>
+          <code class="mf-topic-slug">data-slug="/forum-comments/night-watch-schedule-block5"</code>
+        </div>
+        <div class="mf-topic-card">
+          <div class="mf-topic-top">
+            <span class="mf-topic-cat">Events &amp; Planning</span>
+            <span class="mf-badge mf-badge-admin">Admin</span>
+          </div>
+          <h3>Annual Community Festival &amp; Volunteer Planning</h3>
+          <p>Collect activity ideas for families, stage schedules, and volunteer task assignments.</p>
+          <code class="mf-topic-slug">data-slug="/forum-comments/annual-community-festival"</code>
+        </div>
+        <div class="mf-topic-card">
+          <div class="mf-topic-top">
+            <span class="mf-topic-cat">Local Marketplace</span>
+            <span class="mf-badge mf-badge-teal">No Database</span>
+          </div>
+          <h3>Local Marketplace &amp; Neighbor Recommendations</h3>
+          <p>A lightweight classifieds wall for neighborhood sellers, tutors, and vetted repair services.</p>
+          <code class="mf-topic-slug">data-slug="/forum-comments/local-marketplace-board"</code>
+        </div>
+      </div>
+
+      <h2>Quick data-slug Snippet Generator</h2>
+      <p>
+        Type a topic title below to generate a ready-to-paste HTML thread snippet scoped under <code class="inline">/forum-comments/...</code>:
+      </p>
+      <div class="mf-gen-panel" data-mf-prefix="/forum-comments/" data-mf-origin="${origin}" data-mf-lang="en">
+        <div class="mf-gen-row">
+          <div class="mf-gen-field">
+            <label for="mf-gen-title">Topic Title</label>
+            <input class="mf-gen-input" id="mf-gen-title" type="text" value="Saturday Clean-Up Volunteer Sign-Up" placeholder="e.g. Saturday Clean-Up Volunteer Sign-Up" />
+          </div>
+          <div class="mf-gen-field">
+            <label for="mf-gen-slug">Custom Slug (optional)</label>
+            <input class="mf-gen-input" id="mf-gen-slug" type="text" value="saturday-clean-up-sign-up" placeholder="saturday-clean-up-sign-up" />
+          </div>
+        </div>
+        <div class="mf-gen-preview">Active thread slug: <strong id="mf-gen-preview">/forum-comments/saturday-clean-up-sign-up</strong></div>
+        <div class="art-snippet-card" style="margin:0;">
+          <div class="art-snippet-head">
+            <span>Generated HTML snippet</span>
+            <button type="button" class="art-copy-btn" data-copy-snippet="en">Copy Forum Snippet</button>
+          </div>
+          <pre class="art-pre" id="mf-gen-output">&lt;article&gt;
+  &lt;h1&gt;Saturday Clean-Up Volunteer Sign-Up&lt;/h1&gt;
+  &lt;p&gt;Share your availability or suggest tasks for the neighborhood clean-up below.&lt;/p&gt;
+&lt;/article&gt;
+
+&lt;div id="komen-thread" data-slug="/forum-comments/saturday-clean-up-sign-up" data-theme="auto"&gt;&lt;/div&gt;
+&lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
+        </div>
+      </div>
+
+      <section class="mf-thread-card" aria-label="Reader discussion and feature requests">
+        <div class="mf-thread-head">
+          <h3>Reader Feedback &amp; Discussion</h3>
+          <span class="mf-badge mf-badge-teal">&lt; 4 KB gzip</span>
+        </div>
+        <p style="font-size:15.5px;color:var(--body);margin:0 0 14px;">Share your questions, micro-forum setups, or feature requests for the free komen.web.id widget below.</p>
+        <div id="komen-thread" data-slug="/comment-form/building-micro-forum-website-from-scratch" data-theme="auto"></div>
+        <script async src="${origin}/embed.js"></script>
+      </section>
+
+      <div class="art-closing-box">
+        <div>
+          <h3>Ready to Launch Your Community Forum Without a Server?</h3>
+          <p>Use the free komen.web.id comment widget under 4 KB gzip—no database, zero trackers, and strictly ad-free.</p>
+        </div>
+        <div class="art-closing-actions">
+          <a class="art-btn art-btn-primary" href="/#cara-pasang">Install Free Widget</a>
+          <a class="art-btn" href="/kelola">Open Moderation Panel</a>
+          <a class="art-btn" href="/comment-form">More Guides</a>
+        </div>
+      </div>
+    `,
+  },
 ];
 
 function renderSubdirHeader(lang: SubdirLang, idPath: string, enPath: string): string {
   const isEn = lang === 'en';
   const hubHref = isEn ? '/comment-form' : '/form-komentar';
-  return `
-  <header>
-    <div class="wrap nav">
-      ${getBrandLockupHTML('/')}
-      <nav class="top-nav" aria-label="${isEn ? 'Primary navigation' : 'Navigasi utama'}">
-        <a class="top-link active" href="${hubHref}">${isEn ? 'Comment Form' : 'Form Komentar'}</a>
-        <a class="top-link" href="/demo-widget.html">${isEn ? 'Live Demo' : 'Demo Widget'}</a>
-        <a class="top-link" href="/kelola">${isEn ? 'Manage Comments' : 'Kelola Komentar'}</a>
-        <div class="site-lang-toggle" role="group" aria-label="${isEn ? 'Choose language' : 'Pilih bahasa'}">
-          <a class="site-lang-btn${lang === 'id' ? ' active' : ''}" href="${idPath}" hreflang="id" aria-label="Bahasa Indonesia" aria-pressed="${lang === 'id' ? 'true' : 'false'}" title="Bahasa Indonesia" data-save-ui-lang="id">${SITE_ID_FLAG_SVG}</a>
-          <a class="site-lang-btn${lang === 'en' ? ' active' : ''}" href="${enPath}" hreflang="en" aria-label="English" aria-pressed="${lang === 'en' ? 'true' : 'false'}" title="English" data-save-ui-lang="en">${SITE_EN_FLAG_SVG}</a>
-        </div>
-      </nav>
-    </div>
-  </header>`;
+  const forumHref = isEn ? '/micro-forum/' : '/forum-mikro/';
+  const menfessHref = isEn ? '/confession' : '/menfess';
+  const demoHref = isEn ? '/demo-widget.html' : '/ambil-kode-widget.html';
+  return `${renderStandardHeaderHTML({
+    lang,
+    langToggleHtml: renderLinkLangToggleHTML(lang, idPath, enPath),
+  })}
+  ${renderStandardSubbarHTML(
+    [
+      { label: isEn ? 'Comment Form' : 'Form Komentar', href: hubHref, active: true },
+      { label: isEn ? 'User Forum' : 'Aspirasi', href: forumHref },
+      { label: isEn ? 'Confessions' : 'Menfess', href: menfessHref },
+      { label: isEn ? 'Live Demo' : 'Ambil Kode', href: demoHref },
+    ],
+    isEn ? 'Comment Form guides navigation' : 'Navigasi Panduan Form Komentar',
+  )}`;
 }
 
 const SUBDIR_PAGE_CSS = `
@@ -3801,12 +4146,216 @@ const SUBDIR_PAGE_CSS = `
       background: #f8fbff;
       color: var(--text);
     }
+    /* Micro-forum editorial article components */
+    .mf-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 18px;
+    }
+    .mf-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      border: 1px solid transparent;
+    }
+    .mf-badge-teal {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      color: #0f766e;
+    }
+    .mf-badge-primary {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+    .mf-badge-admin {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #b45309;
+    }
+    .mf-arch-grid,
+    .mf-topics-grid,
+    .mf-gen-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+    .mf-mod-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+    .mf-topics-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mf-arch-box,
+    .mf-mod-box,
+    .mf-topic-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .mf-topic-card {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+    .mf-arch-file {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 3px 10px;
+      border-radius: 7px;
+      margin-bottom: 10px;
+    }
+    .mf-arch-box h3,
+    .mf-mod-box h3,
+    .mf-topic-card h3 {
+      margin: 8px 0 6px;
+      font-size: 17.5px;
+      line-height: 1.35;
+      color: #0f172a;
+    }
+    .mf-arch-box p,
+    .mf-mod-box p,
+    .mf-topic-card p {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--body);
+    }
+    .mf-topic-card p {
+      flex: 1;
+      margin-bottom: 12px;
+    }
+    .mf-topic-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mf-topic-cat {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+    .mf-topic-slug {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 3px 8px;
+      border-radius: 6px;
+      word-break: break-all;
+    }
+    .mf-gen-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin: 16px 0 24px;
+    }
+    .mf-gen-row { margin-top: 0; margin-bottom: 12px; }
+    .mf-gen-field label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .mf-gen-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      font-size: 15.5px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+    }
+    .mf-gen-input:focus {
+      outline: 2px solid #bfdbfe;
+      border-color: #1d4ed8;
+    }
+    .mf-gen-preview {
+      font-size: 14px;
+      color: #475569;
+      margin-bottom: 12px;
+    }
+    .mf-gen-preview strong {
+      color: #0f766e;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .mf-thread-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin: 26px 0 22px;
+    }
+    .mf-thread-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .mf-thread-head h3 {
+      margin: 0;
+      font-size: 19px;
+      color: #0f172a;
+    }
     ${SHARED_FOOTER_CSS}
+    @media (max-width: 900px) {
+      .mf-mod-grid, .mf-topics-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 820px) {
-      .hub-grid, .art-stat-row { grid-template-columns: 1fr; }
+      .hub-grid, .art-stat-row, .mf-arch-grid, .mf-gen-row { grid-template-columns: 1fr; }
     }
     @media (max-width: 720px) {
-      .wrap { width: min(1320px, calc(100% - 32px)); }
+      .wrap { width: min(1320px, calc(100% - 24px)); }
+      .nav {
+        flex-wrap: nowrap;
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 8px;
+      }
+      .top-nav {
+        flex-wrap: nowrap;
+        gap: 6px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .top-nav::-webkit-scrollbar { display: none; }
+      .top-link {
+        font-size: 13px;
+        padding: 5px 7px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
       body { font-size: 17px; }
       main { padding: 24px 0 48px; }
       .hub-card, .hub-roadmap { padding: 22px 18px; border-radius: 14px; }
@@ -3839,6 +4388,50 @@ function getSubdirSaveLangScript(): string {
           }
         }
       });
+
+      var genPanel = document.querySelector('[data-mf-prefix]');
+      var titleInput = document.getElementById('mf-gen-title');
+      var slugInput = document.getElementById('mf-gen-slug');
+      var slugPreview = document.getElementById('mf-gen-preview');
+      var outPre = document.getElementById('mf-gen-output');
+      if (genPanel && titleInput && slugInput && outPre) {
+        var mfPrefix = genPanel.getAttribute('data-mf-prefix') || '/forum-komentar/';
+        var mfOrigin = genPanel.getAttribute('data-mf-origin') || 'https://komen.web.id';
+        var mfLang = genPanel.getAttribute('data-mf-lang') === 'en' ? 'en' : 'id';
+        var defaultTitle = mfLang === 'en' ? 'Saturday Clean-Up Volunteer Sign-Up' : 'Kerja Bakti Minggu Pagi RT 05';
+        var defaultPrompt = mfLang === 'en'
+          ? 'Share your availability or suggest tasks for the neighborhood clean-up below.'
+          : 'Silakan tulis konfirmasi kehadiran atau usulan perlengkapan kerja bakti di bawah ini.';
+        var slugTouched = false;
+        var toSlug = function (val) {
+          return String(val || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\\u0300-\\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 64) || 'topik-baru';
+        };
+        var refreshGen = function () {
+          var t = titleInput.value.trim() || defaultTitle;
+          if (!slugTouched) slugInput.value = toSlug(titleInput.value || defaultTitle);
+          var s = toSlug(slugInput.value || t);
+          var fullSlug = mfPrefix + s;
+          if (slugPreview) slugPreview.textContent = fullSlug;
+          outPre.textContent =
+            '<article>\\n' +
+            '  <h1>' + t + '</h1>\\n' +
+            '  <p>' + defaultPrompt + '</p>\\n' +
+            '</article>\\n\\n' +
+            '<div id="komen-thread" data-slug="' + fullSlug + '" data-theme="auto"></div>\\n' +
+            '<script async src="' + mfOrigin + '/embed.js"><\\/script>';
+        };
+        titleInput.addEventListener('input', refreshGen);
+        slugInput.addEventListener('input', function () {
+          slugTouched = slugInput.value.trim().length > 0;
+          refreshGen();
+        });
+      }
     })();
   </script>`;
 }
@@ -3850,11 +4443,33 @@ export function renderSubdirHubHTML(lang: SubdirLang, origin: string): string {
   const enPath = '/comment-form';
   const canonical = `${safeOrigin}${isEn ? enPath : idPath}`;
   const title = isEn
-    ? 'Comment Form Guides & Editorial Series — KOMEN (komen.web.id)'
-    : 'Artikel & Panduan Form Komentar Gratis — KOMEN (komen.web.id)';
+    ? 'Free Comment Form Guides & Tutorials – komen.web.id Docs'
+    : 'Panduan & Artikel Form Komentar Gratis – komen.web.id ID';
   const description = isEn
-    ? 'Practical publishing manuals, lightweight widget integration guides, and creative strategies for running fast, ad-free reader discussions.'
-    : 'Kumpulan artikel dan panduan teknis seputar form komentar website gratis yang ringan (< 4 KB gzip), cepat, bebas iklan, dan mudah dipasang.';
+    ? 'Practical guides for embedding a free comment form under 4 KB gzip on blogs, static sites, micro-forums, and product catalogs with full ease.'
+    : 'Kumpulan panduan praktis memasang form komentar gratis di bawah 4 KB gzip untuk blog, website statis, forum mikro, dan toko online Indonesia.';
+  const hubSeoHead = buildStandardSeoMetaAndJsonLd({
+    lang,
+    title,
+    description,
+    canonicalUrl: canonical,
+    idUrl: `${safeOrigin}${idPath}`,
+    enUrl: `${safeOrigin}${enPath}`,
+    xDefaultUrl: `${safeOrigin}${idPath}`,
+    breadcrumbs: [
+      { name: isEn ? 'Home' : 'Beranda', url: `${safeOrigin}/` },
+      { name: isEn ? 'Comment Form Guides' : 'Panduan Form Komentar', url: canonical },
+    ],
+    faqs: isEn
+      ? [
+          { question: 'How do I install the free comment form on a static website?', answer: 'Paste the two-line embed snippet under 4 KB gzip after your article body and moderate comments at /kelola.' },
+          { question: 'Are these comment form guides free to implement?', answer: 'Yes. Every tutorial works with the 100% free, ad-free komen.web.id comment widget.' },
+        ]
+      : [
+          { question: 'Bagaimana cara memasang form komentar gratis di website statis?', answer: 'Tempel 2 baris kode embed di bawah 4 KB gzip di bagian bawah artikel, lalu kelola komentar di /kelola.' },
+          { question: 'Apakah seluruh panduan form komentar ini memakai widget gratis?', answer: 'Ya. Semua panduan berjalan langsung di atas widget gratis komen.web.id tanpa iklan.' },
+        ],
+  });
 
   const cardsHtml = SUBDIR_ARTICLES.map((art, idx) => {
     const href = isEn ? `/comment-form/${art.enSlug}` : `/form-komentar/${art.idSlug}`;
@@ -3881,12 +4496,11 @@ export function renderSubdirHubHTML(lang: SubdirLang, origin: string): string {
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="canonical" href="${canonical}" />
-  <link rel="alternate" hreflang="id" href="${safeOrigin}${idPath}" />
-  <link rel="alternate" hreflang="en" href="${safeOrigin}${enPath}" />
+  ${hubSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
-  <style>${SUBDIR_PAGE_CSS}</style>
+  <style>${SUBDIR_PAGE_CSS}
+${STANDARD_HEADER_SUBBAR_CSS}</style>
 </head>
 <body>
   ${renderSubdirHeader(lang, idPath, enPath)}
@@ -3914,7 +4528,7 @@ export function renderSubdirHubHTML(lang: SubdirLang, origin: string): string {
           ? 'Comment moderation ethics &amp; practical community safety checklist for publishers'
           : 'Checklist etika moderasi komentar sehat dan aman bagi pemilik website'}</li>
         <li>${isEn
-          ? 'Building micro-forums, feature voting boards, and UMKM inquiry pages from one comment form'
+          ? 'Building micro-forums, feature voting boards, and small-business inquiry pages from one comment form'
           : 'Ide pemanfaatan form komentar untuk forum mikro, papan aspirasi, hingga katalog usaha'} &mdash; <a href="/ide-kreatif">${isEn ? 'Browse 10 creative ideas now' : 'Lihat 10 ide kreatif sekarang'}</a></li>
       </ul>
     </section>
@@ -3955,7 +4569,8 @@ export function renderSubdirArticleHTML(lang: SubdirLang, slug: string, origin: 
   <title>${isEn ? 'Article Not Found — KOMEN' : 'Artikel Tidak Ditemukan — KOMEN'}</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   ${BRAND_FONT_LINK}
-  <style>${SUBDIR_PAGE_CSS}</style>
+  <style>${SUBDIR_PAGE_CSS}
+${STANDARD_HEADER_SUBBAR_CSS}</style>
 </head>
 <body>
   ${renderSubdirHeader(lang, idPath, enPath)}
@@ -3992,6 +4607,31 @@ export function renderSubdirArticleHTML(lang: SubdirLang, slug: string, origin: 
   const hubPath = isEn ? '/comment-form' : '/form-komentar';
   const hubLabel = isEn ? 'Comment Form' : 'Form Komentar';
 
+  const articleSeoHead = buildStandardSeoMetaAndJsonLd({
+    lang,
+    title,
+    description,
+    canonicalUrl: canonical,
+    idUrl: `${safeOrigin}${idPath}`,
+    enUrl: `${safeOrigin}${enPath}`,
+    xDefaultUrl: `${safeOrigin}${idPath}`,
+    ogType: 'article',
+    breadcrumbs: [
+      { name: isEn ? 'Home' : 'Beranda', url: `${safeOrigin}/` },
+      { name: hubLabel, url: `${safeOrigin}${hubPath}` },
+      { name: h1, url: canonical },
+    ],
+    faqs: isEn
+      ? [
+          { question: 'Does this setup require a database or backend server?', answer: 'No. Embed the 2-line komen.web.id snippet directly on static or dynamic pages without managing a database.' },
+          { question: 'How light is the comment widget script?', answer: 'The async embed.js loader is under 4 KB gzip and lazy-loads cleanly to keep Core Web Vitals fast.' },
+        ]
+      : [
+          { question: 'Apakah penerapan ini membutuhkan database atau backend?', answer: 'Tidak. Tempel 2 baris kode komen.web.id langsung di halaman statis maupun dinamis tanpa mengelola database.' },
+          { question: 'Seberapa ringan skrip widget komentar ini?', answer: 'Skrip embed.js dimuat asinkron dengan ukuran di bawah 4 KB gzip agar Core Web Vitals tetap cepat.' },
+        ],
+  });
+
   const html = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -4000,12 +4640,11 @@ export function renderSubdirArticleHTML(lang: SubdirLang, slug: string, origin: 
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="canonical" href="${canonical}" />
-  <link rel="alternate" hreflang="id" href="${safeOrigin}${idPath}" />
-  <link rel="alternate" hreflang="en" href="${safeOrigin}${enPath}" />
+  ${articleSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
-  <style>${SUBDIR_PAGE_CSS}</style>
+  <style>${SUBDIR_PAGE_CSS}
+${STANDARD_HEADER_SUBBAR_CSS}</style>
 </head>
 <body>
   ${renderSubdirHeader(lang, idPath, enPath)}

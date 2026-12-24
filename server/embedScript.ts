@@ -93,6 +93,19 @@ function getRawEmbedScriptTemplate(): string {
     } catch (e) {}
   }
 
+  var iframeLoaded = false;
+  var pendingPrefillTag = '';
+
+  function sendPrefillTag(tag) {
+    var clean = String(tag || '').trim();
+    if (!clean) return;
+    if (iframeLoaded) {
+      postHost({ type: 'prefill-tag', tag: clean });
+    } else {
+      pendingPrefillTag = clean;
+    }
+  }
+
   function sendHostContext(shouldScroll) {
     postHost({
       type: 'host-context',
@@ -101,9 +114,16 @@ function getRawEmbedScriptTemplate(): string {
       hash: location.hash || '',
       scroll: !!shouldScroll
     });
+    if (pendingPrefillTag) {
+      postHost({ type: 'prefill-tag', tag: pendingPrefillTag });
+      pendingPrefillTag = '';
+    }
   }
 
+  window.__komenPrefill = sendPrefillTag;
+
   iframe.addEventListener('load', function () {
+    iframeLoaded = true;
     sendHostContext(hasCommentHash);
   });
 
@@ -389,6 +409,9 @@ function getRawEmbedScriptTemplate(): string {
     if (mountObserver) {
       try { mountObserver.disconnect(); } catch (e) {}
       mountObserver = null;
+    }
+    if (window.__komenPrefill === sendPrefillTag) {
+      try { delete window.__komenPrefill; } catch (e) { window.__komenPrefill = undefined; }
     }
     [JSONLD_ID, LINK_PREV_ID, LINK_NEXT_ID, NAV_ID, CREDIT_ID, BASE_STYLE_ID, STYLE_ID].forEach(removeElById);
   }

@@ -1,4 +1,14 @@
-import { ADSENSE_HEAD_TAGS, BRAND_FONT_LINK, BRAND_LOCKUP_CSS, getBrandLockupHTML } from './brandAssets.ts';
+import {
+  ADSENSE_HEAD_TAGS,
+  BRAND_FONT_LINK,
+  BRAND_LOCKUP_CSS,
+  SITE_LANG_TOGGLE_CSS,
+  STANDARD_HEADER_SUBBAR_CSS,
+  buildStandardSeoMetaAndJsonLd,
+  renderLinkLangToggleHTML,
+  renderStandardHeaderHTML,
+  renderStandardSubbarHTML,
+} from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
 
 export type TrendingLang = 'id' | 'en';
@@ -162,25 +172,25 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
 
   const t = isEn
     ? {
-        docTitle: 'Top 100 Most Commented Articles (English) — KOMEN (komen.web.id)',
-        metaDesc: 'Explore the 100 most actively discussed articles across public sites using KOMEN, ranked by approved reader comments with top comment excerpts.',
-        navHome: 'Front Page',
-        navDir: 'Directory',
+        docTitle: 'Top 100 Most Commented Articles (EN) – komen.web.id Hub',
+        metaDesc: 'Explore the top 100 most commented articles powered by the free komen.web.id comment widget in English. Discover trending stories and topics.',
+        navHome: 'Home',
+        navDir: 'User Sites',
         navManage: 'Manage Comments',
         h1: 'Top 100 Most Commented Articles (English)',
         ctaInstall: 'Install Comment Widget on Your Site',
         crossHref: idPath,
-        crossText: 'Lihat versi Bahasa Indonesia',
+        crossText: 'View Indonesian Version',
         crossFlag: ID_FLAG_SVG,
         closingHeading: 'Ready to turn readers into an active community?',
         closingBtn: 'Install KOMEN Free in 30 Seconds',
         footRight: 'Free, lightweight, and ad-free comments for your website.',
       }
     : {
-        docTitle: 'Top 100 Artikel Paling Ramai Dikomentari (Indonesia) — KOMEN (komen.web.id)',
-        metaDesc: 'Jelajahi 100 artikel paling ramai dikomentari di jaringan komen.web.id, diurutkan dari akumulasi komentar disetujui beserta kutipan terbaiknya.',
-        navHome: 'Front Page',
-        navDir: 'Direktori',
+        docTitle: 'Top 100 Artikel Ramai Dikomentari (ID) – komen.web.id RI',
+        metaDesc: 'Jelajahi 100 artikel paling ramai dikomentari pengguna widget komen.web.id di Indonesia. Temukan topik populer, kutipan, dan diskusi lengkap.',
+        navHome: 'Beranda',
+        navDir: 'Situs Pengguna',
         navManage: 'Kelola Komentar',
         h1: 'Top 100 Artikel Paling Ramai Dikomentari (Indonesia)',
         ctaInstall: 'Pasang Widget Komentar di Situs Anda',
@@ -200,10 +210,7 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
   <title>${t.docTitle}</title>
   <meta name="description" content="${t.metaDesc}" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="canonical" href="__TRENDING_CANONICAL__" />
-  <link rel="alternate" hreflang="id" href="${safeOrigin}${idPath}" />
-  <link rel="alternate" hreflang="en" href="${safeOrigin}${enPath}" />
-  <link rel="alternate" hreflang="x-default" href="${safeOrigin}${idPath}" />
+  __TRENDING_SEO_HEAD__
   __TRENDING_PREV_NEXT__
   __TRENDING_JSONLD__
   ${ADSENSE_HEAD_TAGS}
@@ -758,7 +765,43 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
       .filter-bar { position: static; }
     }
     @media (max-width: 720px) {
-      .wrap { width: min(1320px, calc(100% - 32px)); }
+      .wrap { width: min(1320px, calc(100% - 24px)); }
+      .nav {
+        flex-wrap: nowrap;
+        min-height: 50px;
+        padding: 7px 0;
+        gap: 8px;
+      }
+      .top-nav {
+        flex-wrap: nowrap;
+        gap: 6px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .top-nav::-webkit-scrollbar { display: none; }
+      .top-link {
+        font-size: 13px;
+        padding: 5px 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .lang-switch {
+        gap: 2px;
+        padding: 2px;
+        border-radius: 8px;
+      }
+      .lang-btn {
+        min-width: 28px;
+        min-height: 28px;
+        padding: 2px 4px;
+        border-radius: 6px;
+      }
+      .nav-flag {
+        width: 17px;
+        height: 11.5px;
+      }
       body { font-size: 17px; }
       main { padding: 24px 0 48px; }
       .trend-card, .side-card, .closing-banner { padding: 18px 16px; border-radius: 14px; }
@@ -768,23 +811,26 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
       .sort-group { width: 100%; }
       .sort-btn { flex: 1; }
     }
+    ${SITE_LANG_TOGGLE_CSS}
+    ${STANDARD_HEADER_SUBBAR_CSS}
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
-      ${getBrandLockupHTML('/')}
-      <nav class="top-nav" aria-label="${isEn ? 'Primary navigation' : 'Navigasi utama'}">
-        <a class="top-link" href="/">${t.navHome}</a>
-        <a class="top-link" href="/pengguna">${t.navDir}</a>
-        <a class="top-link" href="/kelola">${t.navManage}</a>
-        <div class="lang-switch" role="group" aria-label="${isEn ? 'Language switcher' : 'Pilih bahasa'}">
-          <a class="lang-btn${lang === 'id' ? ' active' : ''}" href="${idPath}" hreflang="id" aria-label="Bahasa Indonesia" aria-pressed="${lang === 'id' ? 'true' : 'false'}" title="Bahasa Indonesia" data-save-ui-lang="id">${ID_FLAG_SVG}</a>
-          <a class="lang-btn${lang === 'en' ? ' active' : ''}" href="${enPath}" hreflang="en" aria-label="English" aria-pressed="${lang === 'en' ? 'true' : 'false'}" title="English" data-save-ui-lang="en">${EN_FLAG_SVG}</a>
-        </div>
-      </nav>
-    </div>
-  </header>
+  ${renderStandardHeaderHTML({
+    lang,
+    manageLabel: t.navManage,
+    langToggleHtml: renderLinkLangToggleHTML(lang, idPath, enPath),
+  })}
+  ${renderStandardSubbarHTML(
+    [
+      { label: t.navHome, href: '/' },
+      { label: 'Trending ID', href: idPath, active: !isEn },
+      { label: 'Trending EN', href: enPath, active: isEn },
+      { label: t.navDir, href: '/pengguna' },
+      { label: isEn ? 'User Forum' : 'Forum Aspirasi', href: isEn ? '/micro-forum/' : '/forum-mikro/' },
+    ],
+    isEn ? 'Trending navigation' : 'Navigasi Trending',
+  )}
 
   <main class="wrap">
     <section class="page-hero">
@@ -882,6 +928,35 @@ export function renderTrendingPageHTML(data: TrendingPageRenderData): string {
   const prevNextLinks =
     (page > 1 ? `<link rel="prev" href="${safeOrigin}${makeUrl(page - 1)}" />\n  ` : '') +
     (page < totalPages ? `<link rel="next" href="${safeOrigin}${makeUrl(page + 1)}" />` : '');
+
+  const docTitle = isEn
+    ? 'Top 100 Most Commented Articles (EN) – komen.web.id Hub'
+    : 'Top 100 Artikel Ramai Dikomentari (ID) – komen.web.id RI';
+  const metaDesc = isEn
+    ? 'Explore the top 100 most commented articles powered by the free komen.web.id comment widget in English. Discover trending stories and topics.'
+    : 'Jelajahi 100 artikel paling ramai dikomentari pengguna widget komen.web.id di Indonesia. Temukan topik populer, kutipan, dan diskusi lengkap.';
+  const seoHead = buildStandardSeoMetaAndJsonLd({
+    lang: data.lang,
+    title: docTitle,
+    description: metaDesc,
+    canonicalUrl: canonicalUrl,
+    idUrl: `${safeOrigin}/trending-topics-100-indonesia`,
+    enUrl: `${safeOrigin}/trending-topics-100-english`,
+    xDefaultUrl: `${safeOrigin}/trending-topics-100-indonesia`,
+    breadcrumbs: [
+      { name: isEn ? 'Home' : 'Beranda', url: `${safeOrigin}/` },
+      { name: isEn ? 'Top 100 Trending (EN)' : 'Top 100 Trending (ID)', url: canonicalUrl },
+    ],
+    faqs: isEn
+      ? [
+          { question: 'How are the Top 100 most commented articles ranked?', answer: 'Articles are ranked by cumulative approved reader comments across public websites using the free komen.web.id comment widget.' },
+          { question: 'How can my website appear in this trending directory?', answer: 'Install the free komen.web.id widget and opt in to the public directory inside the moderation panel at /kelola.' },
+        ]
+      : [
+          { question: 'Bagaimana peringkat Top 100 artikel ramai dikomentari dihitung?', answer: 'Peringkat disusun dari akumulasi komentar pembaca yang telah disetujui pemilik situs di jaringan widget komentar gratis komen.web.id.' },
+          { question: 'Bagaimana cara website saya tampil di daftar trending ini?', answer: 'Pasang widget komen.web.id gratis lalu aktifkan opsi direktori publik melalui panel moderasi di /kelola.' },
+        ],
+  });
 
   const jsonLdObj = {
     '@context': 'https://schema.org',
@@ -1037,7 +1112,7 @@ export function renderTrendingPageHTML(data: TrendingPageRenderData): string {
     `</div>`;
 
   return getTrendingPageTemplate(data.lang, safeOrigin)
-    .replace('__TRENDING_CANONICAL__', canonicalUrl)
+    .replace('__TRENDING_SEO_HEAD__', seoHead)
     .replace('__TRENDING_PREV_NEXT__', prevNextLinks)
     .replace('__TRENDING_JSONLD__', jsonLdScript)
     .replace('__TRENDING_SUBTITLE__', subtitleHtml)

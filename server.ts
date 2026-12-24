@@ -18,6 +18,8 @@ import {
 } from './server/trendingPages.ts';
 import { getTrustPageHTML, getRobotsTxt, getSitemapXml, type TrustPageSlug } from './server/trustPages.ts';
 import { renderSubdirHubHTML, renderSubdirArticleHTML } from './server/articleSubdirs.ts';
+import { renderMicroForumHTML } from './server/microForumPage.ts';
+import { renderMenfessHTML } from './server/menfessPage.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './server/brandAssets.ts';
 import { currentFooterConfig, updateCurrentFooterConfig, SHARED_FOOTER_CSS, renderSharedFooterHTML } from './server/footerAssets.ts';
@@ -1000,11 +1002,39 @@ async function createApp(): Promise<void> {
     res.send(out.html);
   });
 
+  app.get(['/forum-mikro', '/forum-mikro/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderMicroForumHTML('id', resolveOrigin(req)));
+  });
+
+  app.get(['/micro-forum', '/micro-forum/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderMicroForumHTML('en', resolveOrigin(req)));
+  });
+
+  app.get(['/menfess', '/menfess/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderMenfessHTML('id', resolveOrigin(req)));
+  });
+
+  app.get(['/confession', '/confession/'], (req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(renderMenfessHTML('en', resolveOrigin(req)));
+  });
+
   app.get(['/kelola', '/kelola/'], (_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Frame-Options', 'DENY');
     res.send(getOwnerManageHTML());
+  });
+
+  app.get(['/ambil-kode-widget', '/ambil-kode-widget/'], (_req, res) => {
+    res.redirect(301, '/ambil-kode-widget.html');
   });
 
   app.get(['/demo-widget', '/demo-widget/'], (_req, res) => {
@@ -1035,6 +1065,8 @@ async function createApp(): Promise<void> {
     'server/trustPages.ts',
     'server/ideasPage.ts',
     'server/articleSubdirs.ts',
+    'server/microForumPage.ts',
+    'server/menfessPage.ts',
     'server/footerAssets.ts',
     'server/ownerPage.ts',
     'server/webPush.ts',

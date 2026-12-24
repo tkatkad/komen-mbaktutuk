@@ -1236,6 +1236,21 @@ export function getEmbedFrameTemplate(): string {
               focusCommentFromHash(pendingHash, !!event.data.scroll);
             }
           }
+        } else if (event.data.type === 'prefill-tag' && typeof event.data.tag === 'string') {
+          var cleanTag = event.data.tag.trim().slice(0, 40);
+          if (cleanTag && contentEl) {
+            var existing = contentEl.value || '';
+            var withoutPrefix = existing.replace(/^\\[[^\\]]{1,36}\\]\\s*/, '');
+            contentEl.value = cleanTag + ' ' + withoutPrefix;
+            if (contentEl.focus) {
+              try { contentEl.focus({ preventScroll: true }); } catch (e) { contentEl.focus(); }
+            }
+            if (typeof contentEl.setSelectionRange === 'function') {
+              var endPos = contentEl.value.length;
+              try { contentEl.setSelectionRange(endPos, endPos); } catch (e) {}
+            }
+            sendHeight();
+          }
         }
       });
 
