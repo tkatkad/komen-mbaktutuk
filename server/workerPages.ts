@@ -4563,6 +4563,108 @@ ${FAVICON_HEAD_TAGS}
       margin-bottom: 20px;
     }
     .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .sub-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .sub-tab {
+      padding: 8px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .sub-tab:hover { background: #f1f5f9; }
+    .sub-tab.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .per-page-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .per-page-select {
+      min-height: 40px;
+      padding: 6px 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      margin: 12px 0;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .pager-info {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .pager-btns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .pager-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pager-btn:hover:not(:disabled) { background: #f1f5f9; }
+    .pager-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pager-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .pager-ellipsis {
+      padding: 0 4px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
     .comment-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -4732,20 +4834,37 @@ ${FAVICON_HEAD_TAGS}
           <strong>Catatan Moderasi:</strong> Komentar baru berstatus <em>pending</em> dan baru tayang setelah disetujui.
           Anda bisa menyetujui dari <strong>halaman /adminkomen ini</strong> (klik <em>Approve</em> atau <em>Balas (Admin)</em>) maupun langsung dari tombol <strong>Approve di Telegram</strong> — keduanya langsung menerbitkan komentar dan membersihkan cache.
         </div>
+        <div id="mod-filter-bar" class="filter-bar">
+          <div class="sub-tabs" role="tablist" aria-label="Filter status komentar">
+            <button type="button" class="sub-tab" data-mod-status="pending">Menunggu (<span id="mod-count-pending">0</span>)</button>
+            <button type="button" class="sub-tab" data-mod-status="approved">Tayang (<span id="mod-count-approved">0</span>)</button>
+            <button type="button" class="sub-tab active" data-mod-status="all">Semua (<span id="mod-count-all">0</span>)</button>
+          </div>
+          <label class="per-page-wrap" for="mod-per-page">
+            <span>Per halaman:</span>
+            <select id="mod-per-page" class="per-page-select" aria-label="Komentar per halaman">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="30">30</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+              <option value="500">500</option>
+            </select>
+          </label>
+        </div>
         <div class="toolbar">
           <div class="toolbar-group">
-            <select id="filter-status">
-              <option value="all">Semua status</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-            </select>
             <select id="filter-domain">
               <option value="all">Semua domain</option>
             </select>
           </div>
           <button type="button" class="btn" id="refresh-btn">Refresh</button>
         </div>
+        <div id="mod-pager-top" class="pager hidden"></div>
         <div id="comments-list"></div>
+        <div id="mod-pager-bottom" class="pager hidden"></div>
       </div>
 
       <div id="view-domains" class="hidden">
@@ -4774,7 +4893,28 @@ ${FAVICON_HEAD_TAGS}
           </form>
         </div>
 
-        <div class="card" style="padding:0;overflow-x:auto;">
+        <div id="dom-toolbar" class="toolbar">
+          <div class="toolbar-group">
+            <input type="search" id="dom-search" placeholder="Cari domain atau label..." style="min-width:220px;" />
+            <label class="per-page-wrap" for="dom-per-page">
+              <span>Per halaman:</span>
+              <select id="dom-per-page" class="per-page-select" aria-label="Domain per halaman">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="200">200</option>
+                <option value="500">500</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn" id="dom-refresh-btn">Refresh</button>
+        </div>
+
+        <div id="dom-pager-top" class="pager hidden"></div>
+        <div class="card" style="padding:0;overflow-x:auto;margin-bottom:0;">
           <table>
             <thead>
               <tr>
@@ -4789,6 +4929,7 @@ ${FAVICON_HEAD_TAGS}
             <tbody id="domains-body"></tbody>
           </table>
         </div>
+        <div id="dom-pager-bottom" class="pager hidden"></div>
       </div>
 
       <div id="view-telemetry" class="hidden">
@@ -4927,14 +5068,46 @@ ${FAVICON_HEAD_TAGS}
     (function () {
       var TOKEN_KEY = 'komen_admin_token';
       var token = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
+      var ALLOWED_LIMITS = [5, 10, 20, 30, 50, 100, 200, 500];
+      function readSavedLimit(key) {
+        try {
+          var v = parseInt(localStorage.getItem(key) || '', 10);
+          if (ALLOWED_LIMITS.indexOf(v) !== -1) return v;
+        } catch (_e) {}
+        return 20;
+      }
       var comments = [];
       var domains = [];
+      var commentDomains = [];
+      var modStats = { pending: 0, approved: 0, all: 0 };
+      var modCounts = { pending: 0, approved: 0, all: 0 };
+      var modState = {
+        status: 'all',
+        domain: 'all',
+        page: 1,
+        limit: readSavedLimit('komen_admin_mod_per_page'),
+        total: 0,
+        totalPages: 1
+      };
+      var domState = {
+        q: '',
+        page: 1,
+        limit: readSavedLimit('komen_admin_dom_per_page'),
+        totalDomains: 0,
+        total: 0,
+        totalPages: 1
+      };
+      var modPerPageSel = document.getElementById('mod-per-page');
+      var domPerPageSel = document.getElementById('dom-per-page');
+      if (modPerPageSel) modPerPageSel.value = String(modState.limit);
+      if (domPerPageSel) domPerPageSel.value = String(domState.limit);
       var seedTargets = [];
       var hasGeminiKey = false;
       var enforceWhitelist = false;
       var activeReplyId = null;
       var pendingDeleteId = null;
       var toastTimer = null;
+      var domSearchTimer = null;
 
       function esc(str) {
         return String(str == null ? '' : str).replace(/[&<>"']/g, function (m) {
@@ -5040,11 +5213,9 @@ ${FAVICON_HEAD_TAGS}
       }
 
       function renderStats() {
-        var pending = comments.filter(function (c) { return c.status === 'pending'; }).length;
-        var approved = comments.filter(function (c) { return c.status === 'approved'; }).length;
-        document.getElementById('st-pending').textContent = String(pending);
-        document.getElementById('st-approved').textContent = String(approved);
-        document.getElementById('st-domains').textContent = String(domains.length);
+        document.getElementById('st-pending').textContent = String(modStats.pending || 0);
+        document.getElementById('st-approved').textContent = String(modStats.approved || 0);
+        document.getElementById('st-domains').textContent = String(domState.totalDomains || 0);
         document.getElementById('st-whitelist').textContent = enforceWhitelist ? 'ON' : 'OFF';
         document.getElementById('wl-desc').textContent = enforceWhitelist
           ? 'Mode ketat aktif: hanya domain aktif di bawah yang diizinkan.'
@@ -5052,36 +5223,105 @@ ${FAVICON_HEAD_TAGS}
         var wlBtn = document.getElementById('toggle-wl-btn');
         wlBtn.textContent = enforceWhitelist ? 'Whitelist ON (Matikan)' : 'Aktifkan Whitelist';
         wlBtn.className = 'btn ' + (enforceWhitelist ? 'btn-green' : '');
+        var mp = document.getElementById('mod-count-pending');
+        var ma = document.getElementById('mod-count-approved');
+        var mall = document.getElementById('mod-count-all');
+        if (mp) mp.textContent = String(modCounts.pending || 0);
+        if (ma) ma.textContent = String(modCounts.approved || 0);
+        if (mall) mall.textContent = String(modCounts.all || 0);
       }
 
       function renderDomainFilter() {
         var sel = document.getElementById('filter-domain');
-        var prev = sel.value || 'all';
-        var set = {};
-        comments.forEach(function (c) { set[c.domain] = true; });
-        var list = Object.keys(set).sort();
+        var prev = modState.domain || sel.value || 'all';
+        var list = commentDomains.length
+          ? commentDomains
+          : Object.keys(comments.reduce(function (acc, c) { acc[c.domain] = true; return acc; }, {})).sort();
         sel.innerHTML = '<option value="all">Semua domain</option>' + list.map(function (d) {
           return '<option value="' + esc(d) + '">' + esc(d) + '</option>';
         }).join('');
-        sel.value = set[prev] ? prev : 'all';
+        var hasPrev = prev !== 'all' && list.indexOf(prev) !== -1;
+        modState.domain = hasPrev ? prev : 'all';
+        sel.value = modState.domain;
+      }
+
+      function buildPageNumbers(curr, totalPages) {
+        if (totalPages <= 7) {
+          var arr = [];
+          for (var i = 1; i <= totalPages; i++) arr.push(i);
+          return arr;
+        }
+        var pages = [1];
+        var left = Math.max(2, curr - 1);
+        var right = Math.min(totalPages - 1, curr + 1);
+        if (left > 2) pages.push('...');
+        for (var p = left; p <= right; p++) pages.push(p);
+        if (right < totalPages - 1) pages.push('...');
+        pages.push(totalPages);
+        return pages;
+      }
+
+      function renderPagerBar(el, pg, rowCount, noun, scrollTargetId, onPageSelect) {
+        if (!el) return;
+        var total = Number(pg.total || 0);
+        if (!total) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        var page = Number(pg.page || 1);
+        var limit = Number(pg.limit || 20);
+        var totalPages = Math.max(1, Number(pg.totalPages || 1));
+        var from = (page - 1) * limit + 1;
+        var to = Math.min(total, (page - 1) * limit + rowCount);
+        var infoHtml = '<span class="pager-info">Menampilkan ' + from + '&ndash;' + to + ' dari ' + total + ' ' + esc(noun) + ' (Hal ' + page + '/' + totalPages + ')</span>';
+
+        var btnsHtml = '';
+        if (totalPages > 1) {
+          var nums = buildPageNumbers(page, totalPages);
+          btnsHtml = '<div class="pager-btns">' +
+            '<button type="button" class="pager-btn" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>Sebelumnya</button>' +
+            nums.map(function (item) {
+              if (item === '...') return '<span class="pager-ellipsis">&hellip;</span>';
+              return '<button type="button" class="pager-btn' + (item === page ? ' active' : '') + '" data-page="' + item + '">' + item + '</button>';
+            }).join('') +
+            '<button type="button" class="pager-btn" data-page="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>Berikutnya</button>' +
+          '</div>';
+        }
+        el.innerHTML = infoHtml + btnsHtml;
+        el.classList.remove('hidden');
+
+        var btns = el.querySelectorAll('button[data-page]');
+        for (var k = 0; k < btns.length; k++) {
+          btns[k].addEventListener('click', function () {
+            var nextPage = Number(this.getAttribute('data-page'));
+            if (!nextPage || nextPage === page || nextPage < 1 || nextPage > totalPages) return;
+            onPageSelect(nextPage);
+            var anchor = scrollTargetId ? document.getElementById(scrollTargetId) : null;
+            if (anchor && anchor.scrollIntoView) {
+              anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        }
       }
 
       function renderComments() {
-        var statusF = document.getElementById('filter-status').value;
-        var domF = document.getElementById('filter-domain').value;
-        var list = comments.filter(function (c) {
-          if (statusF !== 'all' && c.status !== statusF) return false;
-          if (domF !== 'all' && c.domain !== domF) return false;
-          return true;
+        renderPagerBar(document.getElementById('mod-pager-top'), modState, comments.length, 'komentar', 'mod-filter-bar', function (nextPage) {
+          modState.page = nextPage;
+          loadComments();
+        });
+        renderPagerBar(document.getElementById('mod-pager-bottom'), modState, comments.length, 'komentar', 'mod-filter-bar', function (nextPage) {
+          modState.page = nextPage;
+          loadComments();
         });
 
         var box = document.getElementById('comments-list');
-        if (!list.length) {
+        if (!comments.length) {
           box.innerHTML = '<div class="empty">Tidak ada komentar untuk filter ini.</div>';
           return;
         }
 
-        box.innerHTML = list.map(function (c) {
+        box.innerHTML = comments.map(function (c) {
           var isPending = c.status === 'pending';
           var isReplying = activeReplyId === c.id;
           var isConfirmDel = pendingDeleteId === c.id;
@@ -5123,9 +5363,18 @@ ${FAVICON_HEAD_TAGS}
       }
 
       function renderDomains() {
+        renderPagerBar(document.getElementById('dom-pager-top'), domState, domains.length, 'domain', 'dom-toolbar', function (nextPage) {
+          domState.page = nextPage;
+          loadDomains();
+        });
+        renderPagerBar(document.getElementById('dom-pager-bottom'), domState, domains.length, 'domain', 'dom-toolbar', function (nextPage) {
+          domState.page = nextPage;
+          loadDomains();
+        });
+
         var tbody = document.getElementById('domains-body');
         if (!domains.length) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Belum ada domain terdaftar.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">' + (domState.q ? 'Tidak ada domain yang cocok dengan pencarian.' : 'Belum ada domain terdaftar.') + '</td></tr>';
           return;
         }
         tbody.innerHTML = domains.map(function (d) {
@@ -5160,32 +5409,112 @@ ${FAVICON_HEAD_TAGS}
         }).join('');
       }
 
-      function loadAll() {
-        return Promise.all([
-          api('/api/admin/list'),
-          api('/api/admin/domains')
-        ]).then(function (results) {
-          if (results[0].status === 401 || results[1].status === 401) {
-            token = '';
-            sessionStorage.removeItem(TOKEN_KEY);
-            localStorage.removeItem(TOKEN_KEY);
-            showLogin('ADMIN_SECRET salah atau belum dikonfigurasi di Worker.');
-            return false;
+      function handleUnauthorized() {
+        token = '';
+        sessionStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+        showLogin('ADMIN_SECRET salah atau belum dikonfigurasi di Worker.');
+      }
+
+      function loadComments() {
+        var box = document.getElementById('comments-list');
+        if (box) box.innerHTML = '<div class="empty">Memuat komentar...</div>';
+        var q = '?status=' + encodeURIComponent(modState.status) +
+          '&domain=' + encodeURIComponent(modState.domain) +
+          '&page=' + encodeURIComponent(modState.page) +
+          '&limit=' + encodeURIComponent(modState.limit);
+        return api('/api/admin/list' + q).then(function (res) {
+          if (res.status === 401) {
+            handleUnauthorized();
+            return null;
           }
-          return Promise.all([results[0].json(), results[1].json()]).then(function (data) {
-            comments = data[0].comments || [];
-            domains = data[1].domains || [];
-            enforceWhitelist = !!(data[1].enforceWhitelist);
-            showApp();
-            renderStats();
-            renderDomainFilter();
-            renderComments();
-            renderDomains();
-            return true;
-          });
+          if (!res.ok) throw new Error();
+          return res.json();
+        }).then(function (data) {
+          if (!data) return false;
+          comments = data.comments || [];
+          enforceWhitelist = !!(data.enforceWhitelist);
+          commentDomains = data.commentDomains || [];
+          if (data.stats) {
+            modStats = {
+              pending: Number(data.stats.pending || 0),
+              approved: Number(data.stats.approved || 0),
+              all: Number(data.stats.all || 0)
+            };
+          } else {
+            var gp = comments.filter(function (c) { return c.status === 'pending'; }).length;
+            var ga = comments.filter(function (c) { return c.status === 'approved'; }).length;
+            modStats = { pending: gp, approved: ga, all: comments.length };
+          }
+          if (data.counts) {
+            modCounts = {
+              pending: Number(data.counts.pending || 0),
+              approved: Number(data.counts.approved || 0),
+              all: Number(data.counts.all || 0)
+            };
+          } else {
+            modCounts = modStats;
+          }
+          if (data.pagination) {
+            modState.page = Number(data.pagination.page || 1);
+            modState.limit = Number(data.pagination.limit || modState.limit);
+            modState.total = Number(data.pagination.total || 0);
+            modState.totalPages = Math.max(1, Number(data.pagination.totalPages || 1));
+          } else {
+            modState.page = 1;
+            modState.total = comments.length;
+            modState.totalPages = 1;
+          }
+          showApp();
+          renderStats();
+          renderDomainFilter();
+          renderComments();
+          return true;
         }).catch(function () {
-          toast('Gagal memuat data dari server.', true);
+          toast('Gagal memuat komentar dari server.', true);
           return false;
+        });
+      }
+
+      function loadDomains() {
+        var q = '?q=' + encodeURIComponent(domState.q) +
+          '&page=' + encodeURIComponent(domState.page) +
+          '&limit=' + encodeURIComponent(domState.limit);
+        return api('/api/admin/domains' + q).then(function (res) {
+          if (res.status === 401) {
+            handleUnauthorized();
+            return null;
+          }
+          if (!res.ok) throw new Error();
+          return res.json();
+        }).then(function (data) {
+          if (!data) return false;
+          domains = data.domains || [];
+          enforceWhitelist = !!(data.enforceWhitelist);
+          domState.totalDomains = Number(data.totalDomains != null ? data.totalDomains : domains.length);
+          if (data.pagination) {
+            domState.page = Number(data.pagination.page || 1);
+            domState.limit = Number(data.pagination.limit || domState.limit);
+            domState.total = Number(data.pagination.total || 0);
+            domState.totalPages = Math.max(1, Number(data.pagination.totalPages || 1));
+          } else {
+            domState.page = 1;
+            domState.total = domains.length;
+            domState.totalPages = 1;
+          }
+          showApp();
+          renderStats();
+          renderDomains();
+          return true;
+        }).catch(function () {
+          toast('Gagal memuat domain dari server.', true);
+          return false;
+        });
+      }
+
+      function loadAll() {
+        return Promise.all([loadComments(), loadDomains()]).then(function (results) {
+          return !!(results[0] && results[1]);
         });
       }
 
@@ -5210,9 +5539,73 @@ ${FAVICON_HEAD_TAGS}
       document.getElementById('tab-telemetry').addEventListener('click', function () { switchTab('telemetry'); });
       document.getElementById('tab-seeder').addEventListener('click', function () { switchTab('seeder'); });
       document.getElementById('btn-refresh-tel').addEventListener('click', loadTelemetry);
-      document.getElementById('refresh-btn').addEventListener('click', function () { loadAll(); });
-      document.getElementById('filter-status').addEventListener('change', renderComments);
-      document.getElementById('filter-domain').addEventListener('change', renderComments);
+      document.getElementById('refresh-btn').addEventListener('click', function () { loadComments(); });
+      document.getElementById('dom-refresh-btn').addEventListener('click', function () { loadDomains(); });
+
+      var modStatusBtns = document.querySelectorAll('[data-mod-status]');
+      for (var ms = 0; ms < modStatusBtns.length; ms++) {
+        modStatusBtns[ms].addEventListener('click', function () {
+          var nextStatus = this.getAttribute('data-mod-status') || 'all';
+          if (modState.status === nextStatus && modState.page === 1) return;
+          modState.status = nextStatus;
+          modState.page = 1;
+          for (var k = 0; k < modStatusBtns.length; k++) modStatusBtns[k].classList.remove('active');
+          this.classList.add('active');
+          loadComments();
+        });
+      }
+
+      document.getElementById('filter-domain').addEventListener('change', function () {
+        modState.domain = this.value || 'all';
+        modState.page = 1;
+        loadComments();
+      });
+
+      if (modPerPageSel) {
+        modPerPageSel.addEventListener('change', function () {
+          var nextLim = parseInt(this.value, 10);
+          if (ALLOWED_LIMITS.indexOf(nextLim) === -1) nextLim = 20;
+          modState.limit = nextLim;
+          modState.page = 1;
+          try { localStorage.setItem('komen_admin_mod_per_page', String(nextLim)); } catch (_e) {}
+          loadComments();
+        });
+      }
+
+      if (domPerPageSel) {
+        domPerPageSel.addEventListener('change', function () {
+          var nextLim = parseInt(this.value, 10);
+          if (ALLOWED_LIMITS.indexOf(nextLim) === -1) nextLim = 20;
+          domState.limit = nextLim;
+          domState.page = 1;
+          try { localStorage.setItem('komen_admin_dom_per_page', String(nextLim)); } catch (_e) {}
+          loadDomains();
+        });
+      }
+
+      var domSearchEl = document.getElementById('dom-search');
+      if (domSearchEl) {
+        domSearchEl.addEventListener('input', function () {
+          var val = (this.value || '').trim();
+          clearTimeout(domSearchTimer);
+          domSearchTimer = setTimeout(function () {
+            if (domState.q !== val) {
+              domState.q = val;
+              domState.page = 1;
+              loadDomains();
+            }
+          }, 260);
+        });
+        domSearchEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(domSearchTimer);
+            domState.q = (this.value || '').trim();
+            domState.page = 1;
+            loadDomains();
+          }
+        });
+      }
 
       document.getElementById('comments-list').addEventListener('click', function (e) {
         var btn = e.target.closest('button[data-act]');

@@ -19,7 +19,7 @@ import {
   FAVICON_ICO_BASE64,
 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v13';
+export const WORKER_VERSION = '2026.12.24-v14';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -1480,11 +1480,100 @@ export default {
         }
 
         if (path === "/api/admin/list" && request.method === "GET") {
+          const rawStatus = String(url.searchParams.get("status") || "all").trim().toLowerCase();
+          const filterStatus = rawStatus === "pending" || rawStatus === "approved" ? rawStatus : "all";
+          const rawDomain = String(url.searchParams.get("domain") || "all").trim();
+          const domainFilter = rawDomain && rawDomain.toLowerCase() !== "all" ? normalizeDomain(rawDomain) : "all";
+          const reqPage = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
+          const reqLimitRaw = parseInt(url.searchParams.get("limit") || "200", 10);
+          const limit = Math.min(500, Math.max(1, Number.isFinite(reqLimitRaw) && reqLimitRaw > 0 ? reqLimitRaw : 200));
+
+          const [globalCountRes, domCountRes, domListRes, enforceWhitelist] = await Promise.all([
+            env.DB.prepare("SELECT status_code, COUNT(*) AS cnt FROM comments GROUP BY status_code").all(),
+            domainFilter !== "all"
+              ? env.DB.prepare(
+                  "SELECT c.status_code, COUNT(*) AS cnt FROM comments c INNER JOIN pages p ON p.id = c.page_id WHERE p.domain = ? GROUP BY c.status_code"
+                ).bind(domainFilter).all()
+              : Promise.resolve(null),
+            env.DB.prepare(
+              "SELECT DISTINCT p.domain FROM pages p INNER JOIN comments c ON c.page_id = p.id ORDER BY p.domain ASC"
+            ).all(),
+            getWhitelistFlag(env),
+          ]);
+
+          let globalPending = 0;
+          let globalApproved = 0;
+          for (const row of (globalCountRes.results || [])) {
+            if (Number(row.status_code) === 1) globalApproved += Number(row.cnt || 0);
+            else globalPending += Number(row.cnt || 0);
+          }
+          const globalAll = globalPending + globalApproved;
+
+          let tabPending = globalPending;
+          let tabApproved = globalApproved;
+          if (domCountRes) {
+            tabPending = 0;
+            tabApproved = 0;
+            for (const row of (domCountRes.results || [])) {
+              if (Number(row.status_code) === 1) tabApproved += Number(row.cnt || 0);
+              else tabPending += Number(row.cnt || 0);
+            }
+          }
+          const tabAll = tabPending + tabApproved;
+          const total = filterStatus === "pending" ? tabPending : filterStatus === "approved" ? tabApproved : tabAll;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const safePage = Math.min(reqPage, totalPages);
+          const offset = (safePage - 1) * limit;
+
+          const whereParts = [];
+          const bindArgs = [];
+          if (domainFilter !== "all") {
+            whereParts.push("domain = ?");
+            bindArgs.push(domainFilter);
+          }
+          if (filterStatus === "pending") {
+            whereParts.push("status_code = 0");
+          } else if (filterStatus === "approved") {
+            whereParts.push("status_code = 1");
+          }
+          const whereClause = whereParts.length ? " WHERE " + whereParts.join(" AND ") : "";
+          const orderClause = filterStatus === "all"
+            ? " ORDER BY status_code ASC, ts DESC, id DESC"
+            : " ORDER BY ts DESC, id DESC";
+
           const { results } = await env.DB.prepare(
-            "SELECT * FROM v_comments ORDER BY status_code ASC, ts DESC LIMIT 200"
-          ).all();
-          const enforceWhitelist = await getWhitelistFlag(env);
-          return jsonResponse({ comments: results, enforceWhitelist }, 200, corsHeaders);
+            "SELECT * FROM v_comments" + whereClause + orderClause + " LIMIT ? OFFSET ?"
+          ).bind(...bindArgs, limit, offset).all();
+
+          const commentDomains = (domListRes.results || [])
+            .map((r) => String(r.domain || "").trim())
+            .filter(Boolean);
+
+          return jsonResponse({
+            comments: results || [],
+            enforceWhitelist,
+            commentDomains,
+            stats: {
+              pending: globalPending,
+              approved: globalApproved,
+              all: globalAll,
+            },
+            counts: {
+              pending: tabPending,
+              approved: tabApproved,
+              all: tabAll,
+            },
+            pagination: {
+              status: filterStatus,
+              domain: domainFilter,
+              page: safePage,
+              limit,
+              total,
+              totalPages,
+              hasPrev: safePage > 1,
+              hasNext: safePage < totalPages,
+            },
+          }, 200, corsHeaders);
         }
 
         if (path === "/api/admin/telemetry" && request.method === "GET") {
@@ -1592,11 +1681,49 @@ export default {
         }
 
         if (path === "/api/admin/domains" && request.method === "GET") {
-          const { results } = await env.DB.prepare(
-            "SELECT * FROM domains ORDER BY COALESCE(last_seen_at, created_at) DESC"
-          ).all();
-          const enforceWhitelist = await getWhitelistFlag(env);
-          return jsonResponse({ domains: results, enforceWhitelist }, 200, corsHeaders);
+          const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+          const reqPage = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
+          const reqLimitRaw = parseInt(url.searchParams.get("limit") || "200", 10);
+          const limit = Math.min(500, Math.max(1, Number.isFinite(reqLimitRaw) && reqLimitRaw > 0 ? reqLimitRaw : 200));
+
+          const likeArg = q ? "%" + q + "%" : "";
+          const [totalAllRow, filteredRow, enforceWhitelist] = await Promise.all([
+            env.DB.prepare("SELECT COUNT(*) AS cnt FROM domains").first(),
+            q
+              ? env.DB.prepare(
+                  "SELECT COUNT(*) AS cnt FROM domains WHERE lower(domain) LIKE ? OR lower(COALESCE(label, '')) LIKE ?"
+                ).bind(likeArg, likeArg).first()
+              : Promise.resolve(null),
+            getWhitelistFlag(env),
+          ]);
+
+          const totalDomains = Number((totalAllRow && totalAllRow.cnt) || 0);
+          const total = q ? Number((filteredRow && filteredRow.cnt) || 0) : totalDomains;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const safePage = Math.min(reqPage, totalPages);
+          const offset = (safePage - 1) * limit;
+
+          const domSql = q
+            ? "SELECT * FROM domains WHERE lower(domain) LIKE ? OR lower(COALESCE(label, '')) LIKE ? ORDER BY COALESCE(last_seen_at, created_at) DESC, domain ASC LIMIT ? OFFSET ?"
+            : "SELECT * FROM domains ORDER BY COALESCE(last_seen_at, created_at) DESC, domain ASC LIMIT ? OFFSET ?";
+          const { results } = q
+            ? await env.DB.prepare(domSql).bind(likeArg, likeArg, limit, offset).all()
+            : await env.DB.prepare(domSql).bind(limit, offset).all();
+
+          return jsonResponse({
+            domains: results || [],
+            enforceWhitelist,
+            totalDomains,
+            pagination: {
+              q,
+              page: safePage,
+              limit,
+              total,
+              totalPages,
+              hasPrev: safePage > 1,
+              hasNext: safePage < totalPages,
+            },
+          }, 200, corsHeaders);
         }
 
         if (path === "/api/admin/domains" && request.method === "POST") {

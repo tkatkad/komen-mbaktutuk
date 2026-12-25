@@ -2015,19 +2015,71 @@ async function createApp(): Promise<void> {
   });
 
   // 7. Admin APIs
-  app.get('/api/admin/list', requireAdmin, (_req, res) => {
-    const sorted = [...commentsStore].sort((a, b) => {
-      if (a.status !== b.status) return a.status === 'pending' ? -1 : 1;
-      return b.created_at.localeCompare(a.created_at);
-    });
+  app.get('/api/admin/list', requireAdmin, (req, res) => {
+    const rawStatus = String(req.query?.status || 'all').trim().toLowerCase();
+    const filterStatus = rawStatus === 'pending' || rawStatus === 'approved' ? rawStatus : 'all';
+    const rawDomain = String(req.query?.domain || 'all').trim();
+    const domainFilter = rawDomain && rawDomain.toLowerCase() !== 'all' ? normalizeDomain(rawDomain) : 'all';
+    const reqPage = Math.max(1, parseInt(String(req.query?.page || '1'), 10) || 1);
+    const reqLimitRaw = parseInt(String(req.query?.limit || '200'), 10);
+    const limit = Math.min(500, Math.max(1, Number.isFinite(reqLimitRaw) && reqLimitRaw > 0 ? reqLimitRaw : 200));
+
+    const globalPending = commentsStore.filter((c) => c.status === 'pending').length;
+    const globalApproved = commentsStore.filter((c) => c.status === 'approved').length;
+    const globalAll = commentsStore.length;
+
+    const domainScoped = domainFilter !== 'all'
+      ? commentsStore.filter((c) => c.domain === domainFilter)
+      : commentsStore;
+    const tabPending = domainScoped.filter((c) => c.status === 'pending').length;
+    const tabApproved = domainScoped.filter((c) => c.status === 'approved').length;
+    const tabAll = domainScoped.length;
+
+    const filtered = (filterStatus === 'pending'
+      ? domainScoped.filter((c) => c.status === 'pending')
+      : filterStatus === 'approved'
+        ? domainScoped.filter((c) => c.status === 'approved')
+        : domainScoped
+    )
+      .slice()
+      .sort((a, b) => {
+        if (filterStatus === 'all' && a.status !== b.status) {
+          return a.status === 'pending' ? -1 : 1;
+        }
+        return b.created_at.localeCompare(a.created_at) || b.id - a.id;
+      });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(reqPage, totalPages);
+    const offset = (safePage - 1) * limit;
+    const commentDomains = Array.from(new Set(commentsStore.map((c) => c.domain))).sort();
+
     res.json({
-      comments: sorted,
+      comments: filtered.slice(offset, offset + limit),
+      commentDomains,
       stats: {
-        total: commentsStore.length,
-        pending: commentsStore.filter((c) => c.status === 'pending').length,
-        approved: commentsStore.filter((c) => c.status === 'approved').length,
+        total: globalAll,
+        all: globalAll,
+        pending: globalPending,
+        approved: globalApproved,
         domains: domainsStore.size,
         cacheEntries: edgeCache.size,
+      },
+      counts: {
+        pending: tabPending,
+        approved: tabApproved,
+        all: tabAll,
+      },
+      pagination: {
+        status: filterStatus,
+        domain: domainFilter,
+        page: safePage,
+        limit,
+        total,
+        totalPages,
+        hasPrev: safePage > 1,
+        hasNext: safePage < totalPages,
       },
       enforceWhitelist,
     });
@@ -2145,15 +2197,46 @@ async function createApp(): Promise<void> {
     res.json({ success: true, purged: count });
   });
 
-  app.get('/api/admin/domains', requireAdmin, (_req, res) => {
-    const list = Array.from(domainsStore.values())
-      .sort((a, b) => String(b.last_seen_at || b.created_at).localeCompare(String(a.last_seen_at || a.created_at)))
+  app.get('/api/admin/domains', requireAdmin, (req, res) => {
+    const q = String(req.query?.q || '').trim().toLowerCase();
+    const reqPage = Math.max(1, parseInt(String(req.query?.page || '1'), 10) || 1);
+    const reqLimitRaw = parseInt(String(req.query?.limit || '200'), 10);
+    const limit = Math.min(500, Math.max(1, Number.isFinite(reqLimitRaw) && reqLimitRaw > 0 ? reqLimitRaw : 200));
+
+    const allSorted = Array.from(domainsStore.values())
+      .sort((a, b) => String(b.last_seen_at || b.created_at).localeCompare(String(a.last_seen_at || a.created_at)) || a.domain.localeCompare(b.domain));
+    const filtered = q
+      ? allSorted.filter((d) => d.domain.toLowerCase().includes(q) || String(d.label || '').toLowerCase().includes(q))
+      : allSorted;
+
+    const totalDomains = allSorted.length;
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(reqPage, totalPages);
+    const offset = (safePage - 1) * limit;
+
+    const list = filtered
+      .slice(offset, offset + limit)
       .map((d) => ({
         ...d,
         commentCount: commentsStore.filter((c) => c.domain === d.domain).length,
         pendingCount: commentsStore.filter((c) => c.domain === d.domain && c.status === 'pending').length,
       }));
-    res.json({ domains: list, enforceWhitelist });
+
+    res.json({
+      domains: list,
+      enforceWhitelist,
+      totalDomains,
+      pagination: {
+        q,
+        page: safePage,
+        limit,
+        total,
+        totalPages,
+        hasPrev: safePage > 1,
+        hasNext: safePage < totalPages,
+      },
+    });
   });
 
   app.post('/api/admin/domains', requireAdmin, (req, res) => {

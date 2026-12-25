@@ -1,11 +1,20 @@
 import { useState } from 'react';
-import { Check, Copy, Plus, ShieldCheck, Trash2 } from 'lucide-react';
-import type { DomainRecord } from '../types';
+import { Check, Copy, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { ADMIN_PAGE_LIMITS, PaginationBar } from './PaginationBar';
+import type { DomainRecord, PaginationMeta } from '../types';
 
 interface DomainsPanelProps {
   apiBase: string;
   domains: DomainRecord[];
+  pagination: PaginationMeta;
+  searchQuery: string;
   enforceWhitelist: boolean;
+  isEn?: boolean;
+  loading?: boolean;
+  onSearchChange: (q: string) => void;
+  onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
+  onRefresh: () => void;
   onAddDomain: (domain: string, label: string, defaultLang: 'auto' | 'id' | 'en') => Promise<void>;
   onToggleDomain: (domain: string, isActive: boolean) => Promise<void>;
   onDeleteDomain: (domain: string) => Promise<void>;
@@ -16,7 +25,15 @@ interface DomainsPanelProps {
 export function DomainsPanel({
   apiBase,
   domains,
+  pagination,
+  searchQuery,
   enforceWhitelist,
+  isEn = false,
+  loading = false,
+  onSearchChange,
+  onPageChange,
+  onLimitChange,
+  onRefresh,
   onAddDomain,
   onToggleDomain,
   onDeleteDomain,
@@ -129,6 +146,50 @@ export function DomainsPanel({
         </div>
       </form>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={isEn ? 'Search domain or label...' : 'Cari domain atau label...'}
+            className="min-w-[220px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+          />
+          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <span>{isEn ? 'Per page:' : 'Per halaman:'}</span>
+            <select
+              aria-label="Domain per halaman"
+              value={pagination.limit}
+              onChange={(e) => onLimitChange(Number(e.target.value))}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+            >
+              {ADMIN_PAGE_LIMITS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+      </div>
+
+      <PaginationBar
+        pagination={pagination}
+        rowCount={domains.length}
+        noun="domain"
+        isEn={isEn}
+        onPageChange={onPageChange}
+      />
+
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
@@ -210,6 +271,14 @@ export function DomainsPanel({
           </tbody>
         </table>
       </div>
+
+      <PaginationBar
+        pagination={pagination}
+        rowCount={domains.length}
+        noun="domain"
+        isEn={isEn}
+        onPageChange={onPageChange}
+      />
     </div>
   );
 }

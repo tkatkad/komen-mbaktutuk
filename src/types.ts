@@ -111,6 +111,21 @@ export interface AdminStats {
   cacheEntries: number;
 }
 
+export interface AdminCounts {
+  pending: number;
+  approved: number;
+  all: number;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasPrev: boolean;
+  hasNext: boolean;
+}
+
 export interface TelemetryCooccupancyRow {
   net: string;
   guests: number;

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Check, Lock, LogOut, MessageSquareReply, RefreshCw, Send, Trash2, Eraser } from 'lucide-react';
-import type { AdminStats, CommentRecord, NotificationLog } from '../types';
+import { ADMIN_PAGE_LIMITS, PaginationBar } from './PaginationBar';
+import type { AdminCounts, AdminStats, CommentRecord, NotificationLog, PaginationMeta } from '../types';
 
 interface ModerationPanelProps {
   authRequired: boolean;
@@ -8,10 +9,20 @@ interface ModerationPanelProps {
   onSaveToken: (token: string) => void;
   onClearToken: () => void;
   comments: CommentRecord[];
+  commentDomains: string[];
   stats: AdminStats;
+  counts: AdminCounts;
+  pagination: PaginationMeta;
+  statusFilter: 'all' | 'pending' | 'approved';
+  domainFilter: string;
+  isEn?: boolean;
   notifications: NotificationLog[];
   authError: boolean;
   loading: boolean;
+  onStatusFilterChange: (status: 'all' | 'pending' | 'approved') => void;
+  onDomainFilterChange: (domain: string) => void;
+  onPageChange: (page: number) => void;
+  onLimitChange: (limit: number) => void;
   onRefresh: () => void;
   onAction: (action: 'approve' | 'delete' | 'reply', id: number, extra?: { domain?: string; slug?: string; reply_content?: string }) => Promise<void>;
   onPurgeCache: () => Promise<void>;
@@ -23,33 +34,32 @@ export function ModerationPanel({
   onSaveToken,
   onClearToken,
   comments,
+  commentDomains,
   stats,
+  counts,
+  pagination,
+  statusFilter,
+  domainFilter,
+  isEn = false,
   notifications,
   authError,
   loading,
+  onStatusFilterChange,
+  onDomainFilterChange,
+  onPageChange,
+  onLimitChange,
   onRefresh,
   onAction,
   onPurgeCache,
 }: ModerationPanelProps) {
   const [tokenInput, setTokenInput] = useState(adminToken);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved'>('all');
-  const [domainFilter, setDomainFilter] = useState('all');
   const [replyTargetId, setReplyTargetId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const uniqueDomains = useMemo(() => {
-    const set = new Set(comments.map((c) => c.domain));
-    return Array.from(set).sort();
-  }, [comments]);
-
-  const filtered = useMemo(() => {
-    return comments.filter((c) => {
-      if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-      if (domainFilter !== 'all' && c.domain !== domainFilter) return false;
-      return true;
-    });
-  }, [comments, statusFilter, domainFilter]);
+  const uniqueDomains = commentDomains.length
+    ? commentDomains
+    : Array.from(new Set(comments.map((c) => c.domain))).sort();
 
   if (authRequired && (!adminToken || authError)) {
     return (
@@ -138,33 +148,52 @@ export function ModerationPanel({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                {(['all', 'pending', 'approved'] as const).map((s) => (
+                {([
+                  ['pending', isEn ? 'Pending' : 'Menunggu', counts.pending],
+                  ['approved', isEn ? 'Approved' : 'Tayang', counts.approved],
+                  ['all', isEn ? 'All' : 'Semua', counts.all],
+                ] as const).map(([key, label, cnt]) => (
                   <button
-                    key={s}
+                    key={key}
                     type="button"
-                    onClick={() => setStatusFilter(s)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition ${
-                      statusFilter === s
-                        ? 'bg-white text-slate-900 shadow-xs'
+                    onClick={() => onStatusFilterChange(key)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                      statusFilter === key
+                        ? 'bg-slate-900 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {s}
+                    {label} ({cnt})
                   </button>
                 ))}
               </div>
               <select
                 value={domainFilter}
-                onChange={(e) => setDomainFilter(e.target.value)}
+                onChange={(e) => onDomainFilterChange(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
               >
-                <option value="all">All domains</option>
+                <option value="all">{isEn ? 'All domains' : 'Semua domain'}</option>
                 {uniqueDomains.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
                 ))}
               </select>
+              <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                <span>{isEn ? 'Per page:' : 'Per halaman:'}</span>
+                <select
+                  aria-label="Komentar per halaman"
+                  value={pagination.limit}
+                  onChange={(e) => onLimitChange(Number(e.target.value))}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+                >
+                  {ADMIN_PAGE_LIMITS.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -197,13 +226,21 @@ export function ModerationPanel({
             </div>
           </div>
 
+          <PaginationBar
+            pagination={pagination}
+            rowCount={comments.length}
+            noun={isEn ? 'comments' : 'komentar'}
+            isEn={isEn}
+            onPageChange={onPageChange}
+          />
+
           <div className="space-y-3">
-            {filtered.length === 0 ? (
+            {comments.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
                 No comments match this filter.
               </div>
             ) : (
-              filtered.map((c) => (
+              comments.map((c) => (
                 <div
                   key={c.id}
                   className={`rounded-xl border bg-white p-4 shadow-xs ${
@@ -304,6 +341,14 @@ export function ModerationPanel({
               ))
             )}
           </div>
+
+          <PaginationBar
+            pagination={pagination}
+            rowCount={comments.length}
+            noun={isEn ? 'comments' : 'komentar'}
+            isEn={isEn}
+            onPageChange={onPageChange}
+          />
         </div>
 
         <div className="lg:col-span-4 space-y-4">

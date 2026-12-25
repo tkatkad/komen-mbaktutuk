@@ -8,7 +8,17 @@ import { DomainsPanel } from './components/DomainsPanel';
 import { SetupGuidePanel } from './components/SetupGuidePanel';
 import { FooterConfigPanel } from './components/FooterConfigPanel';
 import { SiteFooter } from './components/SiteFooter';
-import type { AdminStats, CommentRecord, DomainRecord, FooterConfig, NotificationLog, PublicConfig, TabKey } from './types';
+import type {
+  AdminCounts,
+  AdminStats,
+  CommentRecord,
+  DomainRecord,
+  FooterConfig,
+  NotificationLog,
+  PaginationMeta,
+  PublicConfig,
+  TabKey,
+} from './types';
 
 const INITIAL_STATS: AdminStats = {
   total: 0,
@@ -17,6 +27,23 @@ const INITIAL_STATS: AdminStats = {
   domains: 0,
   cacheEntries: 0,
 };
+
+const INITIAL_COUNTS: AdminCounts = { pending: 0, approved: 0, all: 0 };
+
+function createInitialPagination(limit = 20): PaginationMeta {
+  return { page: 1, limit, total: 0, totalPages: 1, hasPrev: false, hasNext: false };
+}
+
+const ADMIN_LIMITS = [5, 10, 20, 30, 50, 100, 200, 500];
+function readSavedAdminLimit(key: string): number {
+  try {
+    const v = parseInt(localStorage.getItem(key) || '', 10);
+    if (ADMIN_LIMITS.includes(v)) return v;
+  } catch {
+    // ignore
+  }
+  return 20;
+}
 
 function getInitialTab(): TabKey {
   const path = window.location.pathname;
@@ -60,8 +87,23 @@ export default function App() {
   const [adminToken, setAdminToken] = useState(() => localStorage.getItem('komen_admin_token') || '');
   const [authError, setAuthError] = useState(false);
   const [comments, setComments] = useState<CommentRecord[]>([]);
+  const [commentDomains, setCommentDomains] = useState<string[]>([]);
   const [stats, setStats] = useState<AdminStats>(INITIAL_STATS);
+  const [modCounts, setModCounts] = useState<AdminCounts>(INITIAL_COUNTS);
+  const [modStatusFilter, setModStatusFilter] = useState<'all' | 'pending' | 'approved'>('all');
+  const [modDomainFilter, setModDomainFilter] = useState('all');
+  const [modPage, setModPage] = useState(1);
+  const [modLimit, setModLimit] = useState(() => readSavedAdminLimit('komen_admin_mod_per_page'));
+  const [modPagination, setModPagination] = useState<PaginationMeta>(() =>
+    createInitialPagination(readSavedAdminLimit('komen_admin_mod_per_page')),
+  );
   const [domains, setDomains] = useState<DomainRecord[]>([]);
+  const [domSearch, setDomSearch] = useState('');
+  const [domPage, setDomPage] = useState(1);
+  const [domLimit, setDomLimit] = useState(() => readSavedAdminLimit('komen_admin_dom_per_page'));
+  const [domPagination, setDomPagination] = useState<PaginationMeta>(() =>
+    createInitialPagination(readSavedAdminLimit('komen_admin_dom_per_page')),
+  );
   const [notifications, setNotifications] = useState<NotificationLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<{ domain: string; slug: string; lang?: 'id' | 'en'; tick: number } | null>(null);
@@ -110,9 +152,20 @@ export default function App() {
     setLoading(true);
     try {
       const headers = authHeaders();
+      const modParams = new URLSearchParams({
+        status: modStatusFilter,
+        domain: modDomainFilter,
+        page: String(modPage),
+        limit: String(modLimit),
+      });
+      const domParams = new URLSearchParams({
+        q: domSearch.trim(),
+        page: String(domPage),
+        limit: String(domLimit),
+      });
       const [listRes, domRes, actRes] = await Promise.all([
-        fetch('/api/admin/list', { headers }),
-        fetch('/api/admin/domains', { headers }),
+        fetch(`/api/admin/list?${modParams.toString()}`, { headers }),
+        fetch(`/api/admin/domains?${domParams.toString()}`, { headers }),
         fetch('/api/admin/activity', { headers }),
       ]);
 
@@ -125,16 +178,39 @@ export default function App() {
       if (listRes.ok) {
         const listData = (await listRes.json()) as {
           comments: CommentRecord[];
+          commentDomains?: string[];
           stats: AdminStats;
+          counts?: AdminCounts;
+          pagination?: PaginationMeta;
           enforceWhitelist: boolean;
         };
         setComments(listData.comments);
+        setCommentDomains(listData.commentDomains || []);
         setStats(listData.stats);
+        if (listData.counts) {
+          setModCounts(listData.counts);
+        } else {
+          setModCounts({
+            pending: listData.stats.pending,
+            approved: listData.stats.approved,
+            all: listData.stats.total,
+          });
+        }
+        if (listData.pagination) {
+          setModPagination(listData.pagination);
+        }
         setConfig((prev) => ({ ...prev, enforceWhitelist: listData.enforceWhitelist }));
       }
       if (domRes.ok) {
-        const domData = (await domRes.json()) as { domains: DomainRecord[]; enforceWhitelist: boolean };
+        const domData = (await domRes.json()) as {
+          domains: DomainRecord[];
+          pagination?: PaginationMeta;
+          enforceWhitelist: boolean;
+        };
         setDomains(domData.domains);
+        if (domData.pagination) {
+          setDomPagination(domData.pagination);
+        }
         setConfig((prev) => ({ ...prev, enforceWhitelist: domData.enforceWhitelist }));
       }
       if (actRes.ok) {
@@ -144,7 +220,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [authHeaders]);
+  }, [authHeaders, modStatusFilter, modDomainFilter, modPage, modLimit, domSearch, domPage, domLimit]);
 
   useEffect(() => {
     void loadConfig();
@@ -461,10 +537,35 @@ export default function App() {
             onSaveToken={handleSaveToken}
             onClearToken={handleClearToken}
             comments={comments}
+            commentDomains={commentDomains}
             stats={stats}
+            counts={modCounts}
+            pagination={modPagination}
+            statusFilter={modStatusFilter}
+            domainFilter={modDomainFilter}
+            isEn={isEn}
             notifications={notifications}
             authError={authError}
             loading={loading}
+            onStatusFilterChange={(nextStatus) => {
+              setModStatusFilter(nextStatus);
+              setModPage(1);
+            }}
+            onDomainFilterChange={(nextDom) => {
+              setModDomainFilter(nextDom);
+              setModPage(1);
+            }}
+            onPageChange={(nextPage) => setModPage(nextPage)}
+            onLimitChange={(nextLim) => {
+              const safe = ADMIN_LIMITS.includes(nextLim) ? nextLim : 20;
+              setModLimit(safe);
+              setModPage(1);
+              try {
+                localStorage.setItem('komen_admin_mod_per_page', String(safe));
+              } catch {
+                // ignore
+              }
+            }}
             onRefresh={() => void loadAdminData()}
             onAction={handleModerationAction}
             onPurgeCache={handlePurgeCache}
@@ -502,7 +603,27 @@ export default function App() {
           <DomainsPanel
             apiBase={config.apiBase}
             domains={domains}
+            pagination={domPagination}
+            searchQuery={domSearch}
             enforceWhitelist={config.enforceWhitelist}
+            isEn={isEn}
+            loading={loading}
+            onSearchChange={(q) => {
+              setDomSearch(q);
+              setDomPage(1);
+            }}
+            onPageChange={(nextPage) => setDomPage(nextPage)}
+            onLimitChange={(nextLim) => {
+              const safe = ADMIN_LIMITS.includes(nextLim) ? nextLim : 20;
+              setDomLimit(safe);
+              setDomPage(1);
+              try {
+                localStorage.setItem('komen_admin_dom_per_page', String(safe));
+              } catch {
+                // ignore
+              }
+            }}
+            onRefresh={() => void loadAdminData()}
             onAddDomain={handleAddDomain}
             onToggleDomain={handleToggleDomain}
             onDeleteDomain={handleDeleteDomain}
