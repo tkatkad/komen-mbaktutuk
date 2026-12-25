@@ -25,6 +25,7 @@ function getRawEmbedScriptTemplate(): string {
   var theme = (ds.theme || 'light').toLowerCase();
   var forceTurnstile = ds.turnstile === 'force';
   var enableJsonLd = ds.jsonld !== 'off';
+  var schemaMode = (ds.schema || 'comment').toLowerCase();
   var rawPerPage = parseInt(ds.perPage || '10', 10);
   var perPage = isNaN(rawPerPage) ? 10 : Math.min(50, Math.max(1, rawPerPage));
 
@@ -51,6 +52,10 @@ function getRawEmbedScriptTemplate(): string {
     'limit=' + enc(perPage)
   ];
   if (forceTurnstile) params.push('turnstile=force');
+  if (ds.tipUrl && /^https?:\\/\\//i.test(ds.tipUrl.trim())) {
+    params.push('tipUrl=' + enc(ds.tipUrl.trim()));
+    if (ds.tipLabel) params.push('tipLabel=' + enc(ds.tipLabel.trim().slice(0, 40)));
+  }
 
   ['bg', 'surface', 'text', 'body', 'muted', 'border', 'accent', 'accentHover'].forEach(function (k) {
     if (ds[k]) params.push(k + '=' + enc(ds[k]));
@@ -331,21 +336,48 @@ function getRawEmbedScriptTemplate(): string {
       };
     };
 
-    var graph = [{
-      '@type': 'CollectionPage',
-      '@id': collectionUrl + '#komen-page',
-      'url': collectionUrl,
-      'numberOfItems': totalRoots,
-      'mainEntityOfPage': basePageUrl
-    }];
+    var graph;
+    if (schemaMode === 'qa') {
+      graph = [{
+        '@type': 'QAPage',
+        '@id': collectionUrl + '#komen-qa',
+        'url': collectionUrl,
+        'mainEntity': {
+          '@type': 'Question',
+          'name': d.title || domain,
+          'text': parents[0] ? String(parents[0].content || '') : (d.title || slug),
+          'answerCount': children.length || parents.length,
+          'dateCreated': toIsoDate((parents[0] || comments[0]).created_at),
+          'author': { '@type': 'Person', 'name': String((parents[0] || comments[0]).author_name || 'Guest') },
+          'suggestedAnswer': (children.length ? children : parents).slice(0, 8).map(function (c) {
+            return {
+              '@type': 'Answer',
+              'text': String(c.content || ''),
+              'dateCreated': toIsoDate(c.created_at),
+              'url': basePageUrl + '#komen-' + c.id,
+              'upvoteCount': Math.max(0, Number(c.likes_count) || 0),
+              'author': { '@type': 'Person', 'name': String(c.author_name || (c.is_admin ? 'Admin' : 'Guest')) }
+            };
+          })
+        }
+      }];
+    } else {
+      graph = [{
+        '@type': 'CollectionPage',
+        '@id': collectionUrl + '#komen-page',
+        'url': collectionUrl,
+        'numberOfItems': totalRoots,
+        'mainEntityOfPage': basePageUrl
+      }];
 
-    for (var i = 0; i < parents.length; i++) {
-      var p = parents[i];
-      var node = toComment(p);
-      node.about = { '@type': 'WebPage', '@id': basePageUrl };
-      var replies = children.filter(function (r) { return String(r.parent_id) === String(p.id); });
-      if (replies.length) node.comment = replies.map(toComment);
-      graph.push(node);
+      for (var i = 0; i < parents.length; i++) {
+        var p = parents[i];
+        var node = toComment(p);
+        node.about = { '@type': 'WebPage', '@id': basePageUrl };
+        var replies = children.filter(function (r) { return String(r.parent_id) === String(p.id); });
+        if (replies.length) node.comment = replies.map(toComment);
+        graph.push(node);
+      }
     }
 
     var el = gid(JSONLD_ID);
@@ -452,4 +484,104 @@ export function getEmbedScript(apiBase: string): string {
     .replace(/\/+$/, '')
     .replace(/['"\\<>\n\r]/g, '');
   return getMinifiedEmbedScriptTemplate().replace('__KOMEN_API_BASE__', safeBase);
+}
+
+let cachedMinifiedRecentTemplate: string | null = null;
+
+function getRawRecentWidgetTemplate(): string {
+  return `(function () {
+  var d = document;
+  var el = d.getElementById('komen-recent');
+  if (!el) return;
+  var ds = el.dataset;
+  var API_BASE = '__KOMEN_API_BASE__';
+  var domain = (ds.domain || location.hostname || '').trim().toLowerCase();
+  if (!domain) return;
+  var limit = Math.min(10, Math.max(1, parseInt(ds.limit || '5', 10) || 5));
+  var rawLang = (ds.lang || d.documentElement.lang || 'id').toLowerCase();
+  var lang = rawLang.indexOf('en') === 0 ? 'en' : 'id';
+  var theme = (ds.theme || 'light').toLowerCase();
+  var dark = theme === 'dark' || (theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+
+  var sid = 'komen-recent-style';
+  if (!d.getElementById(sid)) {
+    var st = d.createElement('style');
+    st.id = sid;
+    var bg = dark ? '#0f172a' : '#ffffff';
+    var bd = dark ? '#334155' : '#e2e8f0';
+    var tx = dark ? '#f1f5f9' : '#0f172a';
+    var mu = dark ? '#94a3b8' : '#64748b';
+    var ac = dark ? '#3b82f6' : '#2563eb';
+    st.textContent =
+      '#komen-recent{font-family:system-ui,sans-serif;color:' + tx + ';background:' + bg + ';border:1px solid ' + bd + ';border-radius:10px;padding:14px;box-sizing:border-box;}' +
+      '#komen-recent .kmr-h{font-size:13px;font-weight:700;margin:0 0 10px;color:' + tx + ';}' +
+      '#komen-recent .kmr-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}' +
+      '#komen-recent .kmr-li{border-top:1px solid ' + bd + ';padding-top:9px;font-size:13px;line-height:1.45;}' +
+      '#komen-recent .kmr-li:first-child{border-top:0;padding-top:0;}' +
+      '#komen-recent .kmr-a{display:block;color:' + tx + ';text-decoration:none;}' +
+      '#komen-recent .kmr-a:hover .kmr-slug{color:' + ac + ';text-decoration:underline;}' +
+      '#komen-recent .kmr-meta{font-size:12px;color:' + mu + ';margin-bottom:2px;}' +
+      '#komen-recent .kmr-meta strong{color:' + tx + ';}' +
+      '#komen-recent .kmr-txt{margin:0;color:' + tx + ';opacity:.9;}' +
+      '#komen-recent .kmr-slug{font-size:11.5px;color:' + mu + ';margin-top:2px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+      '#komen-recent .kmr-f{margin-top:10px;padding-top:8px;border-top:1px solid ' + bd + ';font-size:11px;color:' + mu + ';text-align:right;}' +
+      '#komen-recent .kmr-f a{color:' + mu + ';text-decoration:none;}' +
+      '#komen-recent .kmr-f a:hover{color:' + ac + ';text-decoration:underline;}';
+    d.head.appendChild(st);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+    });
+  }
+
+  fetch(API_BASE + '/api/recent?domain=' + encodeURIComponent(domain) + '&limit=' + limit)
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var items = (data && data.comments) || [];
+      var title = lang === 'en' ? 'Recent Comments' : 'Komentar Terbaru';
+      if (!items.length) {
+        el.innerHTML = '<p class="kmr-h">' + title + '</p><p class="kmr-meta">' + (lang === 'en' ? 'No comments yet.' : 'Belum ada komentar.') + '</p>';
+        return;
+      }
+      var list = items.map(function (it) {
+        var slug = String(it.page_slug || '/');
+        var href = (location.hostname === domain ? '' : 'https://' + domain) + (slug.charAt(0) === '/' ? slug : '/' + slug) + '#komen-' + it.id;
+        var txt = String(it.content || '').replace(/\\s+/g, ' ').trim();
+        if (txt.length > 95) txt = txt.slice(0, 92) + '...';
+        return '<li class="kmr-li"><a class="kmr-a" href="' + esc(href) + '">' +
+          '<div class="kmr-meta"><strong>' + esc(it.author_name || 'Guest') + '</strong></div>' +
+          '<p class="kmr-txt">' + esc(txt) + '</p>' +
+          '<span class="kmr-slug">' + esc(slug) + '</span>' +
+        '</a></li>';
+      }).join('');
+      el.innerHTML = '<p class="kmr-h">' + title + '</p><ul class="kmr-ul">' + list + '</ul>' +
+        '<div class="kmr-f"><a href="https://komen.web.id" target="_blank" rel="noopener">komen.web.id</a></div>';
+    })
+    .catch(function () {});
+})();`;
+}
+
+export function getRecentWidgetScript(apiBase: string): string {
+  if (cachedMinifiedRecentTemplate === null) {
+    const raw = getRawRecentWidgetTemplate();
+    try {
+      const esbuild = require('esbuild') as {
+        transformSync: (code: string, options: Record<string, unknown>) => { code: string };
+      };
+      cachedMinifiedRecentTemplate = esbuild.transformSync(raw, {
+        minify: true,
+        target: 'es2015',
+        loader: 'js',
+        legalComments: 'none',
+      }).code.trim();
+    } catch {
+      cachedMinifiedRecentTemplate = raw;
+    }
+  }
+  const safeBase = String(apiBase || '')
+    .replace(/\/+$/, '')
+    .replace(/['"\\<>\n\r]/g, '');
+  return cachedMinifiedRecentTemplate.replace('__KOMEN_API_BASE__', safeBase);
 }

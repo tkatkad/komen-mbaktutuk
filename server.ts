@@ -2,7 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { getEmbedScript } from './server/embedScript.ts';
+import { getEmbedScript, getRecentWidgetScript } from './server/embedScript.ts';
 import { renderEmbedFrameHTML } from './server/embedFramePage.ts';
 import { getCloudflareWorkerSource, WORKER_VERSION } from './server/workerTemplate.ts';
 import { getOwnerManageHTML } from './server/ownerPage.ts';
@@ -48,6 +48,8 @@ interface CommentRecord {
   content: string;
   is_admin: number;
   likes_count?: number;
+  reactions?: Record<string, number>;
+  notify_reply?: boolean;
   status: 'pending' | 'approved';
   created_at: string;
   city?: string | null;
@@ -107,7 +109,10 @@ const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
 const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:admin@komen.web.id').trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const NETWORK_SALT = (process.env.NETWORK_SALT || '').trim();
+const WEBHOOK_URL = (process.env.WEBHOOK_URL || '').trim();
+const WEBHOOK_SECRET = (process.env.WEBHOOK_SECRET || '').trim();
 const MOBILE_ASNS_DEFAULT = new Set([139994, 23693, 4761, 4764, 24203, 17974]);
+const REACTION_KEYS = ['helpful', 'insightful', 'fire', 'love', 'check', 'hug', 'cry'] as const;
 
 interface LocalEventDailyRow {
   day: number;
@@ -361,8 +366,22 @@ function recordDomainSeen(domain: string, slug: string): void {
 }
 
 const commentLikesStore = new Set<string>();
+const commentReactionsStore = new Set<string>();
 const ownerSessionsStore = new Map<string, OwnerSessionRecord>();
 const pushSubscriptionsStore = new Map<string, { domain: string } & PushSubscriptionInput>();
+
+function getCommentReactions(c: CommentRecord): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of REACTION_KEYS) out[k] = 0;
+  if (c.reactions) {
+    for (const k of REACTION_KEYS) {
+      out[k] = Math.max(0, Math.round(Number(c.reactions[k]) || 0));
+    }
+  } else if (c.likes_count && c.likes_count > 0) {
+    out.love = Math.max(0, Math.round(Number(c.likes_count) || 0));
+  }
+  return out;
+}
 
 function sha256Hex(str: string): string {
   return crypto.createHash('sha256').update(String(str || '')).digest('hex');
@@ -767,15 +786,97 @@ async function dispatchAlerts(comment: CommentRecord, lang: 'ID' | 'EN'): Promis
     }
   }
 
+  if (WEBHOOK_URL && /^https?:\/\//i.test(WEBHOOK_URL)) {
+    try {
+      const snippet = String(comment.content || '').slice(0, 300);
+      const slugPath = String(comment.page_slug || '/').startsWith('/') ? comment.page_slug : `/${comment.page_slug}`;
+      const pageUrl = `https://${comment.domain}${slugPath}`;
+      let bodyObj: Record<string, unknown>;
+      if (/discord\.com\/api\/webhooks|discordapp\.com\/api\/webhooks/i.test(WEBHOOK_URL)) {
+        bodyObj = {
+          content: `💬 Komentar Baru (#${comment.id}) di **${comment.domain}**`,
+          embeds: [{ title: `${comment.author_name} • ${comment.page_slug}`, description: snippet, url: pageUrl, color: 2450411 }],
+        };
+      } else if (/hooks\.slack\.com\//i.test(WEBHOOK_URL)) {
+        bodyObj = {
+          text: `*Komentar Baru (#${comment.id})* di *${comment.domain}${slugPath}*\n*${comment.author_name}*: ${snippet}\n<${pageUrl}|Lihat Halaman>`,
+        };
+      } else {
+        bodyObj = {
+          event: 'comment.created',
+          id: comment.id,
+          domain: comment.domain,
+          slug: comment.page_slug,
+          url: pageUrl,
+          author_name: comment.author_name,
+          content: comment.content,
+          lang,
+          created_at: comment.created_at,
+        };
+      }
+      const rawBody = JSON.stringify(bodyObj);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'komen.web.id-webhook/1.0' };
+      if (WEBHOOK_SECRET) {
+        headers['X-Komen-Signature'] = crypto.createHmac('sha256', WEBHOOK_SECRET).update(rawBody).digest('hex');
+      }
+      await fetch(WEBHOOK_URL, { method: 'POST', headers, body: rawBody });
+    } catch {
+      // Ignore webhook delivery failures in local preview
+    }
+  }
+
   if (notificationsStore.length > 50) {
     notificationsStore.length = 50;
+  }
+}
+
+function signReplyUnsubLocal(cid: number): string {
+  const secret = ADMIN_SECRET || NETWORK_SALT || RESEND_API_KEY || 'local-dev-unsub';
+  return crypto.createHmac('sha256', secret).update(`reply-unsub:${cid}`).digest('hex').slice(0, 32);
+}
+
+async function maybeSendReplyNotificationLocal(reply: CommentRecord, origin: string): Promise<void> {
+  if (!RESEND_API_KEY || reply.status !== 'approved' || !reply.parent_id) return;
+  const parent = commentsStore.find((c) => c.id === reply.parent_id);
+  if (!parent || !parent.notify_reply) return;
+  const toEmail = String(parent.author_email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(toEmail)) return;
+  if (toEmail.toLowerCase() === String(reply.author_email || '').trim().toLowerCase()) return;
+
+  const slugPath = String(reply.page_slug || '/').startsWith('/') ? reply.page_slug : `/${reply.page_slug}`;
+  const articleUrl = `https://${reply.domain}${slugPath}#komen-${reply.id}`;
+  const unsubUrl = `${origin.replace(/\/+$/, '')}/api/reply-unsub?id=${encodeURIComponent(String(parent.id))}&sig=${encodeURIComponent(signReplyUnsubLocal(parent.id))}`;
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: RESEND_FROM_EMAIL,
+        to: [toEmail],
+        subject: `Balasan baru untuk komentar Anda di ${reply.domain}`,
+        text: [
+          `Halo ${parent.author_name || 'Pembaca'},`,
+          '',
+          `${reply.author_name || 'Admin'} membalas komentar Anda di ${reply.domain}${slugPath}:`,
+          `"${String(reply.content || '').slice(0, 400)}"`,
+          '',
+          `Lihat diskusi: ${articleUrl}`,
+          `Berhenti berlangganan notifikasi balasan ini: ${unsubUrl}`,
+        ].join('\n'),
+      }),
+    });
+  } catch {
+    // Ignore mail transport errors in preview
   }
 }
 
 async function handleModerationAction(
   action: string,
   commentId: number,
-  extra?: { domain?: string; slug?: string; reply_content?: string },
+  extra?: { domain?: string; slug?: string; reply_content?: string; origin?: string },
 ): Promise<{ ok: boolean; error?: string }> {
   const existing = commentsStore.find((c) => c.id === commentId);
   const targetDomain = extra?.domain || existing?.domain;
@@ -787,6 +888,9 @@ async function handleModerationAction(
     notificationsStore.forEach((n) => {
       if (n.comment_id === commentId) n.resolved = 'approved';
     });
+    if (existing.parent_id && extra?.origin) {
+      void maybeSendReplyNotificationLocal(existing, extra.origin);
+    }
   } else if (action === 'delete') {
     for (let i = commentsStore.length - 1; i >= 0; i--) {
       if (commentsStore[i].id === commentId || commentsStore[i].parent_id === commentId) {
@@ -802,7 +906,7 @@ async function handleModerationAction(
     if (!existing) return { ok: false, error: 'Parent comment not found' };
     existing.status = 'approved';
     const rootParentId = existing.parent_id ? existing.parent_id : existing.id;
-    commentsStore.push({
+    const replyRec: CommentRecord = {
       id: nextCommentId++,
       domain: existing.domain,
       page_slug: existing.page_slug,
@@ -813,7 +917,11 @@ async function handleModerationAction(
       is_admin: 1,
       status: 'approved',
       created_at: new Date().toISOString(),
-    });
+    };
+    commentsStore.push(replyRec);
+    if (extra?.origin) {
+      void maybeSendReplyNotificationLocal(replyRec, extra.origin);
+    }
   } else {
     return { ok: false, error: 'Unknown action' };
   }
@@ -842,10 +950,19 @@ async function createApp(): Promise<void> {
     next();
   });
 
-  // 1. Embed Widget Script (auto-resizing iframe loader)
+  // 1. Embed Widget Script & Recent Comments Script
   app.get('/embed.js', (req, res) => {
     const apiBase = resolveOrigin(req);
     const script = getEmbedScript(apiBase);
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.send(script);
+  });
+
+  app.get('/recent.js', (req, res) => {
+    const apiBase = resolveOrigin(req);
+    const script = getRecentWidgetScript(apiBase);
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'no-cache');
@@ -863,6 +980,9 @@ async function createApp(): Promise<void> {
         colors[key] = String(req.query[key]);
       }
     }
+    const rawTipUrl = String(req.query.tipUrl || '').trim();
+    const tipUrl = /^https?:\/\//i.test(rawTipUrl) ? rawTipUrl.slice(0, 300) : '';
+    const tipLabel = tipUrl ? String(req.query.tipLabel || '').trim().slice(0, 40) : '';
     const embedDomain = normalizeDomain(String(req.query.domain || 'localhost'));
     const embedSlug = String(req.query.slug || '/').trim() || '/';
     recordDomainSeen(embedDomain, embedSlug);
@@ -875,6 +995,8 @@ async function createApp(): Promise<void> {
       forceTurnstile: req.query.turnstile === 'force',
       page,
       limit,
+      tipUrl,
+      tipLabel,
       colors,
     });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -1369,6 +1491,7 @@ async function createApp(): Promise<void> {
         turnstile: Boolean(TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY),
         telegram: Boolean(TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID),
         resend: Boolean(RESEND_API_KEY && NOTIFY_EMAIL),
+        webhook: Boolean(WEBHOOK_URL),
       },
       schemaReady: true,
     });
@@ -1437,15 +1560,19 @@ async function createApp(): Promise<void> {
 
     const pageComments = [...pageRoots, ...pageReplies]
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map(({ id, parent_id, author_name, content, is_admin, likes_count, created_at }) => ({
-        id,
-        parent_id,
-        author_name,
-        content,
-        is_admin,
-        likes_count: likes_count || 0,
-        created_at,
-      }));
+      .map((c) => {
+        const reactions = getCommentReactions(c);
+        return {
+          id: c.id,
+          parent_id: c.parent_id,
+          author_name: c.author_name,
+          content: c.content,
+          is_admin: c.is_admin,
+          likes_count: reactions.love || 0,
+          reactions,
+          created_at: c.created_at,
+        };
+      });
 
     const pagination: PaginationMeta = {
       page,
@@ -1473,11 +1600,51 @@ async function createApp(): Promise<void> {
     res.send(payload);
   });
 
-  // 4b. POST /api/comments/:id/like (toggle love icon with hashed voter fingerprint)
-  app.post('/api/comments/:id/like', (req, res) => {
+  // 4a-bis. GET /api/recent?domain=...&limit=5 (Sidebar Recent Comments feed)
+  app.get('/api/recent', (req, res) => {
+    const domain = normalizeDomain(String(req.query.domain || ''));
+    if (!domain) {
+      res.status(400).json({ error: 'Missing domain' });
+      return;
+    }
+    if (!isDomainAllowed(domain)) {
+      res.status(403).json({ error: 'Domain not whitelisted' });
+      return;
+    }
+    const rawLim = Number.parseInt(String(req.query.limit || '5'), 10);
+    const lim = Number.isFinite(rawLim) ? Math.min(10, Math.max(1, rawLim)) : 5;
+    const items = commentsStore
+      .filter((c) => c.domain === domain && c.status === 'approved')
+      .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+      .slice(0, lim)
+      .map((c) => {
+        const reactions = getCommentReactions(c);
+        return {
+          id: c.id,
+          page_slug: c.page_slug,
+          author_name: c.author_name,
+          content: c.content,
+          is_admin: c.is_admin,
+          likes_count: reactions.love || 0,
+          reactions,
+          created_at: c.created_at,
+        };
+      });
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json({ domain, comments: items });
+  });
+
+  // 4b. POST /api/comments/:id/react & /like (toggle 1-click reaction with hashed voter fingerprint)
+  app.post(['/api/comments/:id/react', '/api/comments/:id/like'], (req, res) => {
     const cid = parseInt(String(req.params.id || ''), 10);
+    const isLegacyLike = req.path.endsWith('/like');
     if (!Number.isFinite(cid) || cid <= 0) {
       res.status(400).json({ error: 'Invalid comment id' });
+      return;
+    }
+    const reaction = isLegacyLike ? 'love' : String(req.body?.reaction || '').trim().toLowerCase();
+    if (!(REACTION_KEYS as readonly string[]).includes(reaction)) {
+      res.status(400).json({ error: 'Invalid reaction key' });
       return;
     }
     const target = commentsStore.find((c) => c.id === cid && c.status === 'approved');
@@ -1486,20 +1653,38 @@ async function createApp(): Promise<void> {
       return;
     }
     const rawIp = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.ip || 'anon');
-    const voterHash = sha256Hex(rawIp.split(',')[0].trim() + ':komen-like:' + cid);
-    const key = `${cid}:${voterHash}`;
-    let liked = false;
-    if (commentLikesStore.has(key)) {
-      commentLikesStore.delete(key);
-      target.likes_count = Math.max(0, (target.likes_count || 0) - 1);
-      liked = false;
+    const voterHash = sha256Hex(rawIp.split(',')[0].trim() + ':komen-react:' + cid);
+    const storeKey = `${cid}:${reaction}:${voterHash}`;
+    const counts = getCommentReactions(target);
+    let reacted = false;
+    if (commentReactionsStore.has(storeKey) || (reaction === 'love' && commentLikesStore.has(`${cid}:${voterHash}`))) {
+      commentReactionsStore.delete(storeKey);
+      if (reaction === 'love') commentLikesStore.delete(`${cid}:${voterHash}`);
+      counts[reaction] = Math.max(0, (counts[reaction] || 0) - 1);
+      reacted = false;
     } else {
-      commentLikesStore.add(key);
-      target.likes_count = (target.likes_count || 0) + 1;
-      liked = true;
+      commentReactionsStore.add(storeKey);
+      counts[reaction] = (counts[reaction] || 0) + 1;
+      reacted = true;
     }
+    target.reactions = counts;
+    target.likes_count = counts.love || 0;
     purgeCommentCache(target.domain, target.page_slug);
-    res.json({ liked, likes_count: target.likes_count || 0 });
+    res.json({ reacted, liked: reacted, reaction, reactions: counts, likes_count: target.likes_count });
+  });
+
+  // 4b-bis. GET /api/reply-unsub (1-click opt-out from reply email notifications)
+  app.get('/api/reply-unsub', (req, res) => {
+    const cid = parseInt(String(req.query.id || ''), 10);
+    const sig = String(req.query.sig || '').trim();
+    const expected = Number.isFinite(cid) && cid > 0 ? signReplyUnsubLocal(cid) : '';
+    if (!expected || !sig || !safeEqual(sig, expected)) {
+      res.status(400).type('html').send("<!doctype html><html><body style='font-family:system-ui;padding:40px;text-align:center'><h2>Tautan tidak valid</h2><p>Link berhenti berlangganan notifikasi balasan tidak valid atau kedaluwarsa.</p></body></html>");
+      return;
+    }
+    const target = commentsStore.find((c) => c.id === cid);
+    if (target) target.notify_reply = false;
+    res.status(200).type('html').send("<!doctype html><html><body style='font-family:system-ui;padding:40px;text-align:center;color:#0f172a'><h2>Notifikasi Balasan Dihentikan</h2><p>Anda tidak akan menerima email lagi untuk balasan pada komentar ini.</p></body></html>");
   });
 
   // 5. POST /api/comments
@@ -1515,7 +1700,7 @@ async function createApp(): Promise<void> {
   });
 
   app.post('/api/comments', async (req, res) => {
-    const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w } = req.body || {};
+    const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w, notify_reply } = req.body || {};
     const isEn = lang === 'en';
 
     if (honeypot) {
@@ -1592,6 +1777,7 @@ async function createApp(): Promise<void> {
     }
 
     const geo = extractLocalGeo(req);
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail);
     const record: CommentRecord = {
       id: nextCommentId++,
       domain: cleanDomain,
@@ -1601,6 +1787,7 @@ async function createApp(): Promise<void> {
       author_email: cleanEmail,
       content: cleanContent,
       is_admin: 0,
+      notify_reply: isValidEmail && notify_reply === true,
       status: 'pending',
       created_at: new Date().toISOString(),
       city: geo.city || null,
@@ -1909,6 +2096,7 @@ async function createApp(): Promise<void> {
       domain: sess.domain,
       slug: existing.page_slug,
       reply_content: req.body?.reply_content,
+      origin: resolveOrigin(req),
     });
     if (!result.ok) {
       res.status(400).json({ error: result.error });
@@ -1997,7 +2185,7 @@ async function createApp(): Promise<void> {
       const [action, rawId] = String(cb.data || '').split(':');
       const commentId = Number(rawId);
       if (action === 'approve' || action === 'delete') {
-        await handleModerationAction(action, commentId);
+        await handleModerationAction(action, commentId, { origin: resolveOrigin(req) });
         if (TELEGRAM_BOT_TOKEN && cb.id) {
           const statusText =
             action === 'approve'
@@ -2179,6 +2367,7 @@ async function createApp(): Promise<void> {
       domain,
       slug,
       reply_content,
+      origin: resolveOrigin(req),
     });
     if (!result.ok) {
       res.status(400).json({ error: result.error });

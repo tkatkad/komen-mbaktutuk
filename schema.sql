@@ -30,11 +30,12 @@ CREATE TABLE IF NOT EXISTS comments (
     content TEXT NOT NULL,
     is_admin INTEGER DEFAULT 0,
     likes_count INTEGER DEFAULT 0,
+    reactions_json TEXT NOT NULL DEFAULT '',
     status_code INTEGER NOT NULL DEFAULT 0, -- 0=pending, 1=approved
     ts INTEGER NOT NULL,                    -- unix epoch seconds (replaces TEXT created_at)
     city_id INTEGER DEFAULT NULL,           -- FK -> cities.id (includes country_code)
     network_hash BLOB DEFAULT NULL,         -- 8-byte raw HMAC-SHA256(NETWORK_SALT, prefix)
-    flags INTEGER NOT NULL DEFAULT 0,       -- bit0=is_mobile(ASN), bit1=screen_from_client
+    flags INTEGER NOT NULL DEFAULT 0,       -- bit0=is_mobile(ASN), bit1=screen_from_client, bit2=notify_reply
     screen_w INTEGER DEFAULT NULL,          -- exact screen.width (CSS px), nullable
     FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE,
     FOREIGN KEY (page_id) REFERENCES pages(id),
@@ -59,12 +60,21 @@ CREATE TABLE IF NOT EXISTS events_daily (
     PRIMARY KEY (day, context, domain, city_id, network_hash, screen_bucket)
 ) WITHOUT ROWID;
 
--- 5. Comment Likes (deduplicated via one-way hashed voter key)
+-- 5. Comment Likes (legacy love dedup) & Multi-Reaction Counts (7 1-click reactions)
 CREATE TABLE IF NOT EXISTS comment_likes (
     comment_id INTEGER NOT NULL,
     voter_hash TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (comment_id, voter_hash),
+    FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS comment_reactions (
+    comment_id INTEGER NOT NULL,
+    reaction TEXT NOT NULL,
+    voter_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (comment_id, reaction, voter_hash),
     FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
 );
 
@@ -120,7 +130,8 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('enforce_whitelist', '0');
 DROP TABLE IF EXISTS visitor_events;
 
 -- 10. Read-friendly view for D1 Console & analytics
-CREATE VIEW IF NOT EXISTS v_comments AS
+DROP VIEW IF EXISTS v_comments;
+CREATE VIEW v_comments AS
 SELECT
     c.id,
     p.domain,
@@ -132,6 +143,7 @@ SELECT
     c.content,
     c.is_admin,
     c.likes_count,
+    c.reactions_json,
     CASE WHEN c.status_code = 1 THEN 'approved' ELSE 'pending' END AS status,
     c.status_code,
     c.ts,
@@ -142,6 +154,7 @@ SELECT
     CASE WHEN c.network_hash IS NOT NULL AND length(c.network_hash) > 0 THEN hex(c.network_hash) ELSE NULL END AS network_hash_hex,
     (c.flags & 1) AS is_mobile,
     ((c.flags >> 1) & 1) AS screen_from_client,
+    ((c.flags >> 2) & 1) AS notify_reply,
     c.screen_w
 FROM comments c
 INNER JOIN pages p ON p.id = c.page_id

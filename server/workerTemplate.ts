@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { getEmbedScript } from './embedScript.ts';
+import { getEmbedScript, getRecentWidgetScript } from './embedScript.ts';
 import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } from './workerPages.ts';
 import { getTrendingPageTemplate, TRENDING_CATEGORIES } from './trendingPages.ts';
@@ -19,10 +19,11 @@ import {
   FAVICON_ICO_BASE64,
 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v14';
+export const WORKER_VERSION = '2026.12.24-v15';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
+  const recentEmbedLiteral = JSON.stringify(getRecentWidgetScript('https://komen.web.id'));
   const embedFrameTemplateLiteral = JSON.stringify(getEmbedFrameTemplate());
   const landingHtmlLiteral = JSON.stringify(getWorkerLandingTemplate('https://komen.web.id'));
   const trendingIdTemplateLiteral = JSON.stringify(getTrendingPageTemplate('id', 'https://komen.web.id'));
@@ -93,14 +94,44 @@ const WORKER_VERSION = ${JSON.stringify(WORKER_VERSION)};
 const HERO_IMAGES = ${heroImagesMapLiteral};
 
 const MOBILE_ASNS_DEFAULT = new Set([139994, 23693, 4761, 4764, 24203, 17974]);
+const REACTION_KEYS = ["helpful", "insightful", "fire", "love", "check", "hug", "cry"];
 const V_COMMENTS_SQL =
   "CREATE VIEW IF NOT EXISTS v_comments AS " +
   "SELECT c.id, p.domain, p.slug AS page_slug, c.page_id, c.parent_id, c.author_name, c.author_email, c.content, " +
-  "c.is_admin, c.likes_count, CASE WHEN c.status_code = 1 THEN 'approved' ELSE 'pending' END AS status, c.status_code, " +
+  "c.is_admin, c.likes_count, COALESCE(c.reactions_json, '') AS reactions_json, " +
+  "CASE WHEN c.status_code = 1 THEN 'approved' ELSE 'pending' END AS status, c.status_code, " +
   "c.ts, datetime(c.ts, 'unixepoch') AS created_at, c.city_id, ci.name AS city, ci.country_code, " +
   "CASE WHEN c.network_hash IS NOT NULL AND length(c.network_hash) > 0 THEN hex(c.network_hash) ELSE NULL END AS network_hash_hex, " +
-  "(c.flags & 1) AS is_mobile, ((c.flags >> 1) & 1) AS screen_from_client, c.screen_w " +
+  "(c.flags & 1) AS is_mobile, ((c.flags >> 1) & 1) AS screen_from_client, ((c.flags >> 2) & 1) AS notify_reply, c.screen_w " +
   "FROM comments c INNER JOIN pages p ON p.id = c.page_id LEFT JOIN cities ci ON ci.id = c.city_id";
+
+function parseReactionsObj(rawJson, legacyLikes) {
+  const out = {};
+  for (const k of REACTION_KEYS) out[k] = 0;
+  if (rawJson && typeof rawJson === "string") {
+    try {
+      const parsed = JSON.parse(rawJson);
+      if (parsed && typeof parsed === "object") {
+        for (const k of REACTION_KEYS) {
+          const n = Math.max(0, parseInt(parsed[k], 10) || 0);
+          if (n > 0) out[k] = n;
+        }
+      }
+    } catch (_e) {}
+  }
+  const leg = Math.max(0, parseInt(legacyLikes, 10) || 0);
+  if (!rawJson && leg > 0) out.love = leg;
+  return out;
+}
+
+function serializeReactionsObj(obj) {
+  const compact = {};
+  for (const k of REACTION_KEYS) {
+    const n = Math.max(0, parseInt(obj[k], 10) || 0);
+    if (n > 0) compact[k] = n;
+  }
+  return Object.keys(compact).length ? JSON.stringify(compact) : "";
+}
 
 function hexToBytes(hex) {
   const s = String(hex || "").trim();
@@ -280,6 +311,7 @@ async function ensureSchema(env) {
         content TEXT NOT NULL,
         is_admin INTEGER DEFAULT 0,
         likes_count INTEGER DEFAULT 0,
+        reactions_json TEXT NOT NULL DEFAULT '',
         status_code INTEGER NOT NULL DEFAULT 0,
         ts INTEGER NOT NULL,
         city_id INTEGER DEFAULT NULL,
@@ -295,6 +327,14 @@ async function ensureSchema(env) {
         voter_hash TEXT NOT NULL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (comment_id, voter_hash),
+        FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+      )\`),
+      env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comment_reactions (
+        comment_id INTEGER NOT NULL,
+        reaction TEXT NOT NULL,
+        voter_hash TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (comment_id, reaction, voter_hash),
         FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
       )\`)
     ]);
@@ -380,10 +420,20 @@ async function ensureSchema(env) {
         "INSERT OR IGNORE INTO comment_likes (comment_id, voter_hash, created_at) VALUES (?, ?, ?)"
       ).bind(Number(l.comment_id), String(l.voter_hash), String(l.created_at || "")).run();
     }
+  } else if (!cols.has("reactions_json")) {
+    try { await env.DB.prepare("ALTER TABLE comments ADD COLUMN reactions_json TEXT NOT NULL DEFAULT ''").run(); } catch (_e) {}
   }
 
-  // Drop obsolete empty visitor_events table, build lean indexes & v_comments view
+  // Ensure multi-reaction table, drop obsolete visitor_events, rebuild lean indexes & v_comments view
   await env.DB.batch([
+    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comment_reactions (
+      comment_id INTEGER NOT NULL,
+      reaction TEXT NOT NULL,
+      voter_hash TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (comment_id, reaction, voter_hash),
+      FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+    )\`),
     env.DB.prepare("DROP INDEX IF EXISTS idx_domain_slug_status"),
     env.DB.prepare("DROP INDEX IF EXISTS idx_events_net"),
     env.DB.prepare("DROP TABLE IF EXISTS visitor_events"),
@@ -563,9 +613,19 @@ export default {
         }
       }
 
-      // 1. Embed Widget JS (auto-resizing iframe loader)
+      // 1. Embed Widget JS & Recent Comments JS
       if (path === "/embed.js" && request.method === "GET") {
         const script = getEmbedScript(url.origin);
+        return new Response(script, {
+          headers: {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=3600",
+          },
+        });
+      }
+      if (path === "/recent.js" && request.method === "GET") {
+        const script = getRecentScript(url.origin);
         return new Response(script, {
           headers: {
             "Content-Type": "application/javascript; charset=utf-8",
@@ -584,6 +644,9 @@ export default {
           const val = url.searchParams.get(key);
           if (val) colors[key] = val;
         }
+        const rawTipUrl = String(url.searchParams.get("tipUrl") || "").trim();
+        const tipUrl = /^https?:\\/\\//i.test(rawTipUrl) ? rawTipUrl.slice(0, 300) : "";
+        const tipLabel = tipUrl ? String(url.searchParams.get("tipLabel") || "").trim().slice(0, 40) : "";
         const { page, limit } = parsePaginationParams(url.searchParams.get("page"), url.searchParams.get("limit"));
         const config = {
           domain: normalizeDomain(url.searchParams.get("domain") || "localhost"),
@@ -594,6 +657,8 @@ export default {
           forceTurnstile: url.searchParams.get("turnstile") === "force",
           page,
           limit,
+          tipUrl,
+          tipLabel,
           colors,
         };
         if (ctx && typeof ctx.waitUntil === "function") {
@@ -989,7 +1054,7 @@ export default {
         const offset = (page - 1) * limit;
 
         const rootsRes = await env.DB.prepare(
-          \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, created_at
+          \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, COALESCE(reactions_json, '') AS reactions_json, created_at
            FROM v_comments
            WHERE domain = ? AND page_slug = ? AND status_code = 1 AND parent_id IS NULL
            ORDER BY ts ASC
@@ -1002,7 +1067,7 @@ export default {
           const placeholders = pageRoots.map(() => "?").join(", ");
           const rootIds = pageRoots.map((r) => r.id);
           const repliesRes = await env.DB.prepare(
-            \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, created_at
+            \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, COALESCE(reactions_json, '') AS reactions_json, created_at
              FROM v_comments
              WHERE domain = ? AND page_slug = ? AND status_code = 1 AND parent_id IN (\${placeholders})
              ORDER BY ts ASC\`
@@ -1010,9 +1075,18 @@ export default {
           pageReplies = repliesRes.results || [];
         }
 
-        const results = [...pageRoots, ...pageReplies].sort((a, b) =>
-          String(a.created_at || "").localeCompare(String(b.created_at || ""))
-        );
+        const results = [...pageRoots, ...pageReplies]
+          .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")))
+          .map((r) => ({
+            id: r.id,
+            parent_id: r.parent_id,
+            author_name: r.author_name,
+            content: r.content,
+            is_admin: r.is_admin,
+            likes_count: Number(r.likes_count) || 0,
+            reactions: parseReactionsObj(r.reactions_json, r.likes_count),
+            created_at: r.created_at,
+          }));
         const pagination = {
           page,
           limit,
@@ -1055,44 +1129,112 @@ export default {
         return new Response(edgeRes.body, { status: 200, headers: finalHeaders });
       }
 
-      // 4b. Toggle Love/Like on an approved comment (hashed voter dedup, no raw IP stored)
-      if (/^\\/api\\/comments\\/\\d+\\/like$/.test(path) && request.method === "POST") {
-        const cid = parseInt(path.split("/")[3], 10);
+      // 4a-bis. Latest Approved Comments Feed for Sidebar Widget (/recent.js)
+      if (path === "/api/recent" && request.method === "GET") {
+        const domain = normalizeDomain(url.searchParams.get("domain"));
+        if (!domain) {
+          return jsonResponse({ error: "Missing domain" }, 400, corsHeaders);
+        }
+        if (!(await isDomainAllowed(env, domain))) {
+          return jsonResponse({ error: "Domain not whitelisted" }, 403, corsHeaders);
+        }
+        const rawLim = parseInt(url.searchParams.get("limit") || "5", 10);
+        const lim = Number.isFinite(rawLim) ? Math.min(10, Math.max(1, rawLim)) : 5;
+        const recentRes = await env.DB.prepare(
+          "SELECT id, page_slug, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, COALESCE(reactions_json, '') AS reactions_json, created_at " +
+          "FROM v_comments WHERE domain = ? AND status_code = 1 ORDER BY ts DESC, id DESC LIMIT ?"
+        ).bind(domain, lim).all();
+        const items = (recentRes.results || []).map((r) => ({
+          id: r.id,
+          page_slug: r.page_slug,
+          author_name: r.author_name,
+          content: r.content,
+          is_admin: r.is_admin,
+          likes_count: Number(r.likes_count) || 0,
+          reactions: parseReactionsObj(r.reactions_json, r.likes_count),
+          created_at: r.created_at,
+        }));
+        return jsonResponse({ domain, comments: items }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=60" });
+      }
+
+      // 4b. Toggle 1-Click Reaction (/react) or Legacy Love (/like)
+      if (/^\\/api\\/comments\\/\\d+\\/(react|like)$/.test(path) && request.method === "POST") {
+        const parts = path.split("/");
+        const cid = parseInt(parts[3], 10);
+        const isLegacyLike = parts[4] === "like";
         if (!Number.isFinite(cid) || cid <= 0) {
           return jsonResponse({ error: "Invalid comment id" }, 400, corsHeaders);
         }
+        let reaction = "love";
+        if (!isLegacyLike) {
+          let rBody = {};
+          try { rBody = await request.json(); } catch (_e) {}
+          reaction = String((rBody && rBody.reaction) || "").trim().toLowerCase();
+          if (!REACTION_KEYS.includes(reaction)) {
+            return jsonResponse({ error: "Invalid reaction key" }, 400, corsHeaders);
+          }
+        }
         const row = await env.DB.prepare(
-          "SELECT id, domain, page_slug, COALESCE(likes_count, 0) AS likes_count FROM v_comments WHERE id = ? AND status_code = 1"
+          "SELECT id, domain, page_slug, COALESCE(likes_count, 0) AS likes_count, COALESCE(reactions_json, '') AS reactions_json FROM v_comments WHERE id = ? AND status_code = 1"
         ).bind(cid).first();
         if (!row) {
           return jsonResponse({ error: "Comment not found" }, 404, corsHeaders);
         }
         const rawIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "anon";
-        const voterHash = await sha256Hex(rawIp.split(",")[0].trim() + ":komen-like:" + cid);
-        const existingLike = await env.DB.prepare(
-          "SELECT 1 AS ok FROM comment_likes WHERE comment_id = ? AND voter_hash = ?"
-        ).bind(cid, voterHash).first();
-        let liked = false;
-        if (existingLike) {
-          await env.DB.batch([
-            env.DB.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND voter_hash = ?").bind(cid, voterHash),
-            env.DB.prepare("UPDATE comments SET likes_count = MAX(0, COALESCE(likes_count, 0) - 1) WHERE id = ?").bind(cid),
-          ]);
-          liked = false;
+        const cleanIp = rawIp.split(",")[0].trim();
+        const voterHash = await sha256Hex(cleanIp + ":komen-react:" + cid);
+        const existingReact = await env.DB.prepare(
+          "SELECT 1 AS ok FROM comment_reactions WHERE comment_id = ? AND reaction = ? AND voter_hash = ?"
+        ).bind(cid, reaction, voterHash).first();
+        const counts = parseReactionsObj(row.reactions_json, row.likes_count);
+        let reacted = false;
+        if (existingReact) {
+          counts[reaction] = Math.max(0, (counts[reaction] || 0) - 1);
+          await env.DB.prepare(
+            "DELETE FROM comment_reactions WHERE comment_id = ? AND reaction = ? AND voter_hash = ?"
+          ).bind(cid, reaction, voterHash).run();
+          reacted = false;
         } else {
-          await env.DB.batch([
-            env.DB.prepare("INSERT OR IGNORE INTO comment_likes (comment_id, voter_hash) VALUES (?, ?)").bind(cid, voterHash),
-            env.DB.prepare("UPDATE comments SET likes_count = COALESCE(likes_count, 0) + 1 WHERE id = ?").bind(cid),
-          ]);
-          liked = true;
+          counts[reaction] = (counts[reaction] || 0) + 1;
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO comment_reactions (comment_id, reaction, voter_hash) VALUES (?, ?, ?)"
+          ).bind(cid, reaction, voterHash).run();
+          reacted = true;
         }
-        const updated = await env.DB.prepare(
-          "SELECT COALESCE(likes_count, 0) AS likes_count FROM comments WHERE id = ?"
-        ).bind(cid).first();
+        const nextJson = serializeReactionsObj(counts);
+        const nextLikes = counts.love || 0;
+        await env.DB.prepare(
+          "UPDATE comments SET reactions_json = ?, likes_count = ? WHERE id = ?"
+        ).bind(nextJson, nextLikes, cid).run();
+
         if (ctx && typeof ctx.waitUntil === "function") {
           ctx.waitUntil(purgeCommentCache(url.origin, row.domain, row.page_slug));
         }
-        return jsonResponse({ liked, likes_count: Number((updated && updated.likes_count) || 0) }, 200, corsHeaders);
+        return jsonResponse({
+          reacted,
+          liked: reacted,
+          reaction,
+          reactions: counts,
+          likes_count: nextLikes,
+        }, 200, corsHeaders);
+      }
+
+      // 4b-bis. 1-Click Unsubscribe from Opt-in Reply Email Notification
+      if (path === "/api/reply-unsub" && request.method === "GET") {
+        const cid = parseInt(url.searchParams.get("id") || "", 10);
+        const sig = String(url.searchParams.get("sig") || "").trim();
+        const expected = Number.isFinite(cid) && cid > 0 ? await signReplyUnsubToken(env, cid) : "";
+        if (!expected || !sig || !safeEqual(sig, expected)) {
+          return new Response("<!doctype html><html><body style='font-family:system-ui;padding:40px;text-align:center'><h2>Tautan tidak valid</h2><p>Link berhenti berlangganan notifikasi balasan tidak valid atau kedaluwarsa.</p></body></html>", {
+            status: 400,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          });
+        }
+        await env.DB.prepare("UPDATE comments SET flags = flags & ~4 WHERE id = ?").bind(cid).run();
+        return new Response("<!doctype html><html><body style='font-family:system-ui;padding:40px;text-align:center;color:#0f172a'><h2>Notifikasi Balasan Dihentikan</h2><p>Anda tidak akan menerima email lagi untuk balasan pada komentar ini.</p></body></html>", {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
       }
 
       // 4c. Public lightweight webmaster telemetry beacon (events_daily, no raw IP/UA/ASN)
@@ -1110,7 +1252,7 @@ export default {
       // 5. Submit Comment
       if (path === "/api/comments" && request.method === "POST") {
         const body = await request.json();
-        const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w } = body;
+        const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w, notify_reply } = body;
         const isEn = lang === "en";
 
         if (honeypot) {
@@ -1168,7 +1310,9 @@ export default {
         const cityId = await getOrCreateCityId(env, geo.city, geo.country);
         const netBytes = await computeNetworkHashBytes(env, geo.ip);
         const sw = parseScreenW(screen_w);
-        const flags = (geo.isMobile ? 1 : 0) | (sw != null ? 2 : 0);
+        const isValidEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(cleanEmail);
+        const wantNotifyReply = isValidEmail && notify_reply === true;
+        const flags = (geo.isMobile ? 1 : 0) | (sw != null ? 2 : 0) | (wantNotifyReply ? 4 : 0);
         const tsNow = Math.floor(Date.now() / 1000);
 
         const insertRes = await env.DB.prepare(
@@ -1183,7 +1327,8 @@ export default {
           purgeCommentCache(url.origin, cleanDomain, cleanSlug),
           sendTelegramAlert(env, alertPayload),
           sendResendAlert(env, alertPayload),
-          sendWebPushAlerts(env, url.origin, alertPayload)
+          sendWebPushAlerts(env, url.origin, alertPayload),
+          sendWebhookAlert(env, alertPayload)
         ]));
 
         return jsonResponse({
@@ -1204,11 +1349,14 @@ export default {
         if (update.callback_query) {
           const cb = update.callback_query;
           const [action, commentId] = String(cb.data || "").split(":");
-          const target = await env.DB.prepare("SELECT domain, page_slug FROM v_comments WHERE id = ?").bind(commentId).first();
+          const target = await env.DB.prepare("SELECT domain, page_slug, parent_id FROM v_comments WHERE id = ?").bind(commentId).first();
 
           if (action === "approve") {
             await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(commentId).run();
-            if (target) ctx.waitUntil(purgeCommentCache(url.origin, target.domain, target.page_slug));
+            if (target) {
+              ctx.waitUntil(purgeCommentCache(url.origin, target.domain, target.page_slug));
+              if (target.parent_id) ctx.waitUntil(maybeSendReplyNotification(env, url.origin, Number(commentId)));
+            }
             await answerTelegramCallback(env, cb, \`✅ Komentar #\${commentId} DISETUJUI & tayang!\`);
           } else if (action === "delete") {
             await env.DB.prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?").bind(commentId, commentId).run();
@@ -1413,6 +1561,7 @@ export default {
           if (action === "approve") {
             await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(commentId).run();
             ctx.waitUntil(recordEventDaily(env, request, 2, ownerSession.domain, screen_w));
+            if (existing.parent_id) ctx.waitUntil(maybeSendReplyNotification(env, url.origin, commentId));
           } else if (action === "delete") {
             await env.DB.prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?").bind(commentId, commentId).run();
           } else if (action === "reply") {
@@ -1421,11 +1570,14 @@ export default {
             await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(commentId).run();
             const targetParent = existing.parent_id ? existing.parent_id : existing.id;
             const tsNow = Math.floor(Date.now() / 1000);
-            await env.DB.prepare(
+            const replyIns = await env.DB.prepare(
               \`INSERT INTO comments (page_id, parent_id, author_name, content, is_admin, status_code, ts)
                VALUES (?, ?, 'Admin', ?, 1, 1, ?)\`
             ).bind(existing.page_id, targetParent, text, tsNow).run();
             ctx.waitUntil(recordEventDaily(env, request, 2, ownerSession.domain, screen_w));
+            if (replyIns.meta && replyIns.meta.last_row_id) {
+              ctx.waitUntil(maybeSendReplyNotification(env, url.origin, Number(replyIns.meta.last_row_id)));
+            }
           } else {
             return jsonResponse({ error: "Aksi tidak dikenal." }, 400, corsHeaders);
           }
@@ -1650,6 +1802,9 @@ export default {
 
           if (action === "approve") {
             await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(id).run();
+            if (existing && existing.parent_id) {
+              ctx.waitUntil(maybeSendReplyNotification(env, url.origin, Number(id)));
+            }
           } else if (action === "delete") {
             await env.DB.prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?").bind(id, id).run();
           } else if (action === "reply" && reply_content) {
@@ -1658,10 +1813,13 @@ export default {
             const pid = (existing && existing.page_id) || (targetDomain && targetSlug ? await getOrCreatePageId(env, targetDomain, targetSlug) : null);
             if (pid) {
               const tsNow = Math.floor(Date.now() / 1000);
-              await env.DB.prepare(
+              const replyIns = await env.DB.prepare(
                 \`INSERT INTO comments (page_id, parent_id, author_name, content, is_admin, status_code, ts)
                  VALUES (?, ?, 'Admin', ?, 1, 1, ?)\`
               ).bind(pid, targetParent, String(reply_content).trim(), tsNow).run();
+              if (replyIns.meta && replyIns.meta.last_row_id) {
+                ctx.waitUntil(maybeSendReplyNotification(env, url.origin, Number(replyIns.meta.last_row_id)));
+              }
             }
           }
 
@@ -2103,6 +2261,108 @@ async function sendResendAlert(env, comment) {
   });
 }
 
+async function sendWebhookAlert(env, comment) {
+  const hookUrl = String((env && env.WEBHOOK_URL) || "").trim();
+  if (!hookUrl || !/^https?:\\/\\//i.test(hookUrl)) return;
+  try {
+    const snippet = String(comment.content || "").slice(0, 300);
+    const pageUrl = "https://" + comment.domain + (String(comment.slug || "/").startsWith("/") ? comment.slug : "/" + comment.slug);
+    let bodyObj;
+    if (/discord\\.com\\/api\\/webhooks|discordapp\\.com\\/api\\/webhooks/i.test(hookUrl)) {
+      bodyObj = {
+        content: \`💬 Komentar Baru (#\${comment.id}) di **\${comment.domain}**\`,
+        embeds: [{
+          title: \`\${comment.name} • \${comment.slug}\`,
+          description: snippet,
+          url: pageUrl,
+          color: 2450411,
+        }],
+      };
+    } else if (/hooks\\.slack\\.com\\//i.test(hookUrl)) {
+      bodyObj = {
+        text: \`*Komentar Baru (#\${comment.id})* di *\${comment.domain}\${comment.slug}*\\n*\${comment.name}*: \${snippet}\\n<\${pageUrl}|Lihat Halaman>\`,
+      };
+    } else {
+      bodyObj = {
+        event: "comment.created",
+        id: comment.id,
+        domain: comment.domain,
+        slug: comment.slug,
+        url: pageUrl,
+        author_name: comment.name,
+        content: comment.content,
+        lang: comment.lang,
+        created_at: new Date().toISOString(),
+      };
+    }
+    const rawBody = JSON.stringify(bodyObj);
+    const headers = { "Content-Type": "application/json", "User-Agent": "komen.web.id-webhook/1.0" };
+    const secret = String((env && env.WEBHOOK_SECRET) || "").trim();
+    if (secret) {
+      const enc = new TextEncoder();
+      const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const sig = await crypto.subtle.sign("HMAC", k, enc.encode(rawBody));
+      headers["X-Komen-Signature"] = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    await fetch(hookUrl, { method: "POST", headers, body: rawBody });
+  } catch (_e) {}
+}
+
+async function signReplyUnsubToken(env, cid) {
+  const secret = String((env && (env.ADMIN_SECRET || env.NETWORK_SALT || env.RESEND_API_KEY)) || "").trim();
+  if (!secret || !cid) return "";
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, enc.encode("reply-unsub:" + String(cid)));
+  return Array.from(new Uint8Array(sig)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function maybeSendReplyNotification(env, origin, replyCommentId) {
+  if (!env || !env.RESEND_API_KEY || !replyCommentId) return;
+  try {
+    const replyRow = await env.DB.prepare(
+      "SELECT id, domain, page_slug, parent_id, author_name, author_email, content, status_code FROM v_comments WHERE id = ?"
+    ).bind(replyCommentId).first();
+    if (!replyRow || Number(replyRow.status_code) !== 1 || !replyRow.parent_id) return;
+
+    const parentRow = await env.DB.prepare(
+      "SELECT id, author_name, author_email, notify_reply FROM v_comments WHERE id = ?"
+    ).bind(replyRow.parent_id).first();
+    if (!parentRow || Number(parentRow.notify_reply) !== 1) return;
+
+    const toEmail = String(parentRow.author_email || "").trim();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(toEmail)) return;
+    if (toEmail.toLowerCase() === String(replyRow.author_email || "").trim().toLowerCase()) return;
+
+    const sig = await signReplyUnsubToken(env, Number(parentRow.id));
+    const slugPath = String(replyRow.page_slug || "/").startsWith("/") ? replyRow.page_slug : "/" + replyRow.page_slug;
+    const articleUrl = "https://" + replyRow.domain + slugPath + "#komen-" + String(replyRow.id);
+    const unsubUrl = sig ? (String(origin || "https://komen.web.id").replace(/\\/+$/, "") + "/api/reply-unsub?id=" + encodeURIComponent(String(parentRow.id)) + "&sig=" + encodeURIComponent(sig)) : "";
+
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": \`Bearer \${env.RESEND_API_KEY}\`,
+      },
+      body: JSON.stringify({
+        from: env.RESEND_FROM_EMAIL || "noreply@komen.web.id",
+        to: [toEmail],
+        subject: \`Balasan baru untuk komentar Anda di \${replyRow.domain}\`,
+        text: [
+          \`Halo \${parentRow.author_name || "Pembaca"},\`,
+          \`\`,
+          \`\${replyRow.author_name || "Admin"} membalas komentar Anda di \${replyRow.domain}\${slugPath}:\`,
+          \`"\${String(replyRow.content || "").slice(0, 400)}"\`,
+          \`\`,
+          \`Lihat diskusi: \${articleUrl}\`,
+          unsubUrl ? \`\\nBerhenti berlangganan notifikasi balasan ini: \${unsubUrl}\` : "",
+        ].filter(Boolean).join("\\n"),
+      }),
+    });
+  } catch (_e) {}
+}
+
 ${webPushRuntime}
 
 function randomTokenHex(byteCount) {
@@ -2298,6 +2558,11 @@ async function sendWebPushAlerts(env, origin, comment) {
 
 function getEmbedScript(apiBase) {
   return (${sampleEmbedLiteral})
+    .replace("https://komen.web.id", String(apiBase || "").replace(/\\/+$/, ""));
+}
+
+function getRecentScript(apiBase) {
+  return (${recentEmbedLiteral})
     .replace("https://komen.web.id", String(apiBase || "").replace(/\\/+$/, ""));
 }
 

@@ -195,8 +195,8 @@ export function getEmbedFrameTemplate(): string {
     .km-item-actions {
       display: flex;
       align-items: center;
-      gap: 14px;
-      margin-top: 7px;
+      gap: 10px;
+      margin-top: 8px;
       flex-wrap: wrap;
     }
     .km-reply-link {
@@ -204,41 +204,113 @@ export function getEmbedFrameTemplate(): string {
       color: var(--km-accent);
       background: none;
       border: none;
-      padding: 0;
+      padding: 2px 0;
       cursor: pointer;
       font-weight: 600;
     }
     .km-reply-link:hover { text-decoration: underline; }
-    .km-like-btn {
+    .km-react-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .km-react-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 25px;
+      padding: 0 5px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-family: inherit;
+      color: var(--km-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .km-react-btn:hover {
+      opacity: 1;
+      color: var(--km-text);
+      background: var(--km-surface);
+      border-color: var(--km-border);
+    }
+    .km-react-btn:active { transform: scale(0.95); }
+    .km-react-btn.has-count {
+      opacity: 1;
+      color: var(--km-body);
+      background: var(--km-surface);
+      border-color: var(--km-border);
+    }
+    .km-react-btn.reacted {
+      opacity: 1;
+      color: var(--km-accent);
+      background: rgba(37, 99, 235, 0.1);
+      border-color: rgba(37, 99, 235, 0.36);
+    }
+    html[data-theme="dark"] .km-react-btn.reacted {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+    .km-react-btn:disabled { opacity: 0.55; cursor: wait; }
+    .km-react-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .km-react-cnt {
+      font-size: 11.5px;
+      line-height: 1;
+    }
+    .km-react-cnt:empty { display: none; }
+    .km-notify-row {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      margin: -2px 0 10px;
+      font-size: 12px;
+      color: var(--km-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .km-notify-row input {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--km-accent);
+      cursor: pointer;
+    }
+    .km-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .km-tip-link {
       display: inline-flex;
       align-items: center;
       gap: 4px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--km-muted);
-      background: none;
-      border: 1px solid transparent;
-      border-radius: 999px;
-      padding: 2px 7px;
-      margin-left: -7px;
-      cursor: pointer;
-      transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+      color: var(--km-accent);
+      text-decoration: none;
+      border: 1px solid var(--km-border);
+      background: var(--km-bg);
+      padding: 3px 9px;
+      border-radius: 6px;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
-    .km-like-btn:hover {
-      color: #e11d48;
-      background: rgba(225, 29, 72, 0.08);
+    .km-tip-link:hover {
+      border-color: var(--km-accent);
+      background: var(--km-reply-bg);
     }
-    .km-like-btn.liked {
-      color: #e11d48;
-      background: rgba(225, 29, 72, 0.1);
-      border-color: rgba(225, 29, 72, 0.25);
-    }
-    .km-like-btn svg {
-      width: 13px;
-      height: 13px;
-      flex-shrink: 0;
-    }
-    .km-like-btn:disabled { opacity: 0.6; cursor: wait; }
     .km-share-btn {
       position: relative;
       display: inline-flex;
@@ -247,7 +319,7 @@ export function getEmbedFrameTemplate(): string {
       color: #15803d;
       background: none;
       border: 1px solid transparent;
-      border-radius: 999px;
+      border-radius: 6px;
       padding: 3px 5px;
       cursor: pointer;
       transition: color 0.14s ease, background 0.14s ease;
@@ -268,7 +340,7 @@ export function getEmbedFrameTemplate(): string {
       height: 13px;
       flex-shrink: 0;
     }
-    .km-share-btn[data-tooltip]::after {
+    [data-tooltip]::after {
       content: attr(data-tooltip);
       position: absolute;
       bottom: calc(100% + 5px);
@@ -287,12 +359,12 @@ export function getEmbedFrameTemplate(): string {
       transition: opacity 0.12s ease;
       z-index: 40;
     }
-    html[data-theme="dark"] .km-share-btn[data-tooltip]::after {
+    html[data-theme="dark"] [data-tooltip]::after {
       background: #f1f5f9;
       color: #0f172a;
     }
-    .km-share-btn[data-tooltip]:hover::after,
-    .km-share-btn[data-tooltip]:focus-visible::after {
+    [data-tooltip]:hover::after,
+    [data-tooltip]:focus-visible::after {
       opacity: 1;
     }
     .km-share-pop {
@@ -414,12 +486,19 @@ export function getEmbedFrameTemplate(): string {
         <input id="km-name" class="km-input" type="text" maxlength="60" autocomplete="name" />
         <input id="km-email" class="km-input" type="text" maxlength="120" autocomplete="off" />
       </div>
+      <label id="km-notify-wrap" class="km-notify-row">
+        <input id="km-notify-reply" type="checkbox" />
+        <span id="km-notify-text"></span>
+      </label>
       <textarea id="km-content" class="km-textarea" maxlength="2000"></textarea>
       <input id="km-hp" class="km-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <div id="komen-ts-box" class="km-ts-box"></div>
       <div class="km-actions">
         <button type="button" id="km-submit" class="km-btn"></button>
-        <span id="km-count" class="km-count"></span>
+        <div class="km-meta-right">
+          <a id="km-tip-link" class="km-tip-link" style="display:none;" target="_blank" rel="nofollow ugc noopener noreferrer"></a>
+          <span id="km-count" class="km-count"></span>
+        </div>
       </div>
       <div id="km-note" class="km-hint"></div>
       <div id="km-status" class="km-msg"></div>
@@ -482,6 +561,15 @@ export function getEmbedFrameTemplate(): string {
           loadError: 'Gagal memuat komentar.',
           replyBtn: 'Balas',
           likeLabel: 'Suka komentar ini',
+          notifyReply: 'Kabari saya via email jika ada balasan',
+          tipDefault: 'Dukung Penulis \u2192',
+          rxHelpful: 'Bermanfaat',
+          rxInsightful: 'Menarik',
+          rxFire: 'Setuju',
+          rxLove: 'Suka',
+          rxCheck: 'Tepat',
+          rxHug: 'Peluk',
+          rxCry: 'Sedih',
           shareBtn: 'Bagikan',
           copyLink: 'Salin Tautan',
           copiedLink: 'Tautan tersalin!',
@@ -510,6 +598,15 @@ export function getEmbedFrameTemplate(): string {
           loadError: 'Failed to load comments.',
           replyBtn: 'Reply',
           likeLabel: 'Love this comment',
+          notifyReply: 'Email me when someone replies',
+          tipDefault: 'Support Author \u2192',
+          rxHelpful: 'Helpful',
+          rxInsightful: 'Insightful',
+          rxFire: 'Agree',
+          rxLove: 'Love',
+          rxCheck: 'Spot on',
+          rxHug: 'Hug',
+          rxCry: 'Sad',
           shareBtn: 'Share to',
           copyLink: 'Copy Link',
           copiedLink: 'Link copied!',
@@ -543,6 +640,10 @@ export function getEmbedFrameTemplate(): string {
       var targetEl = document.getElementById('km-reply-target');
       var nameEl = document.getElementById('km-name');
       var emailEl = document.getElementById('km-email');
+      var notifyWrapEl = document.getElementById('km-notify-wrap');
+      var notifyCheckEl = document.getElementById('km-notify-reply');
+      var notifyTextEl = document.getElementById('km-notify-text');
+      var tipLinkEl = document.getElementById('km-tip-link');
       var contentEl = document.getElementById('km-content');
       var hpEl = document.getElementById('km-hp');
 
@@ -552,10 +653,29 @@ export function getEmbedFrameTemplate(): string {
       emailEl.placeholder = i18n.emailPlaceholder;
       contentEl.placeholder = i18n.commentPlaceholder;
       submitBtn.textContent = i18n.submitBtn;
+      if (notifyTextEl) notifyTextEl.textContent = i18n.notifyReply;
       if (noteEl) noteEl.textContent = i18n.approvalNote;
       if (pendingCtaEl) pendingCtaEl.textContent = i18n.pendingCta;
       if (pendingBannerEl) {
         pendingBannerEl.href = window.location.origin + '/kelola?domain=' + encodeURIComponent(domain) + '&slug=' + encodeURIComponent(slug);
+      }
+      var rawTipUrl = String(cfg.tipUrl || '').trim();
+      if (tipLinkEl && /^https?:\\/\\//i.test(rawTipUrl)) {
+        tipLinkEl.href = rawTipUrl;
+        tipLinkEl.textContent = String(cfg.tipLabel || '').trim().slice(0, 40) || i18n.tipDefault;
+        tipLinkEl.style.display = 'inline-flex';
+      }
+      if (emailEl && notifyWrapEl) {
+        var syncNotifyToggle = function () {
+          var v = String(emailEl.value || '').trim();
+          var isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(v);
+          var prev = notifyWrapEl.style.display === 'flex';
+          notifyWrapEl.style.display = isEmail ? 'flex' : 'none';
+          if (!isEmail && notifyCheckEl) notifyCheckEl.checked = false;
+          if (prev !== isEmail) sendHeight();
+        };
+        emailEl.addEventListener('input', syncNotifyToggle);
+        emailEl.addEventListener('change', syncNotifyToggle);
       }
       listEl.textContent = i18n.loading;
 
@@ -584,11 +704,29 @@ export function getEmbedFrameTemplate(): string {
       var hostPageTitle = '';
       var pendingHash = window.location.hash || '';
       var likedKey = 'komen_liked_ids';
-      var likedMap = {};
+      var reactKey = 'komen_react_map';
+      var reactMap = {};
       try {
         var rawLiked = localStorage.getItem(likedKey);
-        if (rawLiked) likedMap = JSON.parse(rawLiked) || {};
+        if (rawLiked) {
+          var oldLiked = JSON.parse(rawLiked) || {};
+          Object.keys(oldLiked).forEach(function (cid) {
+            if (oldLiked[cid]) reactMap[cid + ':love'] = 1;
+          });
+        }
+        var rawReact = localStorage.getItem(reactKey);
+        if (rawReact) Object.assign(reactMap, JSON.parse(rawReact) || {});
       } catch (_e) {}
+      var CHECK_GREEN_SVG = '<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#16a34a"/><path d="M5.5 10.2l3 3 6-6.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var REACTIONS = [
+        { key: 'helpful', ico: '\uD83D\uDC4D', label: i18n.rxHelpful },
+        { key: 'insightful', ico: '\uD83D\uDCA1', label: i18n.rxInsightful },
+        { key: 'fire', ico: '\uD83D\uDD25', label: i18n.rxFire },
+        { key: 'love', ico: '\u2764\uFE0F', label: i18n.rxLove },
+        { key: 'check', ico: CHECK_GREEN_SVG, isHtml: true, label: i18n.rxCheck },
+        { key: 'hug', ico: '\uD83E\uDD17', label: i18n.rxHug },
+        { key: 'cry', ico: '\uD83D\uDE22', label: i18n.rxCry }
+      ];
       var highlightTimer = null;
       var sharePopoverEl = null;
       var activeShareUrl = '';
@@ -808,17 +946,21 @@ export function getEmbedFrameTemplate(): string {
             var parents = all.filter(function (c) { return !c.parent_id; });
             var children = all.filter(function (c) { return !!c.parent_id; });
 
-            function renderHeartBtn(item) {
+            function renderReactionsBar(item) {
               var cid = String(item.id);
-              var isLiked = !!likedMap[cid];
-              var likes = Math.max(0, parseInt(item.likes_count, 10) || 0);
-              var fill = isLiked ? 'currentColor' : 'none';
-              return '<button type="button" class="km-like-btn' + (isLiked ? ' liked' : '') + '" data-like-id="' + escapeHTML(cid) + '" data-likes="' + escapeHTML(likes) + '" aria-pressed="' + (isLiked ? 'true' : 'false') + '" aria-label="' + escapeHTML(i18n.likeLabel) + '">' +
-                '<svg viewBox="0 0 24 24" fill="' + fill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                  '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>' +
-                '</svg>' +
-                '<span class="km-like-count">' + (likes > 0 ? escapeHTML(likes) : '') + '</span>' +
-              '</button>';
+              var rxObj = (item.reactions && typeof item.reactions === 'object') ? item.reactions : {};
+              var legacyLikes = Math.max(0, parseInt(item.likes_count, 10) || 0);
+              var buttons = REACTIONS.map(function (rx) {
+                var cnt = Math.max(0, parseInt(rxObj[rx.key], 10) || (rx.key === 'love' ? legacyLikes : 0));
+                var isAct = !!reactMap[cid + ':' + rx.key];
+                var cls = 'km-react-btn' + (isAct ? ' reacted' : (cnt > 0 ? ' has-count' : ''));
+                var icoHtml = rx.isHtml ? rx.ico : escapeHTML(rx.ico);
+                return '<button type="button" class="' + cls + '" data-react-id="' + escapeHTML(cid) + '" data-react-key="' + escapeHTML(rx.key) + '" data-tooltip="' + escapeHTML(rx.label) + '" aria-pressed="' + (isAct ? 'true' : 'false') + '" aria-label="' + escapeHTML(rx.label) + '">' +
+                  '<span class="km-react-ico" aria-hidden="true">' + icoHtml + '</span>' +
+                  '<span class="km-react-cnt">' + (cnt > 0 ? escapeHTML(cnt) : '') + '</span>' +
+                '</button>';
+              }).join('');
+              return '<div class="km-react-row">' + buttons + '</div>';
             }
 
             function renderShareBtn(item) {
@@ -841,7 +983,7 @@ export function getEmbedFrameTemplate(): string {
                     '<span>&bull; ' + escapeHTML(formatDate(r.created_at)) + '</span>' +
                   '</div>' +
                   '<div class="km-body">' + escapeHTML(r.content) + '</div>' +
-                  '<div class="km-item-actions">' + renderHeartBtn(r) + renderShareBtn(r) + '</div>' +
+                  '<div class="km-item-actions">' + renderReactionsBar(r) + renderShareBtn(r) + '</div>' +
                 '</div>';
               }).join('');
 
@@ -854,7 +996,7 @@ export function getEmbedFrameTemplate(): string {
                 '<div class="km-body">' + escapeHTML(p.content) + '</div>' +
                 '<div class="km-item-actions">' +
                   '<button type="button" class="km-reply-link" data-id="' + escapeHTML(p.id) + '" data-name="' + escapeHTML(p.author_name) + '">' + escapeHTML(i18n.replyBtn) + '</button>' +
-                  renderHeartBtn(p) +
+                  renderReactionsBar(p) +
                   renderShareBtn(p) +
                 '</div>' +
                 repliesHtml +
@@ -1033,30 +1175,44 @@ export function getEmbedFrameTemplate(): string {
         }
       }
 
-      function handleLikeClick(lbtn) {
-        var cid = lbtn.dataset.likeId;
-        if (!cid || lbtn.disabled) return;
-        lbtn.disabled = true;
-        fetch('/api/comments/' + encodeURIComponent(cid) + '/like', { method: 'POST' })
+      function handleReactClick(rbtn) {
+        var cid = rbtn.getAttribute('data-react-id');
+        var rkey = rbtn.getAttribute('data-react-key');
+        if (!cid || !rkey || rbtn.disabled) return;
+        rbtn.disabled = true;
+        fetch('/api/comments/' + encodeURIComponent(cid) + '/react', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reaction: rkey })
+        })
           .then(function (r) {
             return r.json().then(function (d) { return { ok: r.ok, data: d }; });
           })
           .then(function (res) {
             if (!res.ok) return;
-            var isNowLiked = !!res.data.liked;
-            var nextCount = Math.max(0, parseInt(res.data.likes_count, 10) || 0);
-            if (isNowLiked) likedMap[cid] = 1;
-            else delete likedMap[cid];
-            try { localStorage.setItem(likedKey, JSON.stringify(likedMap)); } catch (_e) {}
-            lbtn.className = 'km-like-btn' + (isNowLiked ? ' liked' : '');
-            lbtn.setAttribute('aria-pressed', isNowLiked ? 'true' : 'false');
-            var svg = lbtn.querySelector('svg');
-            if (svg) svg.setAttribute('fill', isNowLiked ? 'currentColor' : 'none');
-            var cnt = lbtn.querySelector('.km-like-count');
-            if (cnt) cnt.textContent = nextCount > 0 ? String(nextCount) : '';
+            var isNowReacted = !!res.data.reacted;
+            var mapKey = cid + ':' + rkey;
+            if (isNowReacted) reactMap[mapKey] = 1;
+            else delete reactMap[mapKey];
+            try { localStorage.setItem(reactKey, JSON.stringify(reactMap)); } catch (_e) {}
+            var row = rbtn.closest('.km-react-row');
+            var counts = (res.data && res.data.reactions) || {};
+            if (row) {
+              var allBtns = row.querySelectorAll('[data-react-key]');
+              for (var i = 0; i < allBtns.length; i++) {
+                var b = allBtns[i];
+                var k = b.getAttribute('data-react-key');
+                var cVal = Math.max(0, parseInt(counts[k], 10) || 0);
+                var active = !!reactMap[cid + ':' + k];
+                b.className = 'km-react-btn' + (active ? ' reacted' : (cVal > 0 ? ' has-count' : ''));
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                var cntEl = b.querySelector('.km-react-cnt');
+                if (cntEl) cntEl.textContent = cVal > 0 ? String(cVal) : '';
+              }
+            }
           })
           .catch(function () {})
-          .finally(function () { lbtn.disabled = false; });
+          .finally(function () { rbtn.disabled = false; });
       }
 
       function handleShareClick(sbtn) {
@@ -1103,9 +1259,9 @@ export function getEmbedFrameTemplate(): string {
           return;
         }
 
-        var likeBtn = target.closest('.km-like-btn');
-        if (likeBtn) {
-          handleLikeClick(likeBtn);
+        var reactBtn = target.closest('[data-react-id]');
+        if (reactBtn) {
+          handleReactClick(reactBtn);
           return;
         }
 
@@ -1159,6 +1315,7 @@ export function getEmbedFrameTemplate(): string {
               parent_id: replyToId ? Number(replyToId) : null,
               name: name,
               email: email,
+              notify_reply: !!(notifyCheckEl && notifyCheckEl.checked),
               content: content,
               honeypot: honeypot,
               turnstile_token: tsToken,
@@ -1272,6 +1429,8 @@ export interface EmbedFrameConfig {
   forceTurnstile: boolean;
   page: number;
   limit: number;
+  tipUrl?: string;
+  tipLabel?: string;
   colors: Record<string, string>;
 }
 

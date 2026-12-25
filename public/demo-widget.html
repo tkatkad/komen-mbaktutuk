@@ -1417,6 +1417,21 @@
                 <input id="cus-cardbg" type="text" value="#fdfbf7" aria-label="Demo backdrop hex color" />
               </div>
             </div>
+            <div class="field">
+              <label for="cus-schema">Schema.org Mode (data-schema)</label>
+              <select id="cus-schema">
+                <option value="comment" selected>Article Comments (default)</option>
+                <option value="qa">Q&amp;A / Questions (QAPage)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cus-tipurl">Creator Tip URL (optional)</label>
+              <input id="cus-tipurl" type="url" value="" placeholder="https://ko-fi.com/yourname" autocomplete="off" />
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="cus-tiplabel">Tip Button Label (data-tip-label, optional)</label>
+              <input id="cus-tiplabel" type="text" maxlength="40" value="" placeholder="Buy Me a Coffee" autocomplete="off" />
+            </div>
           </div>
 
           <label class="check-row">
@@ -1483,6 +1498,9 @@
           <li>Leave <code class="inline">data-domain</code> blank for automatic multi-domain detection or enter your domain, then click <strong>Copy Snippet</strong>.</li>
           <li>Paste the 2-line snippet right after your article body (static page, WordPress, Blogger, Ghost, Webflow, React/Next.js, or Laravel) and moderate comments at <a href="/kelola" style="color:var(--accent);font-weight:600;">Manage Comments</a>.</li>
         </ol>
+        <p style="margin:12px 0 6px;font-size:13.5px;font-weight:700;color:var(--text);">Optional: Sidebar Recent Comments Widget</p>
+        <pre style="margin:0;padding:10px 12px;border-radius:8px;background:var(--code-bg);color:var(--code-text);font-size:12px;overflow:auto;"><code>&lt;div id="komen-recent" data-limit="5"&gt;&lt;/div&gt;
+&lt;script src="https://komen.web.id/recent.js" async&gt;&lt;/script&gt;</code></pre>
       </div>
     </section>
 
@@ -1691,6 +1709,9 @@
         lang: PAGE_LANG,
         theme: activePreset.theme,
         perPage: 10,
+        schema: 'comment',
+        tipUrl: '',
+        tipLabel: '',
         jsonld: true,
         pageBg: activePreset.pageBg,
         colors: Object.assign({}, activePreset.colors)
@@ -1710,6 +1731,9 @@
       var cusLangEl = document.getElementById('cus-lang');
       var cusThemeEl = document.getElementById('cus-theme');
       var cusPerPageEl = document.getElementById('cus-perpage');
+      var cusSchemaEl = document.getElementById('cus-schema');
+      var cusTipUrlEl = document.getElementById('cus-tipurl');
+      var cusTipLabelEl = document.getElementById('cus-tiplabel');
       var cusJsonLdEl = document.getElementById('cus-jsonld');
       var cusCardBgEl = document.getElementById('cus-cardbg');
       var cusCardBgPicker = document.getElementById('cus-cardbg-picker');
@@ -1801,6 +1825,11 @@
         if (customState.lang !== 'id') attrs.push('  data-lang="' + escAttr(customState.lang) + '"');
         if (customState.theme !== 'light') attrs.push('  data-theme="' + escAttr(customState.theme) + '"');
         if (Number(customState.perPage) !== 10) attrs.push('  data-per-page="' + Number(customState.perPage) + '"');
+        if (customState.schema === 'qa') attrs.push('  data-schema="qa"');
+        if (/^https?:\/\//i.test(customState.tipUrl || '')) {
+          attrs.push('  data-tip-url="' + escAttr(customState.tipUrl) + '"');
+          if (customState.tipLabel) attrs.push('  data-tip-label="' + escAttr(customState.tipLabel) + '"');
+        }
         if (!customState.jsonld) attrs.push('  data-jsonld="off"');
 
         COLOR_FIELDS.forEach(function (f) {
@@ -1828,6 +1857,10 @@
             'page=1',
             'limit=' + encodeURIComponent(Math.min(50, Math.max(1, Number(customState.perPage) || 10)))
           ];
+          if (/^https?:\/\//i.test(customState.tipUrl || '')) {
+            params.push('tipUrl=' + encodeURIComponent(customState.tipUrl));
+            if (customState.tipLabel) params.push('tipLabel=' + encodeURIComponent(customState.tipLabel));
+          }
           COLOR_FIELDS.forEach(function (f) {
             if (customState.colors[f.key]) {
               params.push(f.key + '=' + encodeURIComponent(customState.colors[f.key]));
@@ -1922,6 +1955,9 @@
         cusLangEl.value = customState.lang;
         cusThemeEl.value = customState.theme;
         cusPerPageEl.value = String(customState.perPage);
+        cusSchemaEl.value = customState.schema || 'comment';
+        cusTipUrlEl.value = customState.tipUrl || '';
+        cusTipLabelEl.value = customState.tipLabel || '';
         cusJsonLdEl.checked = !!customState.jsonld;
         cusCardBgEl.value = customState.pageBg;
         cusCardBgPicker.value = normalizeHex(customState.pageBg, '#ffffff');
@@ -1967,6 +2003,18 @@
         customState.perPage = isNaN(n) ? 10 : Math.min(50, Math.max(1, n));
         renderCustom(false);
       });
+      cusSchemaEl.addEventListener('change', function () {
+        customState.schema = cusSchemaEl.value === 'qa' ? 'qa' : 'comment';
+        renderCustom(false);
+      });
+      cusTipUrlEl.addEventListener('input', function () {
+        customState.tipUrl = (cusTipUrlEl.value || '').trim();
+        renderCustom(false);
+      });
+      cusTipLabelEl.addEventListener('input', function () {
+        customState.tipLabel = (cusTipLabelEl.value || '').trim();
+        renderCustom(false);
+      });
       cusJsonLdEl.addEventListener('change', function () {
         customState.jsonld = cusJsonLdEl.checked;
         renderCustom(false);
@@ -1996,6 +2044,9 @@
           lang: PAGE_LANG,
           theme: activePreset.theme,
           perPage: 10,
+          schema: 'comment',
+          tipUrl: '',
+          tipLabel: '',
           jsonld: true,
           pageBg: activePreset.pageBg,
           colors: Object.assign({}, activePreset.colors)
