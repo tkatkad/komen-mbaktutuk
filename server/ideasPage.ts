@@ -310,7 +310,7 @@ export function renderCreativeIdeasBodyId(origin: string): string {
         <div class="ideas-flow-step">
           <span class="ideas-step-num">Langkah 03</span>
           <h3>Kendali Penuh via Approval Admin</h3>
-          <p>Semua kiriman masuk antrean moderasi tanpa password di <a href="/kelola">/kelola</a> atau bot Telegram. Jawaban pengelola otomatis memakai lencana Admin.</p>
+          <p>Semua kiriman masuk antrean moderasi di <a href="/kelola">/kelola</a> (verifikasi domain 1x + PIN Pemilik opsional) atau bot Telegram. Jawaban pengelola otomatis memakai lencana Admin.</p>
         </div>
       </div>
 
@@ -535,7 +535,7 @@ export function renderCreativeIdeasBodyEn(origin: string): string {
         <div class="ideas-flow-step">
           <span class="ideas-step-num">Step 03</span>
           <h3>Admin Approval Controls Everything</h3>
-          <p>Every submission waits in the passwordless queue at <a href="/kelola">/kelola</a> or Telegram 1-click moderation. Owner replies display the Admin badge.</p>
+          <p>Every submission waits in the moderation queue at <a href="/kelola">/kelola</a> (1x domain verification + optional Owner PIN) or Telegram 1-click moderation. Owner replies display the Admin badge.</p>
         </div>
       </div>
 

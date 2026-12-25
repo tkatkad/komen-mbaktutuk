@@ -870,10 +870,10 @@ export function WidgetPreview({ apiBase, domains, previewTarget, onGoToModeratio
           <p className="mt-2.5 text-xs text-slate-500">
             Default attributes (<code className="rounded bg-slate-100 px-1">data-lang=&quot;auto&quot;</code>,{' '}
             <code className="rounded bg-slate-100 px-1">data-theme=&quot;light&quot;</code>,{' '}
-            <code className="rounded bg-slate-100 px-1">data-per-page=&quot;10&quot;</code>) are omitted automatically. Keeping{' '}
+            <code className="rounded bg-slate-100 px-1">data-per-page=&quot;10&quot;</code>) are omitted automatically. Keep{' '}
             <code className="rounded bg-slate-100 px-1">data-verify</code> (or the{' '}
-            <code className="rounded bg-slate-100 px-1">&lt;meta&gt;</code> tag) lets you approve comments in{' '}
-            <code className="rounded bg-slate-100 px-1">/kelola</code>.
+            <code className="rounded bg-slate-100 px-1">&lt;meta&gt;</code> tag) for your initial one-time verification at{' '}
+            <code className="rounded bg-slate-100 px-1">/kelola</code>, then optionally set an Owner PIN inside for other devices.
           </p>
         </div>
       </div>

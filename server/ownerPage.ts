@@ -778,11 +778,11 @@ ${FAVICON_HEAD_TAGS}
           docTitle: 'Kelola Komentar — KOMEN (komen.web.id)',
           logout: 'Keluar',
           verifyH1: 'Kelola Komentar Website Anda',
-          verifySub: 'Sistem akan memeriksa kecocokan domain URL, keberadaan widget komen.web.id di halaman tersebut, serta mengikat akses ke sesi browser 90 hari.',
+          verifySub: 'Masukkan URL halaman situs Anda. Verifikasi pertama kali memakai kode kepemilikan sekali pakai lalu membuka sesi 90 hari. Jika sudah mengatur PIN Pemilik, Anda bisa langsung masuk dengan PIN di perangkat lain.',
           urlLabel: 'URL halaman terpasang',
           verifyBtn: 'Verifikasi & Buka Komentar',
           verifyChecking: 'Memeriksa halaman...',
-          verifyNote: 'Setelah terverifikasi, sesi browser ini diingat selama 90 hari.',
+          verifyNote: 'Kode verifikasi HTML otomatis kedaluwarsa setelah dipakai pertama kali. Atur PIN Pemilik setelah masuk untuk login cepat dari HP/browser lain.',
           recSummary: 'Opsi pemulihan verifikasi (bila gagal otomatis)',
           recATitle: 'a) Buat halaman khusus di domain yang sama',
           recADescPre: 'Buat 1 halaman/slug baru misalnya',
@@ -889,11 +889,11 @@ ${FAVICON_HEAD_TAGS}
           docTitle: 'Manage Comments — KOMEN (komen.web.id)',
           logout: 'Sign Out',
           verifyH1: 'Manage Your Website Comments',
-          verifySub: 'We verify your page URL domain, check for the komen.web.id widget on that page, and keep your moderation session active for 90 days.',
+          verifySub: 'Enter your site URL. First-time verification checks a one-time ownership code and creates a 90-day session. If you have set an Owner PIN, you can sign in with your PIN from any device.',
           urlLabel: 'Installed page URL',
           verifyBtn: 'Verify & Open Comments',
           verifyChecking: 'Checking page...',
-          verifyNote: 'Once verified, this browser session stays signed in for 90 days.',
+          verifyNote: 'HTML verification codes expire after first use. Set an Owner PIN inside to sign in easily from phones or other browsers.',
           recSummary: 'Verification recovery options (if auto-check fails)',
           recATitle: 'a) Create a dedicated page on the same domain',
           recADescPre: 'Create one new page/slug such as',
@@ -1233,6 +1233,7 @@ ${FAVICON_HEAD_TAGS}
               }
               if (pinSetInput) pinSetInput.value = '';
               updatePinBadge(true);
+              if (pinSecurityBox) pinSecurityBox.removeAttribute('open');
               showMsg(tr('pinSavedOk'), 'ok');
             })
             .catch(function () { showMsg(tr('errConn'), 'err'); })
@@ -1308,6 +1309,10 @@ ${FAVICON_HEAD_TAGS}
         navDomain.textContent = dom;
         activeDomainEl.textContent = dom;
         updatePinBadge(!!hasPin);
+        if (pinSecurityBox) {
+          if (!hasPin) pinSecurityBox.setAttribute('open', 'open');
+          else pinSecurityBox.removeAttribute('open');
+        }
         loadComments();
         initPushUI();
       }

@@ -621,7 +621,7 @@ function getFaqs(lang: MenfessLang): FaqItem[] {
       },
       {
         q: 'Can I build my own anonymous confession wall for free?',
-        a: 'Yes. You can embed the exact same sub-4 KB komen.web.id widget on any HTML page, blog, or static site in under a minute for free, complete with passwordless moderation and Telegram alerts.',
+        a: 'Yes. You can embed the exact same sub-4 KB komen.web.id widget on any HTML page, blog, or static site in under a minute for free, complete with one-time domain verification, an optional Owner PIN, and Telegram alerts.',
       },
     ];
   }
@@ -644,7 +644,7 @@ function getFaqs(lang: MenfessLang): FaqItem[] {
     },
     {
       q: 'Bisakah saya membuat dinding menfess sendiri secara gratis?',
-      a: 'Bisa. Anda cukup memasang dua baris kode widget komen.web.id (ukuran di bawah 4 KB gzip) di halaman HTML statis atau blog mana pun, lengkap dengan moderasi tanpa password dan notifikasi Telegram.',
+      a: 'Bisa. Anda cukup memasang dua baris kode widget komen.web.id (ukuran di bawah 4 KB gzip) di halaman HTML statis atau blog mana pun, lengkap dengan verifikasi domain 1x di /kelola, PIN Pemilik opsional, dan notifikasi Telegram.',
     },
   ];
 }

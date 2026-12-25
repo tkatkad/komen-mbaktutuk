@@ -166,7 +166,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>Ukuran di Bawah 4 KB (Gzip) dan Dimuat Asinkron:</strong> Tidak mengorbankan skor kecepatan buka halaman (<em>Core Web Vitals</em>) yang penting bagi peringkat mesin pencari maupun pembaca di jaringan seluler lambat.</li>
         <li><strong>Gratis Selamanya dan Bebas Iklan Pihak Ketiga:</strong> Tidak ada spanduk iklan yang merusak kredibilitas situs bisnis atau artikel editorial Anda, dan tidak ada batas kuota komentar harian.</li>
         <li><strong>Tanpa Daftar Akun Pembaca:</strong> Pengunjung cukup mengetik nama dan komentarnya; balasan berantai (1 tingkat), tombol suka (&hearts;), dan kolom kontak opsional (yang hanya terlihat privat oleh pemilik situs) langsung siap dipakai.</li>
-        <li><strong>Moderasi Pra-Tayang Tanpa Password:</strong> Seluruh komentar masuk ditahan terlebih dahulu dan hanya tampil setelah Anda setujui melalui halaman <a href="/kelola">/kelola</a> atau notifikasi 1-klik Telegram—cukup dengan tag verifikasi <code class="inline">&lt;meta name="komen-verify"&gt;</code> di domain Anda tanpa perlu mengingat kata sandi baru.</li>
+        <li><strong>Moderasi Pra-Tayang &amp; Verifikasi 1x:</strong> Seluruh komentar masuk ditahan terlebih dahulu dan hanya tampil setelah Anda setujui melalui halaman <a href="/kelola">/kelola</a> atau notifikasi 1-klik Telegram—cukup verifikasi tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> sekali saja, lalu atur PIN Pemilik bila ingin membuka panel dari perangkat lain.</li>
         <li><strong>Selaras dengan Desain Terang maupun Gelap:</strong> Tersedia atribut <code class="inline">data-theme="light|dark|auto"</code> serta 8 token warna kustom yang dapat diracik langsung di <a href="/ambil-kode-widget.html#customized">Demo Kustomisasi Tema</a>.</li>
       </ul>
 
@@ -283,7 +283,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>Under 4 KB Gzipped Asynchronous Loader:</strong> Keeps Largest Contentful Paint (LCP) and Interaction to Next Paint (INP) fast across mobile and desktop connections.</li>
         <li><strong>100% Free and Strictly Ad-Free:</strong> No injected banner ads, no sponsored comment clutter and no per-article paywalls.</li>
         <li><strong>Zero Reader Accounts Required:</strong> Visitors leave feedback immediately with threaded replies, heart (&hearts;) upvotes and an optional private contact field visible solely to the site owner.</li>
-        <li><strong>Passwordless Pre-Publish Moderation:</strong> Every new submission waits safely in review until approved by you at <a href="/kelola">/kelola</a> or via 1-click Telegram alerts—verified via a single <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag instead of another password.</li>
+        <li><strong>One-Time Domain Verification &amp; Pre-Publish Review:</strong> Every new submission waits safely in review until approved by you at <a href="/kelola">/kelola</a> or via 1-click Telegram alerts—verify domain ownership once via <code class="inline">&lt;meta name="komen-verify"&gt;</code>, then optionally set an Owner PIN for other devices.</li>
         <li><strong>Fits Any Brand Aesthetic:</strong> Switch effortlessly between <code class="inline">light</code>, <code class="inline">dark</code> and <code class="inline">auto</code> modes, or tailor all eight color tokens inside the <a href="/demo-widget.html#customized">Custom Theme Studio</a>.</li>
       </ul>
 
@@ -399,7 +399,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>Benar-Benar Tanpa Backend:</strong> Tidak perlu menyewa VPS, mengelola Supabase/Firebase terpisah, atau mengurus migrasi tabel komentar.</li>
         <li><strong>Pembaca Langsung Berkomentar Tanpa Login:</strong> Pengunjung cukup menulis nama dan pesan—jauh lebih inklusif daripada sistem yang mewajibkan akun GitHub.</li>
         <li><strong>Bebas Iklan &amp; Tetap Ngebut (&lt; 4 KB Gzip):</strong> Desain minimalis menyatu dengan tema situs statis terang maupun gelap (<code class="inline">data-theme="auto"</code>).</li>
-        <li><strong>Moderasi Aman Tanpa Password:</strong> Cukup pasang satu tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> di tata letak <code class="inline">&lt;head&gt;</code> situs statis Anda, lalu setujui atau balas komentar lewat <a href="/kelola">/kelola</a> atau bot Telegram 1-klik.</li>
+        <li><strong>Moderasi Aman &amp; Verifikasi 1x:</strong> Cukup pasang tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> sekali di <code class="inline">&lt;head&gt;</code> untuk klaim awal di <a href="/kelola">/kelola</a>, lalu atur PIN Pemilik untuk akses lintas perangkat atau kelola via bot Telegram 1-klik.</li>
       </ul>
 
       <p>
@@ -500,7 +500,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>True Zero-Backend Operation:</strong> No external database setup, serverless functions to maintain, or API keys exposed in public repositories.</li>
         <li><strong>No GitHub or Social Login Required:</strong> Every visitor—developer or non-technical reader—can ask a question by entering a name and message.</li>
         <li><strong>Under 4 KB Gzipped and Strictly Ad-Free:</strong> Supports <code class="inline">data-theme="auto"</code> plus eight custom color tokens without injecting banner ads.</li>
-        <li><strong>Passwordless Domain-Owner Moderation:</strong> Place one <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag inside your global <code class="inline">&lt;head&gt;</code> layout, then approve or reply at <a href="/kelola">/kelola</a> or via Telegram 1-click moderation.</li>
+        <li><strong>One-Time Verification &amp; Owner PIN Moderation:</strong> Place one <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag inside your global <code class="inline">&lt;head&gt;</code> layout to claim ownership once at <a href="/kelola">/kelola</a>, optionally set an Owner PIN for other devices, and approve via web or Telegram.</li>
       </ul>
 
       <p>
@@ -585,8 +585,8 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         Pola ini menjaga privasi serta kemandirian klien Anda setelah proyek diserahkan:
       </p>
       <ol class="art-steps">
-        <li><strong>Developer tidak perlu memegang akun komentar klien:</strong> Anda tidak menampung kata sandi ataupun token rahasia apa pun di repositori tema.</li>
-        <li><strong>Pemilik website memegang kendali moderasi penuh:</strong> Saat pemilik domain ingin menyetujui atau membalas komentar dengan lencana <strong>Admin</strong>, mereka cukup membuka <a href="/kelola">/kelola</a>, memasukkan nama domain mereka, lalu menempelkan tag verifikasi <code class="inline">&lt;meta name="komen-verify"&gt;</code> lewat kolom <em>Custom Head HTML</em> di CMS.</li>
+        <li><strong>Developer tidak perlu memegang akun komentar klien:</strong> Anda tidak menampung kredensial ataupun token rahasia apa pun di repositori tema.</li>
+        <li><strong>Pemilik website memegang kendali moderasi penuh:</strong> Saat pemilik domain ingin menyetujui atau membalas komentar dengan lencana <strong>Admin</strong>, mereka cukup membuka <a href="/kelola">/kelola</a>, memasukkan nama domain mereka, memverifikasi sekali dengan tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> lewat kolom <em>Custom Head HTML</em> di CMS, lalu mengatur PIN Pemilik sendiri.</li>
         <li><strong>Dukungan tema terang dan gelap otomatis:</strong> Dengan menyertakan <code class="inline">data-theme="auto"</code> (atau menghubungkan token warna <code class="inline">data-bg</code> dan <code class="inline">data-accent</code> dengan variabel tema CMS Anda), kotak komentar langsung menyelaraskan warna latar dan tombolnya.</li>
       </ol>
 
@@ -662,7 +662,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       </p>
       <ol class="art-steps">
         <li><strong>No shared dashboards or secret keys in source control:</strong> Your theme package stays free of private tokens or third-party account bindings.</li>
-        <li><strong>Per-domain ownership verification:</strong> Whenever an end user decides to moderate submissions or reply with the <strong>Admin</strong> badge, they simply visit <a href="/kelola">/kelola</a>, enter their domain and place the generated <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag into their CMS header settings—no new passwords required.</li>
+        <li><strong>Per-domain ownership verification:</strong> Whenever an end user decides to moderate submissions or reply with the <strong>Admin</strong> badge, they simply visit <a href="/kelola">/kelola</a>, enter their domain, verify once with the generated <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag in their CMS header settings, and set their own Owner PIN if needed on other devices.</li>
         <li><strong>Adaptive light and dark styling:</strong> Passing <code class="inline">data-theme="auto"</code> (or mapping your CMS palette variables into <code class="inline">data-bg</code>, <code class="inline">data-surface</code> and <code class="inline">data-accent</code>) keeps the comment form visually native across themes.</li>
       </ol>
 
@@ -774,7 +774,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
             <tr>
               <td><strong>Kendali Anti-Spam &amp; Moderasi</strong></td>
               <td>Terbuka terhadap spam atau memaksa teka-teki CAPTCHA rumit</td>
-              <td>Moderasi pra-tayang tanpa password di <a href="/kelola">/kelola</a> &amp; bot Telegram 1-klik</td>
+              <td>Moderasi pra-tayang 1x verifikasi (+ PIN Pemilik opsional) di <a href="/kelola">/kelola</a> &amp; bot Telegram 1-klik</td>
             </tr>
           </tbody>
         </table>
@@ -804,7 +804,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       <ol class="art-steps">
         <li><strong>Lepas skrip widget lama atau plugin komentar berat:</strong> Hapus kode embed lama dari templat agar ratusan kilobyte permintaan jaringan pihak ketiga langsung hilang dari laporan kecepatan situs Anda.</li>
         <li><strong>Tempel 2 baris kode komen.web.id:</strong> Letakkan di bawah badan artikel blog, WordPress, Blogger, maupun situs statis (<a href="/form-komentar/cara-pasang-form-komentar-blogger-wordpress-html-statis">lihat panduan per platform di sini</a>).</li>
-        <li><strong>Klaim moderasi tanpa password baru:</strong> Daftarkan tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> di halaman <a href="/kelola">/kelola</a> agar setiap komentar baru masuk antrean persetujuan Anda terlebih dahulu dan balasan resmi tampil memakai lencana Admin.</li>
+        <li><strong>Klaim kepemilikan sekali verifikasi:</strong> Daftarkan tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> sekali di halaman <a href="/kelola">/kelola</a> (lalu atur PIN Pemilik opsional untuk perangkat lain) agar setiap komentar baru masuk antrean persetujuan Anda terlebih dahulu dan balasan resmi tampil memakai lencana Admin.</li>
       </ol>
 
       <div class="art-closing-box">
@@ -886,7 +886,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
             <tr>
               <td><strong>Spam Control &amp; Moderation</strong></td>
               <td>Relies on intrusive CAPTCHA challenges or heavy CMS plug-ins</td>
-              <td>Passwordless pre-publish review at <a href="/kelola">/kelola</a> &amp; 1-click Telegram alerts</td>
+              <td>One-time verified pre-publish review (+ optional Owner PIN) at <a href="/kelola">/kelola</a> &amp; 1-click Telegram alerts</td>
             </tr>
           </tbody>
         </table>
@@ -916,7 +916,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       <ol class="art-steps">
         <li><strong>Remove the legacy embed or heavy plug-in:</strong> Strip out the old third-party script or database comment hook so extraneous network requests disappear immediately.</li>
         <li><strong>Paste the two-line komen.web.id snippet:</strong> Drop it beneath your article template on Blogger, WordPress or any static site (<a href="/comment-form/how-to-install-free-comment-form-blogger-wordpress-static-sites">step-by-step platform guide</a>).</li>
-        <li><strong>Verify ownership without passwords:</strong> Add the generated <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag via <a href="/kelola">/kelola</a> so incoming comments wait safely in pre-publish moderation while your own replies display the Admin badge.</li>
+        <li><strong>Verify ownership once (plus optional Owner PIN):</strong> Add the generated <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag once via <a href="/kelola">/kelola</a>—and optionally set an Owner PIN for other devices—so incoming comments wait safely in pre-publish moderation while your own replies display the Admin badge.</li>
       </ol>
 
       <div class="art-closing-box">
@@ -943,10 +943,10 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
     readTimeEn: '6 min read',
     titleId: 'Cara Menghentikan Spam Komentar Tanpa CAPTCHA yang Mengganggu Pembaca',
     titleEn: 'Stopping Comment Spam Without Driving Away Readers With CAPTCHA Puzzles',
-    deckId: 'Teka-teki verifikasi gambar kerap membuat pembaca di ponsel menyerah sebelum berkomentar. Moderasi pra-tayang tanpa password menjaga kolom diskusi tetap bersih sekaligus ramah pengunjung.',
-    deckEn: 'Traffic-light grids and distorted letters regularly deter genuine human readers on mobile devices. Passwordless pre-publish moderation keeps comment threads clean without punishing visitors.',
-    descriptionId: 'Cara menghentikan spam tautan dan bot komentar di website tanpa CAPTCHA yang merepotkan, memakai sistem moderasi pra-tayang tanpa password dari komen.web.id.',
-    descriptionEn: 'How passwordless pre-publish moderation stops comment spam and automated link drops without forcing visitors to solve visual CAPTCHAs or register accounts.',
+    deckId: 'Teka-teki verifikasi gambar kerap membuat pembaca di ponsel menyerah sebelum berkomentar. Moderasi pra-tayang menjaga kolom diskusi tetap bersih sekaligus ramah bagi pengunjung tanpa CAPTCHA.',
+    deckEn: 'Traffic-light grids and distorted letters regularly deter genuine human readers on mobile devices. Pre-publish moderation keeps comment threads clean without punishing visitors with CAPTCHAs.',
+    descriptionId: 'Cara menghentikan spam tautan dan bot komentar di website tanpa CAPTCHA yang merepotkan, memakai sistem moderasi pra-tayang dan verifikasi domain 1x dari komen.web.id.',
+    descriptionEn: 'How pre-publish moderation with one-time domain verification stops comment spam and automated link drops without forcing visitors to solve visual CAPTCHAs or register accounts.',
     bylineId: 'Meja Redaksi Teknologi komen.web.id',
     bylineEn: 'komen.web.id Technology Desk',
     bodyId: (origin) => `
@@ -954,7 +954,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         Memilih seluruh kotak bergambar lampu lalu lintas, jembatan penyeberangan, atau huruf melengkung yang nyaris tak terbaca telah lama menjadi ritual melelahkan bagi pembaca web modern. Niat awalnya jelas: membendung serbuan bot yang menebar tautan judi, obat ilegal, dan promosi otomatis di bagian bawah artikel. Namun, di perangkat seluler berlayar sempit, teka-teki CAPTCHA berulang justru lebih sering mematahkan niat pembaca asli ketimbang menghentikan pengirim spam komersial.
       </p>
       <p>
-        Dalam praktik penerbitan digital masa kini, pendekatan yang lebih efektif justru bekerja di balik layar. Alih-alih menghukum setiap pengunjung sebelum mengetik satu kalimat pun, pengelola situs dapat menerapkan <strong>moderasi pra-tayang</strong> (<em>pre-publish moderation</em>) yang dipadukan dengan verifikasi kepemilikan domain tanpa kata sandi.
+        Dalam praktik penerbitan digital masa kini, pendekatan yang lebih efektif justru bekerja di balik layar. Alih-alih menghukum setiap pengunjung sebelum mengetik satu kalimat pun, pengelola situs dapat menerapkan <strong>moderasi pra-tayang</strong> (<em>pre-publish moderation</em>) yang dipadukan dengan verifikasi kepemilikan domain 1 kali serta PIN Pemilik opsional.
       </p>
 
       <div class="art-stat-row" aria-label="Ringkasan alur anti-spam tanpa CAPTCHA">
@@ -968,7 +968,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-stat-box">
           <strong>1 Klik</strong>
-          <span>Persetujuan langsung dari <a href="/kelola">/kelola</a> atau bot Telegram tanpa password</span>
+          <span>Persetujuan langsung dari <a href="/kelola">/kelola</a> (verifikasi 1x + PIN opsional) atau Telegram</span>
         </div>
       </div>
 
@@ -982,12 +982,12 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>Menambah Beban Skrip &amp; Pelacakan Pihak Ketiga:</strong> Sejumlah modul CAPTCHA eksternal memuat ratusan kilobyte skrip tambahan serta memindai cookie peramban pengunjung sebelum formulir dikirim.</li>
       </ul>
 
-      <h2>Cara Kerja Moderasi Pra-Tayang Tanpa Password di komen.web.id</h2>
+      <h2>Cara Kerja Moderasi Pra-Tayang &amp; Verifikasi 1x di komen.web.id</h2>
       <p>
         Alih-alih membuka pintu publik selebar-lebarnya lalu sibuk menghapus spam setelah telanjur terindeks mesin pencari, <strong>komen.web.id</strong> membalik urutan keamanannya secara sederhana:
       </p>
 
-      <div class="art-visual-map" aria-label="Alur moderasi pra-tayang tanpa CAPTCHA dan tanpa password">
+      <div class="art-visual-map" aria-label="Alur moderasi pra-tayang tanpa CAPTCHA">
         <div class="art-map-title">Alur Kerja Moderasi Pra-Tayang komen.web.id</div>
         <div class="art-wireframe">
           <div class="wf-block wf-muted">
@@ -999,15 +999,15 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
             <span>Pesan promosi liar atau tautan judi tidak akan pernah muncul di halaman website Anda sebelum disetujui.</span>
           </div>
           <div class="wf-block wf-muted">
-            <strong>3. Pemilik Domain Menyetujui atau Menghapus Tanpa Password</strong>
-            <span>Verifikasi domain cukup memakai satu tag &lt;meta name="komen-verify"&gt;; kelola lewat /kelola atau ketuk tombol Setujui/Hapus langsung dari notifikasi Telegram.</span>
+            <strong>3. Pemilik Domain Verifikasi 1x (+ PIN Opsional) lalu Menyetujui Pesan</strong>
+            <span>Verifikasi domain sekali pakai tag &lt;meta name="komen-verify"&gt; (atau data-verify), atur PIN Pemilik opsional di /kelola, atau ketuk Setujui/Hapus dari notifikasi Telegram.</span>
           </div>
         </div>
       </div>
 
       <h2>Keunggulan Teknis: Pengunjung Nyaman, Pemilik Situs Tetap Tenang</h2>
       <ul class="art-list">
-        <li><strong>Tidak Perlu Mengingat Kata Sandi Tambahan:</strong> Pemilik situs tidak wajib membuat akun baru atau menyimpan password panel moderasi—kepemilikan cukup dibuktikan lewat tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> di bagian <code class="inline">&lt;head&gt;</code> website Anda.</li>
+        <li><strong>Verifikasi Awal via HTML + PIN Pemilik Opsional:</strong> Kepemilikan domain dibuktikan sekali lewat tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> atau atribut <code class="inline">data-verify</code> di <code class="inline">/kelola</code> (kode langsung hangus setelah dipakai), lalu Anda bisa mengatur PIN Pemilik agar aman masuk dari ponsel atau browser lain.</li>
         <li><strong>Notifikasi 1-Klik di Telegram:</strong> Setiap ada pertanyaan baru dari pembaca, notifikasi langsung masuk ke Telegram pemilik situs dengan tombol <em>Approve</em>, <em>Reply as Admin</em>, atau <em>Delete</em> tanpa perlu membuka dasbor CMS berulang kali.</li>
         <li><strong>Perlindungan Nama Baik &amp; SEO Domain:</strong> Karena komentar spam tidak pernah terbit ke HTML publik, reputasi domain Anda tetap bersih di mata pembaca maupun mesin pencari dari risiko halaman tercemar tautan keluar berbahaya.</li>
         <li><strong>Tetap Super Ringan (&lt; 4 KB Gzip) dan Bebas Iklan:</strong> Anda memperoleh kendali moderasi penuh tanpa membebani kecepatan buka halaman di ponsel.</li>
@@ -1021,7 +1021,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <pre class="art-pre">&lt;div id="komen-thread"&gt;&lt;/div&gt;
 &lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
         <p class="art-snippet-note">
-          Setelah menempelkan dua baris di atas, kunjungi <a href="/kelola">/kelola</a> untuk mendapatkan tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> khusus domain Anda dan mulai menyetujui komentar tanpa password.
+          Setelah menempelkan dua baris di atas, kunjungi <a href="/kelola">/kelola</a> untuk verifikasi domain 1 kali memakai tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> lalu atur PIN Pemilik bila perlu akses lintas perangkat.
         </p>
       </div>
 
@@ -1032,7 +1032,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       <div class="art-closing-box">
         <div>
           <h3>Bebaskan Pembaca dari CAPTCHA dan Halaman Anda dari Spam</h3>
-          <p>Aktifkan form komentar gratis &lt; 4 KB gzip dengan moderasi pra-tayang tanpa password hanya dalam 30 detik.</p>
+          <p>Aktifkan form komentar gratis &lt; 4 KB gzip dengan moderasi pra-tayang hanya dalam 30 detik.</p>
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Pasang Widget Gratis</a>
@@ -1046,7 +1046,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         Clicking every blurred square containing a crosswalk, bicycle or traffic light has become one of the most familiar irritations of the modern web. Publishers add visual CAPTCHAs with good intentions—to stem automated gambling links, pharmaceutical spam and bot floods—yet on narrow smartphone screens, puzzle friction routinely turns away genuine readers long before it discourages commercial spammers.
       </p>
       <p>
-        A cleaner publishing model handles gatekeeping quietly after submission rather than interrogating visitors up front. By pairing <strong>pre-publish moderation</strong> with passwordless domain verification, website owners keep public threads completely free of spam without forcing human readers through distorted puzzles or account logins.
+        A cleaner publishing model handles gatekeeping quietly after submission rather than interrogating visitors up front. By pairing <strong>pre-publish moderation</strong> with one-time domain verification (plus an optional Owner PIN), website owners keep public threads completely free of spam without forcing human readers through distorted puzzles or account logins.
       </p>
 
       <div class="art-stat-row" aria-label="No-CAPTCHA pre-publish moderation summary">
@@ -1060,7 +1060,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-stat-box">
           <strong>1-Click Control</strong>
-          <span>Approve or reply as Admin via <a href="/kelola">/kelola</a> or Telegram without a password</span>
+          <span>Approve or reply as Admin via <a href="/kelola">/kelola</a> (1x verify + optional PIN) or Telegram</span>
         </div>
       </div>
 
@@ -1074,12 +1074,12 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <li><strong>Added Script Overhead:</strong> Heavy third-party challenge widgets load extra megabytes of scripts and behavioral cookies onto pages publishers worked hard to keep fast.</li>
       </ul>
 
-      <h2>How Passwordless Pre-Publish Moderation Works on komen.web.id</h2>
+      <h2>How Pre-Publish Moderation &amp; One-Time Verification Work on komen.web.id</h2>
       <p>
         Instead of publishing every incoming message instantly and scrambling to clean up spam afterward, <strong>komen.web.id</strong> reverses the default order with minimal friction for both sides:
       </p>
 
-      <div class="art-visual-map" aria-label="Pre-publish moderation flow without CAPTCHA or passwords">
+      <div class="art-visual-map" aria-label="Pre-publish moderation flow without CAPTCHAs">
         <div class="art-map-title">Workflow — Frictionless Submission With Owner-Only Publishing</div>
         <div class="art-wireframe">
           <div class="wf-block wf-muted">
@@ -1091,15 +1091,15 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
             <span>Spam links and off-topic promotions never appear on your live HTML page or enter search engine indexes.</span>
           </div>
           <div class="wf-block wf-muted">
-            <strong>3. Site Owners Approve, Reply or Delete Without Passwords</strong>
-            <span>Verify ownership once via &lt;meta name="komen-verify"&gt;, then moderate in one tap from /kelola or Telegram alerts.</span>
+            <strong>3. Site Owners Verify Once (+ Optional PIN) to Approve or Reply</strong>
+            <span>Verify ownership once via &lt;meta name="komen-verify"&gt; (or data-verify), optionally set an Owner PIN at /kelola, or moderate via Telegram alerts.</span>
           </div>
         </div>
       </div>
 
       <h2>Why Website Owners Prefer Queue Control Over CAPTCHAs</h2>
       <ul class="art-list">
-        <li><strong>Zero Extra Passwords to Manage:</strong> Domain ownership is established via a single <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag placed inside your site’s <code class="inline">&lt;head&gt;</code>, removing account-recovery headaches altogether.</li>
+        <li><strong>One-Time Verification + Optional Owner PIN:</strong> Domain ownership is established once via a single <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag or <code class="inline">data-verify</code> attribute (automatically invalidated after use), with an optional Owner PIN for secure sign-in across other phones or browsers.</li>
         <li><strong>One-Tap Telegram Moderation:</strong> When a legitimate reader submits a question, site owners receive an instant alert with buttons to approve, reply with the <strong>Admin</strong> badge, or discard spam in seconds.</li>
         <li><strong>Cleaner Domain Reputation and SEO:</strong> Because unapproved promotional links never reach public pages, outbound spam never tarnishes your domain’s editorial integrity.</li>
         <li><strong>Sub-4 KB Gzip Weight and Strictly Ad-Free:</strong> Full spam protection arrives inside the same lightweight embed without slowing mobile readers down.</li>
@@ -1113,7 +1113,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         <pre class="art-pre">&lt;div id="komen-thread"&gt;&lt;/div&gt;
 &lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;</pre>
         <p class="art-snippet-note">
-          Once embedded, visit <a href="/kelola">/kelola</a> to generate your domain’s <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag and manage incoming comments password-free.
+          Once embedded, visit <a href="/kelola">/kelola</a> to verify domain ownership once via <code class="inline">&lt;meta name="komen-verify"&gt;</code> and optionally set an Owner PIN for other devices.
         </p>
       </div>
 
@@ -1124,7 +1124,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       <div class="art-closing-box">
         <div>
           <h3>Keep Threads Clean Without Turning Readers Away</h3>
-          <p>Launch a free, ad-free sub-4 KB comment form with passwordless pre-publish moderation in 30 seconds.</p>
+          <p>Launch a free, ad-free sub-4 KB comment form with pre-publish moderation in 30 seconds.</p>
         </div>
         <div class="art-closing-actions">
           <a class="art-btn art-btn-primary" href="/#cara-pasang">Install Free Now</a>
@@ -1378,7 +1378,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-stat-box">
           <strong>1 Klik Moderasi</strong>
-          <span>Persetujuan antrean tanpa password lewat <a href="/kelola">/kelola</a> atau Telegram</span>
+          <span>Persetujuan antrean lewat <a href="/kelola">/kelola</a> (verifikasi 1x + PIN opsional) atau Telegram</span>
         </div>
       </div>
 
@@ -1472,7 +1472,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       <h2>Keunggulan Utama Seluruh Templat komen.web.id</h2>
       <ul class="art-list">
         <li><strong>Ringan &lt; 4 KB Gzip:</strong> Tidak membuat halaman lambat meskipun dipasang di banyak tautan produk sekaligus.</li>
-        <li><strong>Moderasi Aman &amp; Tanpa Password:</strong> Lindungi domain Anda dengan tag verifikasi <code class="inline">&lt;meta name="komen-verify"&gt;</code> dan kelola pesan masuk dari <a href="/kelola">/kelola</a> atau Telegram.</li>
+        <li><strong>Moderasi Aman &amp; Verifikasi 1x:</strong> Lindungi domain Anda dengan tag verifikasi <code class="inline">&lt;meta name="komen-verify"&gt;</code> sekali pakai, atur PIN Pemilik opsional untuk perangkat lain, dan kelola pesan masuk dari <a href="/kelola">/kelola</a> atau Telegram.</li>
         <li><strong>Bebas Iklan &amp; Privasi Terjaga:</strong> Tidak ada pop-up iklan komersial yang mengganggu pelanggan atau pembaca situs Anda.</li>
       </ul>
 
@@ -1511,7 +1511,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
         </div>
         <div class="art-stat-box">
           <strong>1-Click Moderation</strong>
-          <span>Passwordless queue review via <a href="/kelola">/kelola</a> or Telegram</span>
+          <span>Queue review via <a href="/kelola">/kelola</a> (1x verify + optional PIN) or Telegram</span>
         </div>
       </div>
 
@@ -1605,7 +1605,7 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
       <h2>Core Advantages Across All Templates</h2>
       <ul class="art-list">
         <li><strong>Under 4 KB Gzipped:</strong> Keeps page loads lightning fast even when embedded across multiple product or category routes.</li>
-        <li><strong>Passwordless Secure Moderation:</strong> Protect your domain using a simple <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag and review submissions at <a href="/kelola">/kelola</a> or Telegram.</li>
+        <li><strong>One-Time Verified Moderation + Owner PIN:</strong> Protect your domain with a one-time <code class="inline">&lt;meta name="komen-verify"&gt;</code> tag, set an optional Owner PIN for other devices, and review submissions at <a href="/kelola">/kelola</a> or Telegram.</li>
         <li><strong>Strictly Ad-Free &amp; Privacy-First:</strong> No commercial ad banners disturbing your visitors or clients.</li>
       </ul>
 
@@ -4398,8 +4398,8 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
       <div>
         <h3>${isEn ? 'Try the Free Comment Form on Your Website' : 'Langsung Coba Form Komentar Gratis di Website Anda'}</h3>
         <p>${isEn
-          ? 'Under 4 KB gzip, two lines of code, zero reader login, and passwordless moderation.'
-          : 'Ringan di bawah 4 KB gzip, cukup 2 baris kode, tanpa daftar akun pembaca, dan moderasi tanpa password.'}</p>
+          ? 'Under 4 KB gzip, two lines of code, zero reader login, and 1x verified moderation + optional Owner PIN.'
+          : 'Ringan di bawah 4 KB gzip, cukup 2 baris kode, tanpa daftar akun pembaca, verifikasi 1x + PIN Pemilik opsional.'}</p>
       </div>
       <div class="art-closing-actions">
         <a class="art-btn art-btn-primary" href="/#cara-pasang">${isEn ? 'Install Widget Free' : 'Pasang Sekarang'}</a>

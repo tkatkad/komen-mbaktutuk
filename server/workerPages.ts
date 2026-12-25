@@ -74,7 +74,7 @@ export function getWorkerLandingTemplate(origin: string): string {
           '100% gratis dan bebas iklan',
           'Snippet embed 2 baris di bawah 4 KB gzip',
           'Tanpa login atau pendaftaran akun pembaca',
-          'Moderasi pra-tayang tanpa password di /kelola',
+          'Verifikasi kepemilikan 1x + PIN Pemilik opsional di /kelola',
           'Mendukung Blogger, WordPress, HTML statis, Astro, Hugo, dan Cloudflare Pages',
           'Markup SEO Schema.org Comment JSON-LD bawaan',
         ],
@@ -2043,7 +2043,7 @@ ${FAVICON_HEAD_TAGS}
           <p class="mg-kicker" data-p-i18n="mgKicker">Widget Komentar Gratis &middot; Tanpa Login</p>
           <h1 class="mg-h1" data-p-i18n="mgH1">Form Komentar Ringan yang Bikin Diskusi Tetap Hidup.</h1>
           <p class="mg-lead" data-p-i18n="mgLead">
-            Aktif dalam 30 detik hanya dengan 2 baris kode. Gratis selamanya, bebas iklan, moderasi pra-tayang tanpa password, dan ukuran di bawah 4 KB gzip.
+            Aktif dalam 30 detik hanya dengan 2 baris kode. Gratis selamanya, bebas iklan, moderasi pra-tayang aman di /kelola, dan ukuran di bawah 4 KB gzip.
           </p>
           <div class="mg-actions">
             <a class="mg-btn-primary" href="#cara-pasang" data-p-i18n="mgCtaPrimary">Pasang Sekarang</a>
@@ -2244,8 +2244,8 @@ ${FAVICON_HEAD_TAGS}
             <div class="benefit">
               <span class="check-dot" aria-hidden="true">&#10003;</span>
               <div>
-                <strong data-p-i18n="ben1Title">Moderasi tanpa password</strong>
-                <span data-p-i18n="ben1Desc">Kelola komentar cukup dengan alamat halaman Anda — tidak perlu bikin atau ingat password lagi.</span>
+                <strong data-p-i18n="ben1Title">Verifikasi 1x &amp; PIN Pemilik</strong>
+                <span data-p-i18n="ben1Desc">Cukup verifikasi domain sekali di /kelola, lalu atur PIN Pemilik agar mudah masuk dari HP atau browser lain.</span>
               </div>
             </div>
             <div class="benefit">
@@ -2309,7 +2309,7 @@ ${FAVICON_HEAD_TAGS}
             <ul class="help-list">
               <li data-p-i18n="helpLi1">Menampilkan kolom komentar di bagian bawah artikel Anda.</li>
               <li data-p-i18n="helpLi2">Jika <code class="inline">data-domain</code> tidak ditulis, widget otomatis memakai domain tempat halaman dibuka (<code class="inline">location.hostname</code>) — cocok untuk CMS atau tema yang dipasang di banyak domain.</li>
-              <li data-p-i18n="helpLi3">Verifikasi otomatis (<code class="inline">data-verify</code> atau tag <code class="inline">&lt;meta name="komen-verify"&gt;</code>) supaya hanya Anda yang bisa menyetujui dan membalas komentar di <strong>Kelola Komentar</strong> tanpa password.</li>
+              <li data-p-i18n="helpLi3">Verifikasi awal sekali pakai (<code class="inline">data-verify</code> atau <code class="inline">&lt;meta name="komen-verify"&gt;</code>) saat klaim pertama di <strong>Kelola Komentar</strong>; setelah itu kode otomatis hangus demi keamanan dan Anda dapat mengatur PIN Pemilik.</li>
             </ul>
           </details>
         </div>
@@ -2464,11 +2464,11 @@ ${FAVICON_HEAD_TAGS}
     <section class="approve-card" id="cara-approve" style="scroll-margin-top:88px;">
       <h2 class="card-title" data-p-i18n="approveTitle">Cara Menyetujui Komentar</h2>
       <p data-p-i18n="approveDesc">
-        Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Anda bisa meninjau, menyetujui, membalas, atau menghapus komentar langsung lewat halaman <strong>Kelola Komentar</strong> — tanpa perlu bikin akun.
+        Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Pasang widget, lakukan verifikasi kepemilikan 1 kali di <strong>Kelola Komentar</strong> (/kelola), lalu atur <strong>PIN Pemilik</strong> agar Anda bisa masuk dari HP atau browser lain.
       </p>
       <a class="btn btn-primary" href="/kelola" data-p-i18n="approveBtn">Buka Kelola Komentar</a>
       <p class="approve-note" data-p-i18n="approveNote">
-        Di sana Anda juga bisa mengaktifkan notifikasi browser (opsional) supaya langsung tahu begitu ada komentar baru masuk.
+        Sesi browser aktif selama 90 hari, dan kode verifikasi HTML awal otomatis kedaluwarsa setelah dipakai pertama kali agar pihak lain tidak bisa masuk lewat HTML publik Anda.
       </p>
     </section>
 
@@ -2694,7 +2694,7 @@ ${FAVICON_HEAD_TAGS}
         navManage: 'Kelola Komentar',
         mgKicker: 'Widget Komentar Gratis &middot; Tanpa Login',
         mgH1: 'Form Komentar Ringan yang Bikin Diskusi Tetap Hidup.',
-        mgLead: 'Aktif dalam 30 detik hanya dengan 2 baris kode. Gratis selamanya, bebas iklan, moderasi pra-tayang tanpa password, dan ukuran di bawah 4 KB gzip.',
+        mgLead: 'Aktif dalam 30 detik hanya dengan 2 baris kode. Gratis selamanya, bebas iklan, moderasi pra-tayang aman di /kelola, dan ukuran di bawah 4 KB gzip.',
         mgCtaPrimary: 'Pasang Sekarang',
         mgCtaSecondary: 'Lihat Demo &darr;',
         mgTrust: '&lt; 4 KB gzip &middot; 2 baris kode &middot; 100% bebas iklan',
@@ -2711,8 +2711,8 @@ ${FAVICON_HEAD_TAGS}
         heroCtaPrimary: 'Pasang Sekarang',
         heroCtaSecondary: 'Gratis &amp; Privasi',
         heroTrust: 'Ukuran &lt; 4 KB gzip &bull; Cukup 2 baris kode &bull; 100% gratis &amp; bebas iklan',
-        ben1Title: 'Moderasi tanpa password',
-        ben1Desc: 'Kelola komentar cukup dengan alamat halaman Anda — tidak perlu bikin atau ingat password lagi.',
+        ben1Title: 'Verifikasi 1x &amp; PIN Pemilik',
+        ben1Desc: 'Cukup verifikasi domain sekali di /kelola, lalu atur PIN Pemilik agar mudah masuk dari HP atau browser lain.',
         ben2Title: 'Tidak bikin berat halaman',
         ben2Desc: 'Muatannya sangat ringan sehingga kecepatan buka artikel dan skor website Anda tetap terjaga.',
         ben3Title: 'Bebas spam sejak awal',
@@ -2741,7 +2741,7 @@ ${FAVICON_HEAD_TAGS}
         helpSummary: 'Untuk apa kode ini?',
         helpLi1: 'Menampilkan kolom komentar di bagian bawah artikel Anda.',
         helpLi2: 'Jika <code class="inline">data-domain</code> tidak ditulis, widget otomatis memakai domain tempat halaman dibuka (<code class="inline">location.hostname</code>) — cocok untuk CMS atau tema yang dipasang di banyak domain.',
-        helpLi3: 'Verifikasi otomatis (<code class="inline">data-verify</code> atau tag <code class="inline">&lt;meta name="komen-verify"&gt;</code>) supaya hanya Anda yang bisa menyetujui dan membalas komentar di <strong>Kelola Komentar</strong> tanpa password.',
+        helpLi3: 'Verifikasi awal sekali pakai (<code class="inline">data-verify</code> atau <code class="inline">&lt;meta name="komen-verify"&gt;</code>) saat klaim pertama di <strong>Kelola Komentar</strong>; setelah itu kode otomatis hangus demi keamanan dan Anda dapat mengatur PIN Pemilik.',
         step3Title: 'Tempel di bagian bawah artikel website Anda',
         step3Desc: 'Pilih cara yang paling nyaman sesuai cara Anda mengelola website:',
         tabManual: 'Manual / HTML',
@@ -2791,9 +2791,9 @@ ${FAVICON_HEAD_TAGS}
         trust2Li1: 'Komentar baru ditahan terlebih dahulu sampai Anda setujui',
         trust2Li2: 'Anda bebas mengedit, menghapus, atau mencopot kode kapan saja',
         approveTitle: 'Cara Menyetujui Komentar',
-        approveDesc: 'Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Anda bisa meninjau, menyetujui, membalas, atau menghapus komentar langsung lewat halaman <strong>Kelola Komentar</strong> — tanpa perlu bikin akun.',
+        approveDesc: 'Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Pasang widget, lakukan verifikasi kepemilikan 1 kali di <strong>Kelola Komentar</strong> (/kelola), lalu atur <strong>PIN Pemilik</strong> agar Anda bisa masuk dari HP atau browser lain.',
         approveBtn: 'Buka Kelola Komentar',
-        approveNote: 'Di sana Anda juga bisa mengaktifkan notifikasi browser (opsional) supaya langsung tahu begitu ada komentar baru masuk.',
+        approveNote: 'Sesi browser aktif selama 90 hari, dan kode verifikasi HTML awal otomatis kedaluwarsa setelah dipakai pertama kali agar pihak lain tidak bisa masuk lewat HTML publik Anda.',
         trendDesc: 'Jelajahi 100 artikel paling ramai dikomentari di jaringan komen.web.id lengkap dengan kutipan diskusi terpilih dan daftar situs aktif.',
         trendDir: 'Direktori situs &rarr;',
         advTitle: 'Punya kebutuhan kustom? (Tema, warna, bahasa, &amp; pengaturan developer)',
@@ -2842,7 +2842,7 @@ ${FAVICON_HEAD_TAGS}
         navManage: 'Manage Comments',
         mgKicker: 'Free Comment Widget &middot; No Login',
         mgH1: 'A Lightweight Comment Form Built for Real Discussion.',
-        mgLead: 'Live in 30 seconds with just 2 lines of code. Free forever, ad-free, passwordless pre-publish moderation, and under 4 KB gzip.',
+        mgLead: 'Live in 30 seconds with just 2 lines of code. Free forever, ad-free, secure pre-publish moderation at /kelola, and under 4 KB gzip.',
         mgCtaPrimary: 'Install Now',
         mgCtaSecondary: 'Explore Demo &darr;',
         mgTrust: '&lt; 4 KB gzip &middot; 2 lines of code &middot; 100% ad-free',
@@ -2859,8 +2859,8 @@ ${FAVICON_HEAD_TAGS}
         heroCtaPrimary: 'Install Now',
         heroCtaSecondary: 'Free &amp; Privacy',
         heroTrust: 'Size &lt; 4 KB gzip &bull; Just 2 lines of code &bull; 100% free &amp; ad-free',
-        ben1Title: 'Passwordless moderation',
-        ben1Desc: 'Manage comments directly with your page URL — no passwords to create or remember.',
+        ben1Title: '1-time verify &amp; Owner PIN',
+        ben1Desc: 'Verify domain ownership once at /kelola, then set an Owner PIN to sign in easily from phones or other browsers.',
         ben2Title: 'Zero page slowdown',
         ben2Desc: 'Ultra-light payload keeps article loading speeds and website scores fast.',
         ben3Title: 'Spam-free from day one',
@@ -2889,7 +2889,7 @@ ${FAVICON_HEAD_TAGS}
         helpSummary: 'What is this code for?',
         helpLi1: 'Displays the comment box below your article content.',
         helpLi2: 'If <code class="inline">data-domain</code> is omitted, the widget automatically uses the active hostname (<code class="inline">location.hostname</code>) — ideal for CMS or themes deployed across multiple domains.',
-        helpLi3: 'Automatic verification (<code class="inline">data-verify</code> or <code class="inline">&lt;meta name="komen-verify"&gt;</code>) ensures only you can approve and reply in <strong>Manage Comments</strong> without passwords.',
+        helpLi3: 'One-time initial verification (<code class="inline">data-verify</code> or <code class="inline">&lt;meta name="komen-verify"&gt;</code>) when first claiming at <strong>Manage Comments</strong>; once verified, the code expires for security and you can set an Owner PIN.',
         step3Title: 'Paste at the bottom of your article',
         step3Desc: 'Pick the installation method that fits your workflow:',
         tabManual: 'Manual / HTML',
@@ -2939,9 +2939,9 @@ ${FAVICON_HEAD_TAGS}
         trust2Li1: 'New comments are held until you approve them',
         trust2Li2: 'Free to edit, remove, or uninstall the snippet anytime',
         approveTitle: 'How to Approve Comments',
-        approveDesc: 'New comments are held automatically so your website stays clean and spam-free. Review, approve, reply, or delete comments directly on <strong>Manage Comments</strong> — no login account needed.',
+        approveDesc: 'New comments are held automatically so your website stays clean and spam-free. Install the widget, verify domain ownership once at <strong>Manage Comments</strong> (/kelola), then set an <strong>Owner PIN</strong> to sign in from phones or other browsers.',
         approveBtn: 'Open Manage Comments',
-        approveNote: 'You can also turn on optional browser push notifications there to get instant alerts whenever a new comment arrives.',
+        approveNote: 'Browser sessions last 90 days, and initial HTML verification codes expire right after first use so strangers cannot sign in using your public HTML.',
         trendDesc: 'Explore the 100 most actively discussed articles across the komen.web.id network with highlighted comment quotes and active sites.',
         trendDir: 'Sites directory &rarr;',
         advTitle: 'Need custom options? (Theme, colors, language, &amp; developer settings)',
@@ -3785,7 +3785,7 @@ ${FAVICON_HEAD_TAGS}
           readyText: 'Siap dikirim',
           emptyErrTitle: 'Isi nama dan komentar percobaan terlebih dahulu.',
           emptyErrSub: 'Kedua kolom diperlukan sebelum mengirim pratinjau.',
-          postedTitle: 'Komentar masuk antrean moderasi tanpa password.',
+          postedTitle: 'Komentar masuk antrean moderasi pra-tayang.',
           postedSub: 'Di website asli, cukup buka /kelola untuk menyetujui atau membalas.',
           sampleParent: 'Penjelasannya runtut dan praktis. Akhirnya ketemu juga form komentar gratis yang ringan dan gampang dipasang. Terima kasih!',
           sampleReply: 'Sama-sama Mbak Marsha, semoga komentar dari pembaca blognya makin ramai ya!'
@@ -3803,7 +3803,7 @@ ${FAVICON_HEAD_TAGS}
           readyText: 'Ready to post',
           emptyErrTitle: 'Please enter both your name and a test comment.',
           emptyErrSub: 'Both fields are required to preview a comment.',
-          postedTitle: 'Comment added to passwordless moderation queue.',
+          postedTitle: 'Comment added to pre-publish moderation queue.',
           postedSub: 'On your live site, simply visit /kelola to approve or reply.',
           sampleParent: 'Clear and practical guide. Finally found a lightweight, free comment form that is easy to install. Thank you!',
           sampleReply: "You're welcome, Marsha! Hope your blog reader comments keep growing!"
