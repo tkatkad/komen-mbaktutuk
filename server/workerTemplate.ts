@@ -1,14 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { getEmbedScript, getRecentWidgetScript } from './embedScript.ts';
 import { getEmbedFrameTemplate } from './embedFramePage.ts';
 import { getWorkerAdminHTML, getWorkerLandingTemplate, getPublicUsersTemplate } from './workerPages.ts';
 import { getTrendingPageTemplate, TRENDING_CATEGORIES } from './trendingPages.ts';
-import { getTrustPageHTML, getRobotsTxt, getSitemapXml } from './trustPages.ts';
-import { getAllSubdirHtmlMap } from './articleSubdirs.ts';
-import { getAllMicroForumHtmlMap } from './microForumPage.ts';
-import { getAllMenfessHtmlMap } from './menfessPage.ts';
-import { getAllCommunityHtmlMap } from './communityHubPage.ts';
+import { getRobotsTxt, getSitemapXml } from './trustPages.ts';
+import { SUBDIR_ARTICLES } from './articleSubdirs.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import {
@@ -19,7 +14,7 @@ import {
   FAVICON_ICO_BASE64,
 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v15';
+export const WORKER_VERSION = '2026.12.24-v17';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -29,16 +24,15 @@ export function getCloudflareWorkerSource(): string {
   const trendingIdTemplateLiteral = JSON.stringify(getTrendingPageTemplate('id', 'https://komen.web.id'));
   const trendingEnTemplateLiteral = JSON.stringify(getTrendingPageTemplate('en', 'https://komen.web.id'));
   const trendingCatsLiteral = JSON.stringify(TRENDING_CATEGORIES);
-  const tentangHtmlLiteral = JSON.stringify(getTrustPageHTML('tentang', 'https://komen.web.id'));
-  const kontakHtmlLiteral = JSON.stringify(getTrustPageHTML('kontak', 'https://komen.web.id'));
-  const privasiHtmlLiteral = JSON.stringify(getTrustPageHTML('privasi', 'https://komen.web.id'));
-  const ketentuanHtmlLiteral = JSON.stringify(getTrustPageHTML('ketentuan', 'https://komen.web.id'));
-  const disclaimerHtmlLiteral = JSON.stringify(getTrustPageHTML('disclaimer', 'https://komen.web.id'));
-  const ideKreatifHtmlLiteral = JSON.stringify(getTrustPageHTML('ide-kreatif', 'https://komen.web.id'));
-  const subdirHtmlMapLiteral = JSON.stringify(getAllSubdirHtmlMap('https://komen.web.id'));
-  const microForumHtmlMapLiteral = JSON.stringify(getAllMicroForumHtmlMap('https://komen.web.id'));
-  const menfessHtmlMapLiteral = JSON.stringify(getAllMenfessHtmlMap('https://komen.web.id'));
-  const communityHtmlMapLiteral = JSON.stringify(getAllCommunityHtmlMap('https://komen.web.id'));
+  const subdirRoutesMap: Record<string, string> = {
+    '/form-komentar': '/form-komentar/index.html',
+    '/comment-form': '/comment-form/index.html',
+  };
+  for (const a of SUBDIR_ARTICLES) {
+    subdirRoutesMap[`/form-komentar/${a.idSlug}`] = `/form-komentar/${a.idSlug}.html`;
+    subdirRoutesMap[`/comment-form/${a.enSlug}`] = `/comment-form/${a.enSlug}.html`;
+  }
+  const subdirRoutesLiteral = JSON.stringify(subdirRoutesMap);
   const adsTxtLiteral = JSON.stringify(ADSENSE_ADS_TXT);
   const robotsTxtLiteral = JSON.stringify(getRobotsTxt('https://komen.web.id'));
   const sitemapXmlLiteral = JSON.stringify(getSitemapXml('https://komen.web.id'));
@@ -51,13 +45,7 @@ export function getCloudflareWorkerSource(): string {
   const favicon48Base64Literal = JSON.stringify(FAVICON_48_PNG_BASE64);
   const favicon96Base64Literal = JSON.stringify(FAVICON_96_PNG_BASE64);
   const appleTouchIconBase64Literal = JSON.stringify(APPLE_TOUCH_ICON_BASE64);
-  const demoWidgetHtmlLiteral = JSON.stringify(
-    fs.readFileSync(path.resolve(process.cwd(), 'public/demo-widget.html'), 'utf8')
-  );
-  const ambilKodeWidgetHtmlLiteral = JSON.stringify(
-    fs.readFileSync(path.resolve(process.cwd(), 'public/ambil-kode-widget.html'), 'utf8')
-  );
-  const heroImageNames = [
+  const heroImageNamesLiteral = JSON.stringify([
     'hero-emerald-editor.jpg',
     'hero-midnight-editor.jpg',
     'hero-terracotta-hijab.jpg',
@@ -67,23 +55,15 @@ export function getCloudflareWorkerSource(): string {
     'hero-crimson-glasses.jpg',
     'hero-teal-glasses.jpg',
     'hero-amber-glasses.jpg',
-  ];
-  const heroImagesMap: Record<string, string> = {};
-  for (const name of heroImageNames) {
-    const imgPath = path.resolve(process.cwd(), 'public/images', name);
-    if (fs.existsSync(imgPath)) {
-      heroImagesMap[name] = fs.readFileSync(imgPath).toString('base64');
-    }
-  }
-  const heroImagesMapLiteral = JSON.stringify(heroImagesMap);
+  ]);
 
   return `// komen.web.id — Production Cloudflare Worker + D1
 // Version: ${WORKER_VERSION}
 // Verify live version: GET /api/worker-version or GET /health
 // Includes:
-// - Landing page at GET / (9 random desktop themes + synced footer + embedded /images/hero-*.jpg)
+// - Landing page at GET / (9 random desktop themes + synced footer + offloaded img.komen.web.id hero portraits)
 // - Dedicated Trending 100 SEO pages at GET /trending-topics-100-indonesia & GET /trending-topics-100-english
-// - Trust & AdSense compliance pages (/tentang, /kontak, /privasi, /ketentuan, /disclaimer, /robots.txt, /sitemap.xml)
+// - Static HTML pages & article guides reverse-proxied from https://static.komen.web.id with Edge Cache
 // - Protected Admin Dashboard at GET /adminkomen (Moderation + Domain Whitelist GUI)
 // - Auto-bootstraps D1 schema (comments, domains, settings)
 // - Bilingual ID/EN embed widget (/embed.js) with lazy Turnstile & SPA cleanup
@@ -91,7 +71,10 @@ export function getCloudflareWorkerSource(): string {
 // - Telegram Bot 1-click inline moderation + Resend email fallback
 
 const WORKER_VERSION = ${JSON.stringify(WORKER_VERSION)};
-const HERO_IMAGES = ${heroImagesMapLiteral};
+const HERO_IMAGE_BASE = "https://img.komen.web.id";
+const DEFAULT_STATIC_ORIGIN = "https://static.komen.web.id";
+const SUBDIR_STATIC_ROUTES = ${subdirRoutesLiteral};
+const HERO_IMAGE_FILES = ${heroImageNamesLiteral};
 
 const MOBILE_ASNS_DEFAULT = new Set([139994, 23693, 4761, 4764, 24203, 17974]);
 const REACTION_KEYS = ["helpful", "insightful", "fire", "love", "check", "hug", "cry"];
@@ -545,7 +528,9 @@ export default {
             ok: true,
             service: "komen.web.id",
             version: WORKER_VERSION,
-            imagesCount: Object.keys(HERO_IMAGES).length,
+            imagesCount: HERO_IMAGE_FILES.length,
+            imagesBase: HERO_IMAGE_BASE,
+            staticPagesOrigin: String((env && env.STATIC_PAGES_ORIGIN) || DEFAULT_STATIC_ORIGIN).replace(/\\/+$/, ""),
           },
           200,
           { ...corsHeaders, "X-Komen-Worker-Version": WORKER_VERSION }
@@ -556,7 +541,9 @@ export default {
           {
             service: "komen.web.id",
             version: WORKER_VERSION,
-            heroImages: Object.keys(HERO_IMAGES),
+            heroImagesBase: HERO_IMAGE_BASE,
+            staticPagesOrigin: String((env && env.STATIC_PAGES_ORIGIN) || DEFAULT_STATIC_ORIGIN).replace(/\\/+$/, ""),
+            heroImages: HERO_IMAGE_FILES,
           },
           200,
           { ...corsHeaders, "Cache-Control": "no-store", "X-Komen-Worker-Version": WORKER_VERSION }
@@ -597,19 +584,8 @@ export default {
       }
       if (path.startsWith("/images/") && request.method === "GET") {
         const imgName = path.slice("/images/".length);
-        const imgB64 = Object.prototype.hasOwnProperty.call(HERO_IMAGES, imgName) ? HERO_IMAGES[imgName] : "";
-        if (imgB64) {
-          const bin = atob(imgB64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          return new Response(bytes, {
-            headers: {
-              "Content-Type": "image/jpeg",
-              "Cache-Control": "public, max-age=31536000, immutable",
-              "Cross-Origin-Resource-Policy": "cross-origin",
-              "X-Komen-Worker-Version": WORKER_VERSION,
-            },
-          });
+        if (HERO_IMAGE_FILES.includes(imgName)) {
+          return Response.redirect(HERO_IMAGE_BASE + "/" + imgName, 301);
         }
       }
 
@@ -818,12 +794,7 @@ export default {
         request.method === "GET"
       ) {
         const cleanTrust = path.replace(/^\\/+|\\/+$/g, "");
-        return new Response(getTrustHTML(cleanTrust, url.origin), {
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=300",
-          },
-        });
+        return fetchStaticPageResponse(env, ctx, url, "/" + cleanTrust + ".html", 200);
       }
 
       if (
@@ -838,24 +809,13 @@ export default {
         if (normalizedSub === "/comment-form/building-micro-forum-websites-for-schools-and-communities") {
           return Response.redirect(url.origin + "/comment-form/building-micro-forum-website-from-scratch", 301);
         }
-        const subMap = ${subdirHtmlMapLiteral};
-        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
-        if (Object.prototype.hasOwnProperty.call(subMap, normalizedSub)) {
-          return new Response(subMap[normalizedSub].split("https://komen.web.id").join(safeOrigin), {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "public, max-age=300",
-            },
-          });
+        if (Object.prototype.hasOwnProperty.call(SUBDIR_STATIC_ROUTES, normalizedSub)) {
+          return fetchStaticPageResponse(env, ctx, url, SUBDIR_STATIC_ROUTES[normalizedSub], 200);
         }
-        const nfKey = normalizedSub.startsWith("/comment-form") ? "__404_en__" : "__404_id__";
-        return new Response(subMap[nfKey].split("https://komen.web.id").join(safeOrigin), {
-          status: 404,
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-store",
-          },
-        });
+        const notFoundFile = normalizedSub.startsWith("/comment-form")
+          ? "/comment-form/404.html"
+          : "/form-komentar/404.html";
+        return fetchStaticPageResponse(env, ctx, url, notFoundFile, 404);
       }
 
       if (
@@ -863,16 +823,8 @@ export default {
           path === "/micro-forum" || path === "/micro-forum/") &&
         request.method === "GET"
       ) {
-        const mfMap = ${microForumHtmlMapLiteral};
-        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
-        if (Object.prototype.hasOwnProperty.call(mfMap, path)) {
-          return new Response(mfMap[path].split("https://komen.web.id").join(safeOrigin), {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "public, max-age=300",
-            },
-          });
-        }
+        const cleanMf = path.replace(/\\/+$/, "");
+        return fetchStaticPageResponse(env, ctx, url, cleanMf + "/index.html", 200);
       }
 
       if (
@@ -880,16 +832,8 @@ export default {
           path === "/confession" || path === "/confession/") &&
         request.method === "GET"
       ) {
-        const menfessMap = ${menfessHtmlMapLiteral};
-        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
-        if (Object.prototype.hasOwnProperty.call(menfessMap, path)) {
-          return new Response(menfessMap[path].split("https://komen.web.id").join(safeOrigin), {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "public, max-age=300",
-            },
-          });
-        }
+        const cleanMenfess = path.replace(/\\/+$/, "");
+        return fetchStaticPageResponse(env, ctx, url, cleanMenfess + "/index.html", 200);
       }
 
       if (
@@ -897,16 +841,8 @@ export default {
           path === "/community" || path === "/community/") &&
         request.method === "GET"
       ) {
-        const communityMap = ${communityHtmlMapLiteral};
-        const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
-        if (Object.prototype.hasOwnProperty.call(communityMap, path)) {
-          return new Response(communityMap[path].split("https://komen.web.id").join(safeOrigin), {
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "public, max-age=300",
-            },
-          });
-        }
+        const cleanCom = path.replace(/\\/+$/, "");
+        return fetchStaticPageResponse(env, ctx, url, cleanCom + "/index.html", 200);
       }
 
       // 2b. Public Opt-In Directory (/pengguna)
@@ -963,12 +899,8 @@ export default {
         return Response.redirect(url.origin + "/ambil-kode-widget.html", 301);
       }
       if (path === "/ambil-kode-widget.html" && request.method === "GET") {
-        return new Response(${ambilKodeWidgetHtmlLiteral}, {
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=300",
-            "Link": "<" + url.origin + "/ambil-kode-widget.html>; rel=\\"canonical\\"",
-          },
+        return fetchStaticPageResponse(env, ctx, url, "/ambil-kode-widget.html", 200, {
+          "Link": "<" + url.origin + "/ambil-kode-widget.html>; rel=\\"canonical\\"",
         });
       }
 
@@ -976,12 +908,8 @@ export default {
         return Response.redirect(url.origin + "/demo-widget.html", 301);
       }
       if (path === "/demo-widget.html" && request.method === "GET") {
-        return new Response(${demoWidgetHtmlLiteral}, {
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=300",
-            "Link": "<" + url.origin + "/demo-widget.html>; rel=\\"canonical\\"",
-          },
+        return fetchStaticPageResponse(env, ctx, url, "/demo-widget.html", 200, {
+          "Link": "<" + url.origin + "/demo-widget.html>; rel=\\"canonical\\"",
         });
       }
 
@@ -2823,18 +2751,72 @@ function getLandingHTML(origin) {
   return (${landingHtmlLiteral}).split("https://komen.web.id").join(String(origin || "").replace(/\\/+$/, ""));
 }
 
-function getTrustHTML(slug, origin) {
-  const safeOrigin = String(origin || "").replace(/\\/+$/, "");
-  const map = {
-    tentang: ${tentangHtmlLiteral},
-    kontak: ${kontakHtmlLiteral},
-    privasi: ${privasiHtmlLiteral},
-    ketentuan: ${ketentuanHtmlLiteral},
-    disclaimer: ${disclaimerHtmlLiteral},
-    "ide-kreatif": ${ideKreatifHtmlLiteral},
+async function fetchStaticPageResponse(env, ctx, url, staticPath, statusCode, extraHeaders) {
+  const staticBase = String((env && env.STATIC_PAGES_ORIGIN) || DEFAULT_STATIC_ORIGIN).replace(/\\/+$/, "");
+  const upstreamUrl = staticBase + staticPath;
+  const safeOrigin = String(url.origin || "").replace(/\\/+$/, "");
+  const cache = typeof caches !== "undefined" && caches && caches.default ? caches.default : null;
+  const cacheKey = new Request(upstreamUrl, { method: "GET" });
+
+  let html = "";
+  let hitOk = false;
+
+  if (statusCode === 200 && cache) {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached && cached.ok) {
+        html = await cached.text();
+        hitOk = true;
+      }
+    } catch (_e) {}
+  }
+
+  if (!hitOk) {
+    try {
+      const upstreamRes = await fetch(upstreamUrl, {
+        cf: statusCode === 200 ? { cacheEverything: true, cacheTtl: 300 } : undefined,
+      });
+      if (upstreamRes && upstreamRes.ok) {
+        html = await upstreamRes.text();
+        hitOk = true;
+        if (statusCode === 200 && cache && ctx && typeof ctx.waitUntil === "function") {
+          const cacheRes = new Response(html, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "public, max-age=300",
+            },
+          });
+          ctx.waitUntil(cache.put(cacheKey, cacheRes));
+        }
+      }
+    } catch (_fe) {}
+  }
+
+  if (!hitOk) {
+    return new Response(
+      "Static HTML origin is unreachable or missing file: " + upstreamUrl + "\\nPlease upload the static-pages bundle to " + staticBase + " before deploying this Worker.",
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  }
+
+  if (safeOrigin && safeOrigin !== "https://komen.web.id") {
+    html = html.split("https://komen.web.id").join(safeOrigin);
+  }
+
+  const outHeaders = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": statusCode === 200 ? "public, max-age=300" : "no-store",
+    "X-Komen-Static-Origin": staticBase,
+    ...(extraHeaders || {}),
   };
-  const tpl = map[slug] || map.tentang;
-  return tpl.split("https://komen.web.id").join(safeOrigin);
+  return new Response(html, { status: statusCode, headers: outHeaders });
 }
 
 function getPublicUsersHTML(sites) {

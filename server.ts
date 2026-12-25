@@ -21,6 +21,7 @@ import { renderSubdirHubHTML, renderSubdirArticleHTML } from './server/articleSu
 import { renderMicroForumHTML } from './server/microForumPage.ts';
 import { renderMenfessHTML } from './server/menfessPage.ts';
 import { renderCommunityHubHTML } from './server/communityHubPage.ts';
+import { buildStaticBundleZip, getStaticBundleFiles, STATIC_PAGES_ORIGIN } from './server/staticBundle.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
 import {
   ADSENSE_ADS_TXT,
@@ -1440,18 +1441,24 @@ async function createApp(): Promise<void> {
     res.json({
       service: 'komen.web.id',
       version: WORKER_VERSION,
+      heroImagesBase: 'https://img.komen.web.id',
+      staticPagesOrigin: STATIC_PAGES_ORIGIN,
       heroImages: Object.keys(HERO_PORTRAIT_FILES),
     });
   });
 
-  // 2. Downloadable Cloudflare Worker & D1 Schema
+  // 2. Downloadable Cloudflare Worker, Static HTML ZIP & D1 Schema
   app.get('/api/worker-meta', async (_req, res) => {
     const meta = await getWorkerMeta();
+    const staticFiles = getStaticBundleFiles();
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Komen-Worker-Version', WORKER_VERSION);
     res.json({
       version: WORKER_VERSION,
+      heroImagesBase: 'https://img.komen.web.id',
       heroImagesCount: Object.keys(HERO_PORTRAIT_FILES).length,
+      staticPagesOrigin: STATIC_PAGES_ORIGIN,
+      staticPagesCount: staticFiles.length,
       updatedAt: meta.updatedAt,
       lines: meta.lines,
       bytes: meta.bytes,
@@ -1459,6 +1466,16 @@ async function createApp(): Promise<void> {
       schemaHash: meta.schemaHash,
       schemaChanged: meta.schemaChanged,
     });
+  });
+
+  app.get('/api/static-bundle.zip', (_req, res) => {
+    const zip = buildStaticBundleZip();
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="komen-static-pages.zip"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Static-Bundle-Files', String(zip.fileCount));
+    res.setHeader('X-Static-Bundle-Raw-Bytes', String(zip.rawBytes));
+    res.send(zip.buffer);
   });
 
   app.get('/worker.js', async (_req, res) => {

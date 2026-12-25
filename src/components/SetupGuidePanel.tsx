@@ -8,6 +8,8 @@ interface SetupGuidePanelProps {
 interface WorkerMeta {
   version?: string;
   heroImagesCount?: number;
+  staticPagesOrigin?: string;
+  staticPagesCount?: number;
   updatedAt: string;
   lines: number;
   bytes: number;
@@ -328,7 +330,7 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
                   {workerMeta?.version || '—'}
                 </strong>
                 {typeof workerMeta?.heroImagesCount === 'number' && (
-                  <span className="ml-2 text-slate-500">({workerMeta.heroImagesCount} potret hero tertanam)</span>
+                  <span className="ml-2 text-slate-500">({workerMeta.heroImagesCount} potret hero &rarr; img.komen.web.id)</span>
                 )}
               </span>
               <a
@@ -348,11 +350,39 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
                 </strong>
               </span>
               <span>
-                Jumlah baris:{' '}
+                Ukuran / baris:{' '}
                 <strong className="font-mono font-semibold text-slate-900">
-                  {workerMeta ? workerMeta.lines.toLocaleString('id-ID') : workerJs.startsWith('Loading') ? '—' : workerJs.split('\n').length.toLocaleString('id-ID')} lines
+                  {workerMeta
+                    ? `${(workerMeta.bytes / 1024).toFixed(0)} KB · ${workerMeta.lines.toLocaleString('id-ID')} lines`
+                    : workerJs.startsWith('Loading')
+                      ? '—'
+                      : `${workerJs.split('\n').length.toLocaleString('id-ID')} lines`}
                 </strong>
               </span>
+            </div>
+            <div className="rounded-md border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11.5px] text-indigo-950">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong className="font-semibold">Paket Halaman Statis (static.komen.web.id)</strong>
+                  <p className="mt-0.5 text-indigo-900/80">
+                    {typeof workerMeta?.staticPagesCount === 'number'
+                      ? `${workerMeta.staticPagesCount} file`
+                      : '61 file'}{' '}
+                    (artikel <code className="rounded bg-indigo-100 px-1">/form-komentar</code> &amp;{' '}
+                    <code className="rounded bg-indigo-100 px-1">/comment-form</code>, halaman trust, direktori,{' '}
+                    <code className="rounded bg-indigo-100 px-1">robots.txt</code>, <code className="rounded bg-indigo-100 px-1">CNAME</code>).
+                    Upload ke repo GitHub Pages <strong>sebelum</strong> deploy <code className="rounded bg-indigo-100 px-1">worker.js</code> ini.
+                  </p>
+                </div>
+                <a
+                  href="/api/static-bundle.zip"
+                  download="komen-static-pages.zip"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download ZIP
+                </a>
+              </div>
             </div>
             {workerMeta && (
               <div

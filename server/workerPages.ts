@@ -111,6 +111,7 @@ ${FAVICON_HEAD_TAGS}
   ${homeSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
+  <link rel="preconnect" href="https://img.komen.web.id" crossorigin />
   <style>
     :root {
       color-scheme: light;
@@ -2054,7 +2055,7 @@ ${FAVICON_HEAD_TAGS}
           <div class="mg-photo-frame">
             <img
               id="mg-hero-img"
-              src="/images/hero-midnight-editor.jpg"
+              src="https://img.komen.web.id/hero-midnight-editor.jpg"
               alt="Editor wanita modern bekerja mengelola komentar website pada laptop di studio kaca elegan"
               width="480"
               height="640"
@@ -2089,15 +2090,15 @@ ${FAVICON_HEAD_TAGS}
     <script>
       (function () {
         var HERO_THEMES = [
-          { id: 'emerald', name: 'Emerald Editorial', presetIdx: 0, img: '/images/hero-emerald-editor.jpg', alt: 'Editor wanita modern bergaya dengan blazer zamrud mengelola komentar website di studio kaca gelap' },
-          { id: 'midnight', name: 'Midnight Glass', presetIdx: 1, img: '/images/hero-midnight-editor.jpg', alt: 'Editor wanita modern bekerja mengelola komentar website pada laptop di studio kaca bernuansa midnight' },
-          { id: 'terracotta', name: 'Warm Terracotta', presetIdx: 2, img: '/images/hero-terracotta-hijab.jpg', alt: 'Wanita modern Indonesia berhijab terracotta mengelola diskusi pembaca di studio kaca hangat' },
-          { id: 'violet', name: 'Royal Violet', presetIdx: 3, img: '/images/hero-violet-editor.jpg', alt: 'Wanita kosmopolitan modern dengan blazer ungu gelap memoderasi komentar website saat senja' },
-          { id: 'rose', name: 'Rose Noir', presetIdx: 4, img: '/images/hero-rose-noir-hijab.jpg', alt: 'Wanita modern elegan berhijab dusty rose meninjau komentar pembaca di studio kaca gelap' },
-          { id: 'oceanic', name: 'Oceanic Teal', presetIdx: 5, img: '/images/hero-oceanic-teal-editor.jpg', alt: 'Wanita modern dengan blazer teal mengelola kolom komentar website di kantor kaca malam' },
-          { id: 'crimson', name: 'Crimson Studio', presetIdx: 6, img: '/images/hero-crimson-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer crimson bekerja di meja kayu dengan laptop di studio kaca senja' },
-          { id: 'teal-slate', name: 'Teal Slate', presetIdx: 7, img: '/images/hero-teal-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer teal bekerja di meja PC modern berlatar studio kaca malam' },
-          { id: 'amber', name: 'Amber Espresso', presetIdx: 8, img: '/images/hero-amber-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer camel bekerja elegan di meja laptop dengan lampu kuningan hangat' }
+          { id: 'emerald', name: 'Emerald Editorial', presetIdx: 0, img: 'https://img.komen.web.id/hero-emerald-editor.jpg', alt: 'Editor wanita modern bergaya dengan blazer zamrud mengelola komentar website di studio kaca gelap' },
+          { id: 'midnight', name: 'Midnight Glass', presetIdx: 1, img: 'https://img.komen.web.id/hero-midnight-editor.jpg', alt: 'Editor wanita modern bekerja mengelola komentar website pada laptop di studio kaca bernuansa midnight' },
+          { id: 'terracotta', name: 'Warm Terracotta', presetIdx: 2, img: 'https://img.komen.web.id/hero-terracotta-hijab.jpg', alt: 'Wanita modern Indonesia berhijab terracotta mengelola diskusi pembaca di studio kaca hangat' },
+          { id: 'violet', name: 'Royal Violet', presetIdx: 3, img: 'https://img.komen.web.id/hero-violet-editor.jpg', alt: 'Wanita kosmopolitan modern dengan blazer ungu gelap memoderasi komentar website saat senja' },
+          { id: 'rose', name: 'Rose Noir', presetIdx: 4, img: 'https://img.komen.web.id/hero-rose-noir-hijab.jpg', alt: 'Wanita modern elegan berhijab dusty rose meninjau komentar pembaca di studio kaca gelap' },
+          { id: 'oceanic', name: 'Oceanic Teal', presetIdx: 5, img: 'https://img.komen.web.id/hero-oceanic-teal-editor.jpg', alt: 'Wanita modern dengan blazer teal mengelola kolom komentar website di kantor kaca malam' },
+          { id: 'crimson', name: 'Crimson Studio', presetIdx: 6, img: 'https://img.komen.web.id/hero-crimson-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer crimson bekerja di meja kayu dengan laptop di studio kaca senja' },
+          { id: 'teal-slate', name: 'Teal Slate', presetIdx: 7, img: 'https://img.komen.web.id/hero-teal-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer teal bekerja di meja PC modern berlatar studio kaca malam' },
+          { id: 'amber', name: 'Amber Espresso', presetIdx: 8, img: 'https://img.komen.web.id/hero-amber-glasses.jpg', alt: 'Wanita modern berkacamata mengenakan blazer camel bekerja elegan di meja laptop dengan lampu kuningan hangat' }
         ];
         var lastId = '';
         try { lastId = sessionStorage.getItem('komen_mg_last_theme') || ''; } catch (e) {}
