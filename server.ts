@@ -22,7 +22,13 @@ import { renderMicroForumHTML } from './server/microForumPage.ts';
 import { renderMenfessHTML } from './server/menfessPage.ts';
 import { renderCommunityHubHTML } from './server/communityHubPage.ts';
 import { getServiceWorkerScript, sendWebPushNotification, type PushSubscriptionInput } from './server/webPush.ts';
-import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './server/brandAssets.ts';
+import {
+  ADSENSE_ADS_TXT,
+  APPLE_TOUCH_ICON_BASE64,
+  FAVICON_48_PNG_BASE64,
+  FAVICON_96_PNG_BASE64,
+  FAVICON_ICO_BASE64,
+} from './server/brandAssets.ts';
 import { currentFooterConfig, updateCurrentFooterConfig, SHARED_FOOTER_CSS, renderSharedFooterHTML } from './server/footerAssets.ts';
 import {
   fetchPageContextSafe,
@@ -1179,8 +1185,24 @@ async function createApp(): Promise<void> {
 
   app.get('/favicon.ico', (_req, res) => {
     res.setHeader('Content-Type', 'image/x-icon');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Access-Control-Allow-Origin', '*');
     res.send(Buffer.from(FAVICON_ICO_BASE64, 'base64'));
+  });
+
+  app.get(['/favicon-48x48.png', '/favicon-96x96.png', '/apple-touch-icon.png'], (req, res) => {
+    const b64 =
+      req.path === '/favicon-48x48.png'
+        ? FAVICON_48_PNG_BASE64
+        : req.path === '/favicon-96x96.png'
+          ? FAVICON_96_PNG_BASE64
+          : APPLE_TOUCH_ICON_BASE64;
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.send(Buffer.from(b64, 'base64'));
   });
 
   const HERO_PORTRAIT_FILES: Record<string, string> = {
@@ -1803,12 +1825,38 @@ async function createApp(): Promise<void> {
       res.status(401).json({ error: 'Sesi pemilik situs tidak aktif.' });
       return;
     }
-    const list = commentsStore
-      .filter((c) => c.domain === sess.domain)
+    const rawStatus = String(req.query?.status || 'all').trim().toLowerCase();
+    const filterStatus = rawStatus === 'pending' || rawStatus === 'approved' ? rawStatus : 'all';
+    const reqPage = Math.max(1, parseInt(String(req.query?.page || '1'), 10) || 1);
+    const reqLimitRaw = parseInt(String(req.query?.limit || '200'), 10);
+    const limit = Math.min(500, Math.max(1, Number.isFinite(reqLimitRaw) && reqLimitRaw > 0 ? reqLimitRaw : 200));
+
+    const domainComments = commentsStore.filter((c) => c.domain === sess.domain);
+    const pendingCount = domainComments.filter((c) => c.status === 'pending').length;
+    const approvedCount = domainComments.filter((c) => c.status === 'approved').length;
+    const allCount = domainComments.length;
+
+    const filtered = (filterStatus === 'pending'
+      ? domainComments.filter((c) => c.status === 'pending')
+      : filterStatus === 'approved'
+        ? domainComments.filter((c) => c.status === 'approved')
+        : domainComments
+    )
+      .slice()
       .sort((a, b) => {
-        if (a.status !== b.status) return a.status === 'pending' ? -1 : 1;
-        return b.created_at.localeCompare(a.created_at);
-      })
+        if (filterStatus === 'all' && a.status !== b.status) {
+          return a.status === 'pending' ? -1 : 1;
+        }
+        return b.created_at.localeCompare(a.created_at) || b.id - a.id;
+      });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(reqPage, totalPages);
+    const offset = (safePage - 1) * limit;
+
+    const list = filtered
+      .slice(offset, offset + limit)
       .map(({ id, domain, page_slug, parent_id, author_name, content, is_admin, status, created_at }) => ({
         id,
         domain,
@@ -1820,7 +1868,25 @@ async function createApp(): Promise<void> {
         status,
         created_at,
       }));
-    res.json({ domain: sess.domain, comments: list });
+
+    res.json({
+      domain: sess.domain,
+      comments: list,
+      counts: {
+        pending: pendingCount,
+        approved: approvedCount,
+        all: allCount,
+      },
+      pagination: {
+        status: filterStatus,
+        page: safePage,
+        limit,
+        total,
+        totalPages,
+        hasPrev: safePage > 1,
+        hasNext: safePage < totalPages,
+      },
+    });
   });
 
   app.post('/api/owner/action', async (req, res) => {

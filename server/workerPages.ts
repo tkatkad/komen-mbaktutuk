@@ -2,6 +2,7 @@ import {
   ADSENSE_HEAD_TAGS,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
   buildStandardSeoMetaAndJsonLd,
@@ -106,7 +107,7 @@ export function getWorkerLandingTemplate(origin: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${homeTitle}</title>
   <meta name="description" content="${homeDesc}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${homeSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
@@ -4139,7 +4140,7 @@ export function getPublicUsersTemplate(origin: string = ''): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${dirTitle}</title>
   <meta name="description" content="${dirDesc}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${dirSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
@@ -4432,7 +4433,7 @@ export function getWorkerAdminHTML(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Admin — KOMEN (komen.web.id)</title>
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${BRAND_FONT_LINK}
   <style>
     :root {

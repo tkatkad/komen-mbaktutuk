@@ -2,6 +2,7 @@ import {
   ADSENSE_HEAD_TAGS,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
   buildStandardSeoMetaAndJsonLd,
@@ -209,7 +210,7 @@ export function getTrendingPageTemplate(lang: TrendingLang, origin: string): str
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${t.docTitle}</title>
   <meta name="description" content="${t.metaDesc}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   __TRENDING_SEO_HEAD__
   __TRENDING_PREV_NEXT__
   __TRENDING_JSONLD__

@@ -1,6 +1,7 @@
 import {
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   GOOGLE_TAG_HEAD_SCRIPT,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
@@ -19,7 +20,7 @@ export function getOwnerManageHTML(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Kelola Komentar — KOMEN (komen.web.id)</title>
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${BRAND_FONT_LINK}
   ${GOOGLE_TAG_HEAD_SCRIPT}
   <style>
@@ -259,6 +260,89 @@ export function getOwnerManageHTML(): string {
       border-color: var(--text);
       color: #fff;
     }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      margin-bottom: 16px;
+    }
+    .filter-bar .tabs { margin-bottom: 0; }
+    .per-page-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .per-page-select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .per-page-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      margin: 12px 0;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .pager-info {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .pager-btns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .pager-btn {
+      min-width: 34px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pager-btn:hover:not(:disabled) { background: #f1f5f9; }
+    .pager-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pager-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .pager-ellipsis {
+      padding: 0 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
     .comment-card {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -289,6 +373,13 @@ export function getOwnerManageHTML(): string {
     .c-pill-pending { background: #fef3c7; color: #92400e; }
     .c-pill-approved { background: #d1fae5; color: #065f46; }
     .c-pill-admin { background: #dbeafe; color: #1e40af; }
+    .c-slug-link {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .c-slug-link:hover { text-decoration: underline; }
     .c-body {
       font-size: 16px;
       white-space: pre-wrap;
@@ -452,13 +543,30 @@ export function getOwnerManageHTML(): string {
         </div>
       </div>
 
-      <div class="tabs">
-        <button type="button" class="tab active" data-filter="pending"><span data-k-i18n="tabPending">Menunggu</span> (<span id="count-pending">0</span>)</button>
-        <button type="button" class="tab" data-filter="approved"><span data-k-i18n="tabApproved">Tayang</span> (<span id="count-approved">0</span>)</button>
-        <button type="button" class="tab" data-filter="all"><span data-k-i18n="tabAll">Semua</span> (<span id="count-all">0</span>)</button>
+      <div id="filter-bar" class="filter-bar">
+        <div class="tabs">
+          <button type="button" class="tab active" data-filter="pending"><span data-k-i18n="tabPending">Menunggu</span> (<span id="count-pending">0</span>)</button>
+          <button type="button" class="tab" data-filter="approved"><span data-k-i18n="tabApproved">Tayang</span> (<span id="count-approved">0</span>)</button>
+          <button type="button" class="tab" data-filter="all"><span data-k-i18n="tabAll">Semua</span> (<span id="count-all">0</span>)</button>
+        </div>
+        <label class="per-page-wrap" for="per-page-select">
+          <span data-k-i18n="perPageLabel">Tampilkan:</span>
+          <select id="per-page-select" class="per-page-select" aria-label="Komentar per halaman">
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="30">30</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </label>
       </div>
 
+      <div id="pager-top" class="pager hidden"></div>
       <div id="comments-box"></div>
+      <div id="pager-bottom" class="pager hidden"></div>
     </section>
 
   </main>
@@ -491,6 +599,10 @@ export function getOwnerManageHTML(): string {
 
       var activeDomainEl = document.getElementById('active-domain');
       var refreshBtn = document.getElementById('refresh-btn');
+      var filterBarEl = document.getElementById('filter-bar');
+      var perPageSelect = document.getElementById('per-page-select');
+      var pagerTopEl = document.getElementById('pager-top');
+      var pagerBottomEl = document.getElementById('pager-bottom');
       var commentsBox = document.getElementById('comments-box');
       var countPendingEl = document.getElementById('count-pending');
       var countApprovedEl = document.getElementById('count-approved');
@@ -534,6 +646,10 @@ export function getOwnerManageHTML(): string {
           tabPending: 'Menunggu',
           tabApproved: 'Tayang',
           tabAll: 'Semua',
+          perPageLabel: 'Per halaman:',
+          showingRange: 'Menampilkan {from}–{to} dari {total} komentar (Hal {page}/{pages})',
+          prevPage: 'Sebelumnya',
+          nextPage: 'Berikutnya',
           copied: 'Tersalin!',
           errEnterUrl: 'Masukkan URL halaman yang sudah dipasang widget komen.web.id.',
           errVerify: 'Verifikasi belum berhasil. Periksa kembali URL Anda.',
@@ -608,6 +724,10 @@ export function getOwnerManageHTML(): string {
           tabPending: 'Pending',
           tabApproved: 'Approved',
           tabAll: 'All',
+          perPageLabel: 'Per page:',
+          showingRange: 'Showing {from}–{to} of {total} comments (Page {page}/{pages})',
+          prevPage: 'Prev',
+          nextPage: 'Next',
           copied: 'Copied!',
           errEnterUrl: 'Enter the URL of a page where the komen.web.id widget is installed.',
           errVerify: 'Verification failed. Please double-check your page URL.',
@@ -667,12 +787,25 @@ export function getOwnerManageHTML(): string {
         return str;
       }
 
+      var ALLOWED_LIMITS = [5, 10, 20, 30, 50, 100, 200, 500];
+      function readSavedPerPage() {
+        try {
+          var v = parseInt(localStorage.getItem('komen_owner_per_page') || '', 10);
+          if (ALLOWED_LIMITS.indexOf(v) !== -1) return v;
+        } catch (e) {}
+        return 20;
+      }
+
       var state = {
         domain: '',
         verifyCode: '',
         comments: [],
+        counts: { pending: 0, approved: 0, all: 0 },
+        pagination: { page: 1, limit: readSavedPerPage(), total: 0, totalPages: 1, hasPrev: false, hasNext: false },
         commentsLoaded: false,
         filter: 'pending',
+        page: 1,
+        limit: readSavedPerPage(),
         confirmDeleteId: null,
         pushEnabled: false,
         vapidPublicKey: '',
@@ -680,6 +813,7 @@ export function getOwnerManageHTML(): string {
         pushEndpoint: '',
         pushMode: ''
       };
+      if (perPageSelect) perPageSelect.value = String(state.limit);
 
       function prefillInitialUrl() {
         if (initialDomain) {
@@ -835,7 +969,12 @@ export function getOwnerManageHTML(): string {
       function loadComments() {
         state.commentsLoaded = false;
         commentsBox.innerHTML = '<div class="empty">' + escapeHtml(tr('loadingComments')) + '</div>';
-        fetch('/api/owner/comments')
+        if (pagerTopEl) pagerTopEl.classList.add('hidden');
+        if (pagerBottomEl) pagerBottomEl.classList.add('hidden');
+        var q = '?status=' + encodeURIComponent(state.filter) +
+          '&page=' + encodeURIComponent(state.page) +
+          '&limit=' + encodeURIComponent(state.limit);
+        fetch('/api/owner/comments' + q)
           .then(function (r) {
             if (r.status === 401) {
               manageView.classList.add('hidden');
@@ -850,6 +989,37 @@ export function getOwnerManageHTML(): string {
           .then(function (data) {
             if (!data) return;
             state.comments = data.comments || [];
+            if (data.counts) {
+              state.counts = {
+                pending: Number(data.counts.pending || 0),
+                approved: Number(data.counts.approved || 0),
+                all: Number(data.counts.all || 0)
+              };
+            } else {
+              var pCnt = state.comments.filter(function (c) { return c.status === 'pending'; }).length;
+              var aCnt = state.comments.filter(function (c) { return c.status === 'approved'; }).length;
+              state.counts = { pending: pCnt, approved: aCnt, all: state.comments.length };
+            }
+            if (data.pagination) {
+              state.pagination = {
+                page: Number(data.pagination.page || 1),
+                limit: Number(data.pagination.limit || state.limit),
+                total: Number(data.pagination.total || 0),
+                totalPages: Math.max(1, Number(data.pagination.totalPages || 1)),
+                hasPrev: !!data.pagination.hasPrev,
+                hasNext: !!data.pagination.hasNext
+              };
+              state.page = state.pagination.page;
+            } else {
+              state.pagination = {
+                page: 1,
+                limit: state.limit,
+                total: state.comments.length,
+                totalPages: 1,
+                hasPrev: false,
+                hasNext: false
+              };
+            }
             state.commentsLoaded = true;
             renderComments();
           })
@@ -858,28 +1028,110 @@ export function getOwnerManageHTML(): string {
           });
       }
 
-      function renderComments() {
-        var pending = state.comments.filter(function (c) { return c.status === 'pending'; });
-        var approved = state.comments.filter(function (c) { return c.status === 'approved'; });
-        countPendingEl.textContent = String(pending.length);
-        countApprovedEl.textContent = String(approved.length);
-        countAllEl.textContent = String(state.comments.length);
+      function buildPageNumbers(curr, totalPages) {
+        if (totalPages <= 7) {
+          var simple = [];
+          for (var i = 1; i <= totalPages; i++) simple.push(i);
+          return simple;
+        }
+        var pages = [1];
+        var left = Math.max(2, curr - 1);
+        var right = Math.min(totalPages - 1, curr + 1);
+        if (left > 2) pages.push('...');
+        for (var p = left; p <= right; p++) pages.push(p);
+        if (right < totalPages - 1) pages.push('...');
+        pages.push(totalPages);
+        return pages;
+      }
 
-        var list = state.filter === 'pending' ? pending : state.filter === 'approved' ? approved : state.comments;
+      function renderPagerBar(el) {
+        if (!el) return;
+        var pg = state.pagination;
+        var total = Number(pg.total || 0);
+        if (!total) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        var page = Number(pg.page || 1);
+        var limit = Number(pg.limit || state.limit || 20);
+        var totalPages = Math.max(1, Number(pg.totalPages || 1));
+        var from = (page - 1) * limit + 1;
+        var to = Math.min(total, (page - 1) * limit + state.comments.length);
+        var infoHtml = '<span class="pager-info">' + escapeHtml(tr('showingRange', { from: from, to: to, total: total, page: page, pages: totalPages })) + '</span>';
+
+        var btnsHtml = '';
+        if (totalPages > 1) {
+          var nums = buildPageNumbers(page, totalPages);
+          btnsHtml = '<div class="pager-btns">' +
+            '<button type="button" class="pager-btn" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>' + escapeHtml(tr('prevPage')) + '</button>' +
+            nums.map(function (item) {
+              if (item === '...') return '<span class="pager-ellipsis">&hellip;</span>';
+              return '<button type="button" class="pager-btn' + (item === page ? ' active' : '') + '" data-page="' + item + '">' + item + '</button>';
+            }).join('') +
+            '<button type="button" class="pager-btn" data-page="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>' + escapeHtml(tr('nextPage')) + '</button>' +
+          '</div>';
+        }
+        el.innerHTML = infoHtml + btnsHtml;
+        el.classList.remove('hidden');
+
+        var pBtns = el.querySelectorAll('button[data-page]');
+        for (var k = 0; k < pBtns.length; k++) {
+          pBtns[k].addEventListener('click', function () {
+            var nextPage = Number(this.getAttribute('data-page'));
+            if (!nextPage || nextPage === state.page || nextPage < 1 || nextPage > totalPages) return;
+            state.page = nextPage;
+            loadComments();
+            if (filterBarEl && filterBarEl.scrollIntoView) {
+              filterBarEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        }
+      }
+
+      function renderComments() {
+        countPendingEl.textContent = String(state.counts.pending || 0);
+        countApprovedEl.textContent = String(state.counts.approved || 0);
+        countAllEl.textContent = String(state.counts.all || 0);
+
+        renderPagerBar(pagerTopEl);
+        renderPagerBar(pagerBottomEl);
+
+        var list = state.comments || [];
         if (!list.length) {
           commentsBox.innerHTML = '<div class="empty">' + escapeHtml(state.filter === 'pending' ? tr('emptyPending') : tr('emptyOther')) + '</div>';
           return;
         }
 
+        function buildTenantSlugUrl(dom, slug) {
+          var cleanDom = String(dom || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '');
+          if (!/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(cleanDom) && cleanDom !== 'localhost') return '';
+          var rawSlug = String(slug || '/').trim();
+          if (/^https?:\\/\\//i.test(rawSlug)) {
+            try {
+              var parsed = new URL(rawSlug);
+              rawSlug = (parsed.pathname || '/') + (parsed.search || '');
+            } catch (_e) {
+              rawSlug = '/';
+            }
+          }
+          var normPath = '/' + rawSlug.replace(/^\\/+/, '');
+          return 'https://' + cleanDom + normPath;
+        }
+
         commentsBox.innerHTML = list.map(function (c) {
           var isPending = c.status === 'pending';
           var isConfirm = String(state.confirmDeleteId) === String(c.id);
+          var slugUrl = buildTenantSlugUrl(c.domain || state.domain, c.page_slug);
+          var slugHtml = slugUrl
+            ? '<a class="c-slug-link" href="' + escapeHtml(slugUrl) + '" target="_blank" rel="nofollow ugc noopener noreferrer" title="' + escapeHtml(slugUrl) + '">' + escapeHtml(c.page_slug) + ' &#8599;</a>'
+            : escapeHtml(c.page_slug);
           return '<div class="comment-card ' + (isPending ? 'pending' : '') + '">' +
             '<div class="c-meta">' +
               '<span class="c-author">' + escapeHtml(c.author_name) + '</span>' +
               (c.is_admin ? '<span class="c-pill c-pill-admin">Admin</span>' : '') +
               '<span class="c-pill ' + (isPending ? 'c-pill-pending' : 'c-pill-approved') + '">' + escapeHtml(isPending ? tr('statusPending') : tr('statusApproved')) + '</span>' +
-              '<span>&bull; ' + escapeHtml(c.page_slug) + '</span>' +
+              '<span>&bull; ' + slugHtml + '</span>' +
               '<span>&bull; ' + escapeHtml(formatDate(c.created_at)) + '</span>' +
             '</div>' +
             '<div class="c-body">' + escapeHtml(c.content) + '</div>' +
@@ -960,9 +1212,21 @@ export function getOwnerManageHTML(): string {
       for (var t = 0; t < tabButtons.length; t++) {
         tabButtons[t].addEventListener('click', function () {
           state.filter = this.dataset.filter;
+          state.page = 1;
           for (var j = 0; j < tabButtons.length; j++) tabButtons[j].classList.remove('active');
           this.classList.add('active');
-          renderComments();
+          loadComments();
+        });
+      }
+
+      if (perPageSelect) {
+        perPageSelect.addEventListener('change', function () {
+          var nextLimit = parseInt(this.value, 10);
+          if (ALLOWED_LIMITS.indexOf(nextLimit) === -1) nextLimit = 20;
+          state.limit = nextLimit;
+          state.page = 1;
+          try { localStorage.setItem('komen_owner_per_page', String(nextLimit)); } catch (e) {}
+          loadComments();
         });
       }
 

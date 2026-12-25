@@ -2,6 +2,7 @@ import {
   ADSENSE_HEAD_TAGS,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
   buildStandardSeoMetaAndJsonLd,
@@ -4355,7 +4356,7 @@ export function renderSubdirHubHTML(lang: SubdirLang, origin: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${hubSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
@@ -4427,7 +4428,7 @@ export function renderSubdirArticleHTML(lang: SubdirLang, slug: string, origin: 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${isEn ? 'Article Not Found — KOMEN' : 'Artikel Tidak Ditemukan — KOMEN'}</title>
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${BRAND_FONT_LINK}
   <style>${SUBDIR_PAGE_CSS}
 ${STANDARD_HEADER_SUBBAR_CSS}</style>
@@ -4616,7 +4617,7 @@ ${STANDARD_HEADER_SUBBAR_CSS}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${articleSeoHead}
   <script type="application/ld+json">${articleSchemaJsonLd}</script>
   ${ADSENSE_HEAD_TAGS}

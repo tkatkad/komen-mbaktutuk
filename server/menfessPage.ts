@@ -2,6 +2,7 @@ import {
   ADSENSE_HEAD_TAGS,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
   renderLinkLangToggleHTML,
@@ -863,7 +864,7 @@ export function renderMenfessHTML(lang: MenfessLang, origin: string): string {
   <title>${escapeHtml(metaTitle)}</title>
   <meta name="description" content="${escapeHtml(metaDescription)}" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   <link rel="canonical" href="${canonical}" />
   <link rel="alternate" hreflang="id" href="${safeOrigin}${idPath}" />
   <link rel="alternate" hreflang="en" href="${safeOrigin}${enPath}" />

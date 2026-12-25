@@ -3,6 +3,7 @@ import {
   ADSENSE_PUBLISHER_ID,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
   buildStandardSeoMetaAndJsonLd,
@@ -809,7 +810,7 @@ export function getTrustPageHTML(slug: TrustPageSlug, origin: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${meta.title}</title>
   <meta name="description" content="${meta.description}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${trustSeoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}
@@ -1227,6 +1228,10 @@ export function getRobotsTxt(origin: string): string {
   const safeOrigin = sanitizeOrigin(origin);
   return `User-agent: *
 Allow: /
+Allow: /favicon.ico
+Allow: /favicon-48x48.png
+Allow: /favicon-96x96.png
+Allow: /apple-touch-icon.png
 Disallow: /kelola
 Disallow: /api/
 

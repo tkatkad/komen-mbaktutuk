@@ -2,6 +2,7 @@ import {
   ADSENSE_HEAD_TAGS,
   BRAND_FONT_LINK,
   BRAND_LOCKUP_CSS,
+  FAVICON_HEAD_TAGS,
   SITE_LANG_TOGGLE_CSS,
   STANDARD_HEADER_SUBBAR_CSS,
   buildStandardSeoMetaAndJsonLd,
@@ -413,7 +414,7 @@ export function renderCommunityHubHTML(lang: CommunityLang, origin: string): str
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
+${FAVICON_HEAD_TAGS}
   ${seoHead}
   ${ADSENSE_HEAD_TAGS}
   ${BRAND_FONT_LINK}

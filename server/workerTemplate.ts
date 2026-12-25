@@ -11,9 +11,15 @@ import { getAllMenfessHtmlMap } from './menfessPage.ts';
 import { getAllCommunityHtmlMap } from './communityHubPage.ts';
 import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
-import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
+import {
+  ADSENSE_ADS_TXT,
+  APPLE_TOUCH_ICON_BASE64,
+  FAVICON_48_PNG_BASE64,
+  FAVICON_96_PNG_BASE64,
+  FAVICON_ICO_BASE64,
+} from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v11';
+export const WORKER_VERSION = '2026.12.24-v13';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -41,6 +47,9 @@ export function getCloudflareWorkerSource(): string {
   const swScriptLiteral = JSON.stringify(getServiceWorkerScript());
   const webPushRuntime = getWebPushRuntimeSnippet();
   const faviconBase64Literal = JSON.stringify(FAVICON_ICO_BASE64);
+  const favicon48Base64Literal = JSON.stringify(FAVICON_48_PNG_BASE64);
+  const favicon96Base64Literal = JSON.stringify(FAVICON_96_PNG_BASE64);
+  const appleTouchIconBase64Literal = JSON.stringify(APPLE_TOUCH_ICON_BASE64);
   const demoWidgetHtmlLiteral = JSON.stringify(
     fs.readFileSync(path.resolve(process.cwd(), 'public/demo-widget.html'), 'utf8')
   );
@@ -510,7 +519,29 @@ export default {
         return new Response(bytes, {
           headers: {
             "Content-Type": "image/x-icon",
-            "Cache-Control": "public, max-age=86400",
+            "Cache-Control": "public, max-age=604800",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Access-Control-Allow-Origin": "*",
+            "X-Komen-Worker-Version": WORKER_VERSION,
+          },
+        });
+      }
+      if ((path === "/favicon-48x48.png" || path === "/favicon-96x96.png" || path === "/apple-touch-icon.png") && request.method === "GET") {
+        const pngB64 = path === "/favicon-48x48.png"
+          ? ${favicon48Base64Literal}
+          : path === "/favicon-96x96.png"
+            ? ${favicon96Base64Literal}
+            : ${appleTouchIconBase64Literal};
+        const bin = atob(pngB64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Response(bytes, {
+          headers: {
+            "Content-Type": "image/png",
+            "Cache-Control": "public, max-age=604800",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Access-Control-Allow-Origin": "*",
+            "X-Komen-Worker-Version": WORKER_VERSION,
           },
         });
       }
@@ -1303,14 +1334,70 @@ export default {
         }
 
         if (path === "/api/owner/comments" && request.method === "GET") {
+          const rawStatus = String(url.searchParams.get("status") || "all").trim().toLowerCase();
+          const filterStatus = rawStatus === "pending" || rawStatus === "approved" ? rawStatus : "all";
+          const reqPage = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
+          const reqLimitRaw = parseInt(url.searchParams.get("limit") || "200", 10);
+          const limit = Math.min(500, Math.max(1, Number.isFinite(reqLimitRaw) && reqLimitRaw > 0 ? reqLimitRaw : 200));
+
+          const countRes = await env.DB.prepare(
+            \`SELECT c.status_code, COUNT(*) AS cnt
+             FROM comments c
+             INNER JOIN pages p ON p.id = c.page_id
+             WHERE p.domain = ?
+             GROUP BY c.status_code\`
+          ).bind(ownerSession.domain).all();
+          let pendingCount = 0;
+          let approvedCount = 0;
+          for (const row of (countRes.results || [])) {
+            const sc = Number(row.status_code);
+            const cnt = Number(row.cnt || 0);
+            if (sc === 1) approvedCount += cnt;
+            else pendingCount += cnt;
+          }
+          const allCount = pendingCount + approvedCount;
+          const total = filterStatus === "pending" ? pendingCount : filterStatus === "approved" ? approvedCount : allCount;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const safePage = Math.min(reqPage, totalPages);
+          const offset = (safePage - 1) * limit;
+
+          const statusClause = filterStatus === "pending"
+            ? " AND status_code = 0"
+            : filterStatus === "approved"
+              ? " AND status_code = 1"
+              : "";
+          const orderClause = filterStatus === "all"
+            ? "ORDER BY status_code ASC, ts DESC, id DESC"
+            : "ORDER BY ts DESC, id DESC";
+
           const { results } = await env.DB.prepare(
             \`SELECT id, domain, page_slug, parent_id, author_name, content, is_admin, status, created_at
              FROM v_comments
-             WHERE domain = ?
-             ORDER BY status_code ASC, ts DESC
-             LIMIT 200\`
-          ).bind(ownerSession.domain).all();
-          return jsonResponse({ domain: ownerSession.domain, comments: results || [] }, 200, corsHeaders);
+             WHERE domain = ?\` + statusClause + " " + orderClause + \` LIMIT ? OFFSET ?\`
+          ).bind(ownerSession.domain, limit, offset).all();
+
+          return jsonResponse(
+            {
+              domain: ownerSession.domain,
+              comments: results || [],
+              counts: {
+                pending: pendingCount,
+                approved: approvedCount,
+                all: allCount,
+              },
+              pagination: {
+                status: filterStatus,
+                page: safePage,
+                limit,
+                total,
+                totalPages,
+                hasPrev: safePage > 1,
+                hasNext: safePage < totalPages,
+              },
+            },
+            200,
+            corsHeaders
+          );
         }
 
         if (path === "/api/owner/action" && request.method === "POST") {
