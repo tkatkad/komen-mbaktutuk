@@ -14,7 +14,7 @@ import {
   FAVICON_ICO_BASE64,
 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v20';
+export const WORKER_VERSION = '2026.12.24-v21';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -462,7 +462,7 @@ async function recordDomainSeen(env, domain, slug) {
 
     await ensureSchema(env);
     const wlOn = await getWhitelistFlag(env);
-    const cleanSlug = String(slug || "/").trim().slice(0, 200) || "/";
+    const cleanSlug = sanitizeSafeSlug(slug || "/").slice(0, 200);
     await env.DB.prepare(
       "INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_seen_at, last_slug, hit_count) " +
       "VALUES (?, '', 'auto', ?, 0, CURRENT_TIMESTAMP, ?, 1) " +
@@ -492,6 +492,55 @@ function normalizeDomain(input) {
     .replace(/\\/.*$/, "")
     .replace(/:\\d+$/, "")
     .replace(/\\.+$/, "");
+}
+
+function cleanControlChars(str) {
+  return String(str == null ? "" : str).replace(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/g, "");
+}
+
+function isValidDomainSyntax(domain) {
+  const d = String(domain || "").trim().toLowerCase();
+  if (!d || d.length > 253 || d.startsWith(".") || d.endsWith(".") || d.includes("..")) {
+    return false;
+  }
+  return /^[a-z0-9.-]+$/.test(d);
+}
+
+function isStandardHttpPort(u) {
+  if (!u || !u.port) return true;
+  return (u.protocol === "https:" && u.port === "443") || (u.protocol === "http:" && u.port === "80");
+}
+
+function isSafeHttpsEndpoint(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s || s.length > 500 || !s.startsWith("https://")) return false;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" || u.username || u.password) return false;
+    if (u.port && u.port !== "443") return false;
+    const host = normalizeDomain(u.hostname);
+    return !isBlockedVerifyHost(host);
+  } catch (_e) {
+    return false;
+  }
+}
+
+async function bumpD1RateLimit(env, key, maxHits, windowMs) {
+  try {
+    const now = Date.now();
+    const row = await env.DB.prepare("SELECT fails, reset_at FROM owner_rate_limits WHERE k = ?").bind(key).first();
+    if (row && Number(row.reset_at) > now) {
+      if (Number(row.fails || 0) >= maxHits) return false;
+      await env.DB.prepare("UPDATE owner_rate_limits SET fails = fails + 1 WHERE k = ?").bind(key).run();
+      return true;
+    }
+    await env.DB.prepare(
+      "INSERT INTO owner_rate_limits (k, fails, reset_at) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET fails = 1, reset_at = excluded.reset_at"
+    ).bind(key, now + windowMs).run();
+    return true;
+  } catch (_e) {
+    return true;
+  }
 }
 
 function verifyOwnerCsrf(request, url) {
@@ -641,9 +690,13 @@ export default {
         const tipUrl = /^https?:\\/\\//i.test(rawTipUrl) ? rawTipUrl.slice(0, 300) : "";
         const tipLabel = tipUrl ? String(url.searchParams.get("tipLabel") || "").trim().slice(0, 40) : "";
         const { page, limit } = parsePaginationParams(url.searchParams.get("page"), url.searchParams.get("limit"));
+        const embedDomain = normalizeDomain(url.searchParams.get("domain") || "localhost");
+        if (!isValidDomainSyntax(embedDomain)) {
+          return new Response("Invalid domain", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        }
         const config = {
-          domain: normalizeDomain(url.searchParams.get("domain") || "localhost"),
-          slug: (url.searchParams.get("slug") || "/").trim() || "/",
+          domain: embedDomain,
+          slug: sanitizeSafeSlug(url.searchParams.get("slug") || "/"),
           lang: rawLang.startsWith("en") ? "en" : "id",
           theme: rawTheme === "dark" || rawTheme === "auto" ? rawTheme : "light",
           siteKey: env.TURNSTILE_SITE_KEY || "",
@@ -935,9 +988,10 @@ export default {
       // 4. Get Approved Comments (parent-aware pagination + Edge Cache)
       if (path === "/api/comments" && request.method === "GET") {
         const domain = normalizeDomain(url.searchParams.get("domain"));
-        const slug = (url.searchParams.get("slug") || "").trim();
-        if (!domain || !slug) {
-          return jsonResponse({ error: "Missing domain or slug" }, 400, corsHeaders);
+        const rawSlug = String(url.searchParams.get("slug") || "").trim();
+        const slug = rawSlug ? sanitizeSafeSlug(rawSlug) : "";
+        if (!domain || !isValidDomainSyntax(domain) || !slug) {
+          return jsonResponse({ error: "Missing or invalid domain or slug" }, 400, corsHeaders);
         }
 
         if (!(await isDomainAllowed(env, domain))) {
@@ -1077,8 +1131,8 @@ export default {
       // 4a-bis. Latest Approved Comments Feed for Sidebar Widget (/recent.js)
       if (path === "/api/recent" && request.method === "GET") {
         const domain = normalizeDomain(url.searchParams.get("domain"));
-        if (!domain) {
-          return jsonResponse({ error: "Missing domain" }, 400, corsHeaders);
+        if (!domain || !isValidDomainSyntax(domain)) {
+          return jsonResponse({ error: "Missing or invalid domain" }, 400, corsHeaders);
         }
         if (!(await isDomainAllowed(env, domain))) {
           return jsonResponse({ error: "Domain not whitelisted" }, 403, corsHeaders);
@@ -1127,6 +1181,10 @@ export default {
         }
         const rawIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "anon";
         const cleanIp = rawIp.split(",")[0].trim();
+        const reactRlKey = "rct:" + (await sha256Hex(cleanIp)).slice(0, 24);
+        if (!(await bumpD1RateLimit(env, reactRlKey, 40, 2 * 60 * 1000))) {
+          return jsonResponse({ error: "Too many reaction requests. Please wait a moment." }, 429, corsHeaders);
+        }
         const voterHash = await sha256Hex(cleanIp + ":komen-react:" + cid);
         const existingReact = await env.DB.prepare(
           "SELECT 1 AS ok FROM comment_reactions WHERE comment_id = ? AND reaction = ? AND voter_hash = ?"
@@ -1188,16 +1246,22 @@ export default {
         try { ev = await request.json(); } catch (_e) {}
         const ctxMap = { widget_open: 0, widget_generate: 1 };
         const ctxCode = Object.prototype.hasOwnProperty.call(ctxMap, ev.context) ? ctxMap[ev.context] : -1;
-        if (ctxCode >= 0) {
-          ctx.waitUntil(recordEventDaily(env, request, ctxCode, ev.domain || "komen.web.id", ev.screen_w));
+        const evDomain = normalizeDomain(ev.domain || "komen.web.id");
+        if (ctxCode >= 0 && isValidDomainSyntax(evDomain)) {
+          ctx.waitUntil(recordEventDaily(env, request, ctxCode, evDomain, ev.screen_w));
         }
         return new Response(null, { status: 204, headers: corsHeaders });
       }
 
       // 5. Submit Comment
       if (path === "/api/comments" && request.method === "POST") {
-        const body = await request.json();
-        const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w, notify_reply } = body;
+        let body = {};
+        try {
+          body = await request.json();
+        } catch (_e) {
+          return jsonResponse({ error: "Invalid JSON payload." }, 400, corsHeaders);
+        }
+        const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w, notify_reply } = body || {};
         const isEn = lang === "en";
 
         if (honeypot) {
@@ -1205,12 +1269,13 @@ export default {
         }
 
         const cleanDomain = normalizeDomain(domain);
-        const cleanSlug = String(slug || "").trim();
-        const cleanName = String(name || "").trim();
-        const cleanEmail = String(email || "").trim();
-        const cleanContent = String(content || "").trim();
+        const rawSlugInput = cleanControlChars(slug).trim();
+        const cleanSlug = rawSlugInput ? sanitizeSafeSlug(rawSlugInput).slice(0, 200) : "";
+        const cleanName = cleanControlChars(name).trim();
+        const cleanEmail = cleanControlChars(email).trim().slice(0, 120);
+        const cleanContent = cleanControlChars(content).trim();
 
-        if (!cleanDomain || !cleanSlug || !cleanName || !cleanContent) {
+        if (!cleanDomain || !isValidDomainSyntax(cleanDomain) || !cleanSlug || !cleanName || !cleanContent) {
           return jsonResponse({
             error: isEn ? "Name and comment are required." : "Nama dan komentar wajib diisi."
           }, 400, corsHeaders);
@@ -1228,11 +1293,27 @@ export default {
           }, 400, corsHeaders);
         }
 
+        const geo = extractCfGeo(request, env);
+        const ipSeed = geo.ip || "anon";
+        const ipLimitKey = "cmt:" + (await sha256Hex(ipSeed)).slice(0, 24);
+        if (!(await bumpD1RateLimit(env, ipLimitKey, 12, 5 * 60 * 1000))) {
+          return jsonResponse({
+            error: isEn ? "Too many comments submitted. Please wait a few minutes." : "Terlalu banyak komentar dikirim. Silakan tunggu beberapa menit."
+          }, 429, corsHeaders);
+        }
+        const threadLimitKey = "cmtt:" + (await sha256Hex(ipSeed + "|" + cleanDomain + "|" + cleanSlug)).slice(0, 24);
+        if (!(await bumpD1RateLimit(env, threadLimitKey, 5, 2 * 60 * 1000))) {
+          return jsonResponse({
+            error: isEn ? "Please wait a moment before commenting again on this page." : "Mohon tunggu sebentar sebelum mengirim komentar lagi di halaman ini."
+          }, 429, corsHeaders);
+        }
+
         if (env.TURNSTILE_SECRET_KEY) {
+          const tsParams = \`secret=\${encodeURIComponent(env.TURNSTILE_SECRET_KEY)}&response=\${encodeURIComponent(turnstile_token || "")}\${geo.ip && geo.ip !== "0.0.0.0" ? "&remoteip=" + encodeURIComponent(geo.ip) : ""}\`;
           const tsVerify = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: \`secret=\${encodeURIComponent(env.TURNSTILE_SECRET_KEY)}&response=\${encodeURIComponent(turnstile_token || "")}\`,
+            body: tsParams,
           });
           const tsResult = await tsVerify.json();
           if (!tsResult.success) {
@@ -1242,16 +1323,20 @@ export default {
           }
         }
 
+        const pageId = await getOrCreatePageId(env, cleanDomain, cleanSlug);
         let finalParentId = null;
         if (parent_id) {
-          const parentRow = await env.DB.prepare("SELECT id, parent_id FROM comments WHERE id = ?").bind(parent_id).first();
-          if (parentRow) {
-            finalParentId = parentRow.parent_id ? parentRow.parent_id : parentRow.id;
+          const numericParent = Number(parent_id);
+          if (Number.isFinite(numericParent) && numericParent > 0) {
+            const parentRow = await env.DB.prepare(
+              "SELECT id, parent_id FROM comments WHERE id = ? AND page_id = ?"
+            ).bind(Math.floor(numericParent), pageId).first();
+            if (parentRow) {
+              finalParentId = parentRow.parent_id ? parentRow.parent_id : parentRow.id;
+            }
           }
         }
 
-        const pageId = await getOrCreatePageId(env, cleanDomain, cleanSlug);
-        const geo = extractCfGeo(request, env);
         const cityId = await getOrCreateCityId(env, geo.city, geo.country);
         const netBytes = await computeNetworkHashBytes(env, geo.ip);
         const sw = parseScreenW(screen_w);
@@ -1266,7 +1351,7 @@ export default {
         ).bind(pageId, finalParentId, cleanName, cleanEmail, cleanContent, tsNow, cityId, netBytes, flags, sw).run();
 
         const newId = insertRes.meta.last_row_id;
-        const alertPayload = { id: newId, domain: cleanDomain, slug: cleanSlug, name: cleanName, contact: cleanEmail.slice(0, 120), content: cleanContent, lang: isEn ? "EN" : "ID" };
+        const alertPayload = { id: newId, domain: cleanDomain, slug: cleanSlug, name: cleanName, contact: cleanEmail, content: cleanContent, lang: isEn ? "EN" : "ID" };
 
         ctx.waitUntil(Promise.all([
           purgeCommentCache(url.origin, cleanDomain, cleanSlug),
@@ -1425,6 +1510,9 @@ export default {
           }
           if (parsedUrl.username || parsedUrl.password) {
             return jsonResponse({ error: "URL tidak boleh menyertakan kredensial.", reason: "invalid_url" }, 400, corsHeaders);
+          }
+          if (!isStandardHttpPort(parsedUrl)) {
+            return jsonResponse({ error: "Hanya port standar HTTP/HTTPS (80/443) yang diizinkan.", reason: "blocked_host" }, 400, corsHeaders);
           }
           const dom = normalizeDomain(parsedUrl.hostname);
           if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
@@ -1655,7 +1743,7 @@ export default {
           const ep = String(endpoint || "").trim();
           const kP = String(p256dh || "").trim();
           const kA = String(auth || "").trim();
-          if (!ep.startsWith("https://") || !kP || !kA) {
+          if (!isSafeHttpsEndpoint(ep) || !kP || !kA) {
             return jsonResponse({ error: "Data langganan push tidak valid." }, 400, corsHeaders);
           }
           await env.DB.prepare(
@@ -2172,12 +2260,11 @@ async function handleImportCommentsChunk(env, ctx, origin, domain, body, allowAd
   const uniqueSlugs = new Set();
   for (const raw of items) {
     if (!raw || typeof raw !== "object") continue;
-    const rawSlug = String(raw.slug || "/").trim() || "/";
-    const slug = (rawSlug.startsWith("/") ? rawSlug : "/" + rawSlug).slice(0, 200);
-    const content = String(raw.content || "").trim().slice(0, 4000);
+    const slug = sanitizeSafeSlug(raw.slug || "/").slice(0, 200);
+    const content = cleanControlChars(raw.content).trim().slice(0, 4000);
     if (!content) continue;
-    const authorName = (String(raw.author_name || "Tamu").trim() || "Tamu").slice(0, 60);
-    const authorEmail = String(raw.author_email || "").trim().slice(0, 120);
+    const authorName = (cleanControlChars(raw.author_name || "Tamu").trim() || "Tamu").slice(0, 60);
+    const authorEmail = cleanControlChars(raw.author_email).trim().slice(0, 120);
     let ts = Math.floor(Number(raw.ts) || nowSec);
     if (!Number.isFinite(ts) || ts < 946684800 || ts > nowSec + 86400) ts = nowSec;
     const statusCode = statusMode === "approved"
@@ -2714,6 +2801,9 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode) {
       if (hopUrl.protocol !== "https:" && hopUrl.protocol !== "http:") {
         return { ok: false, reason: "blocked_host", error: "Halaman mengarah ke protokol yang tidak diizinkan." };
       }
+      if (hopUrl.username || hopUrl.password || !isStandardHttpPort(hopUrl)) {
+        return { ok: false, reason: "blocked_host", error: "Halaman mengarah ke port atau kredensial yang tidak diizinkan." };
+      }
       const hopHost = normalizeDomain(hopUrl.hostname);
       if (isBlockedVerifyHost(hopHost)) {
         return { ok: false, reason: "blocked_host", error: "Halaman mengarah ke alamat lokal/privat yang tidak diizinkan." };
@@ -2853,7 +2943,7 @@ function escapeHtml(str) {
 }
 
 function sanitizeSafeSlug(rawSlug) {
-  const cleaned = String(rawSlug || "/").replace(/[\\r\\n\\t]+/g, "").trim();
+  const cleaned = cleanControlChars(rawSlug || "/").replace(/[\\r\\n\\t]+/g, "").trim();
   if (!cleaned) return "/";
   const withSlash = cleaned.startsWith("/") ? cleaned : "/" + cleaned;
   return withSlash.replace(/^\\/{2,}/, "/").slice(0, 300);

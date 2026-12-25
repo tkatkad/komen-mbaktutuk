@@ -496,7 +496,7 @@ function getRawRecentWidgetTemplate(): string {
   var ds = el.dataset;
   var API_BASE = '__KOMEN_API_BASE__';
   var domain = (ds.domain || location.hostname || '').trim().toLowerCase();
-  if (!domain) return;
+  if (!domain || domain.length > 253 || !/^[a-z0-9.-]+$/.test(domain)) return;
   var limit = Math.min(10, Math.max(1, parseInt(ds.limit || '5', 10) || 5));
   var rawLang = (ds.lang || d.documentElement.lang || 'id').toLowerCase();
   var lang = rawLang.indexOf('en') === 0 ? 'en' : 'id';
@@ -546,8 +546,9 @@ function getRawRecentWidgetTemplate(): string {
         return;
       }
       var list = items.map(function (it) {
-        var slug = String(it.page_slug || '/');
-        var href = (location.hostname === domain ? '' : 'https://' + domain) + (slug.charAt(0) === '/' ? slug : '/' + slug) + '#komen-' + it.id;
+        var rawSlug = String(it.page_slug || '/').replace(/[\\r\\n\\t]+/g, '').trim() || '/';
+        var slug = '/' + rawSlug.replace(/^\\/+/, '');
+        var href = (location.hostname === domain ? '' : 'https://' + domain) + slug + '#komen-' + it.id;
         var txt = String(it.content || '').replace(/\\s+/g, ' ').trim();
         if (txt.length > 95) txt = txt.slice(0, 92) + '...';
         return '<li class="kmr-li"><a class="kmr-a" href="' + esc(href) + '">' +
