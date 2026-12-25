@@ -44,6 +44,11 @@ interface CommentRecord {
   likes_count?: number;
   status: 'pending' | 'approved';
   created_at: string;
+  city?: string | null;
+  country_code?: string | null;
+  network_hash_hex?: string | null;
+  is_mobile?: number;
+  screen_w?: number | null;
 }
 
 interface DomainRecord {
@@ -95,6 +100,95 @@ const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || '').trim();
 const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
 const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:admin@komen.web.id').trim();
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const NETWORK_SALT = (process.env.NETWORK_SALT || '').trim();
+const MOBILE_ASNS_DEFAULT = new Set([139994, 23693, 4761, 4764, 24203, 17974]);
+
+interface LocalEventDailyRow {
+  day: number;
+  context: number;
+  domain: string;
+  city: string;
+  country_code: string;
+  network_hash_hex: string;
+  screen_bucket: number;
+  hits: number;
+}
+const localEventsDaily = new Map<string, LocalEventDailyRow>();
+
+function parseScreenWLocal(val: unknown): number | null {
+  const n = Math.round(Number(val));
+  return Number.isFinite(n) && n >= 100 && n <= 10000 ? n : null;
+}
+
+function screenBucketLocal(w: number | null): number {
+  if (w == null || !Number.isFinite(w)) return -1;
+  if (w < 360) return 0;
+  if (w < 480) return 1;
+  if (w < 768) return 2;
+  if (w < 1024) return 3;
+  if (w < 1440) return 4;
+  return 5;
+}
+
+function dayKeyUtcLocal(): number {
+  const d = new Date();
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
+function getIpPrefixLocal(ip: string): string {
+  const raw = String(ip || '').split(',')[0].trim().toLowerCase();
+  if (!raw) return '';
+  if (raw.includes(':')) {
+    const parts = raw.split(':');
+    const out: string[] = [];
+    for (let i = 0; i < 4; i++) out.push((parts[i] || '0').padStart(4, '0'));
+    return `${out.join(':')}::/64`;
+  }
+  const oct = raw.split('.');
+  if (oct.length >= 3) return `${oct.slice(0, 3).join('.')}.0/24`;
+  return '';
+}
+
+function computeNetworkHashHexLocal(ip: string): string | null {
+  if (!NETWORK_SALT) return null;
+  const prefix = getIpPrefixLocal(ip);
+  if (!prefix) return null;
+  return crypto.createHmac('sha256', NETWORK_SALT).update(prefix).digest().subarray(0, 8).toString('hex').toUpperCase();
+}
+
+function extractLocalGeo(req: express.Request): { country: string; city: string; isMobile: number; ip: string } {
+  const country = String(req.get('cf-ipcountry') || '').trim().toUpperCase().slice(0, 2);
+  const city = String(req.get('cf-ipcity') || '').trim().slice(0, 80);
+  const asn = Number(req.get('cf-asnumber') || 0);
+  const isMobile = asn > 0 && MOBILE_ASNS_DEFAULT.has(asn) ? 1 : 0;
+  const ip = String(req.get('cf-connecting-ip') || req.get('x-forwarded-for') || req.ip || '');
+  return { country, city, isMobile, ip };
+}
+
+function recordLocalEventDaily(req: express.Request, contextCode: number, domain: string, rawScreenW: unknown): void {
+  const { country, city, ip } = extractLocalGeo(req);
+  const netHex = computeNetworkHashHexLocal(ip) || '';
+  const sw = parseScreenWLocal(rawScreenW);
+  const bucket = screenBucketLocal(sw);
+  const day = dayKeyUtcLocal();
+  const cleanDom = normalizeDomain(domain || 'komen.web.id') || 'komen.web.id';
+  const key = `${day}|${contextCode}|${cleanDom}|${country}|${city}|${netHex}|${bucket}`;
+  const existing = localEventsDaily.get(key);
+  if (existing) {
+    existing.hits += 1;
+  } else {
+    localEventsDaily.set(key, {
+      day,
+      context: contextCode,
+      domain: cleanDom,
+      city,
+      country_code: country,
+      network_hash_hex: netHex,
+      screen_bucket: bucket,
+      hits: 1,
+    });
+  }
+}
 
 // In-memory store replacing Cloudflare D1 & Edge Cache for local Node.js runtime
 let nextCommentId = 9;
@@ -1387,8 +1481,19 @@ async function createApp(): Promise<void> {
   });
 
   // 5. POST /api/comments
+  // 4c. Public lightweight webmaster telemetry beacon (matches Worker /api/event)
+  app.post('/api/event', (req, res) => {
+    const body = req.body || {};
+    const ctxMap: Record<string, number> = { widget_open: 0, widget_generate: 1 };
+    const ctxKey = String(body.context || '');
+    if (Object.prototype.hasOwnProperty.call(ctxMap, ctxKey)) {
+      recordLocalEventDaily(req, ctxMap[ctxKey], String(body.domain || 'komen.web.id'), body.screen_w);
+    }
+    res.status(204).end();
+  });
+
   app.post('/api/comments', async (req, res) => {
-    const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang } = req.body || {};
+    const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w } = req.body || {};
     const isEn = lang === 'en';
 
     if (honeypot) {
@@ -1464,6 +1569,7 @@ async function createApp(): Promise<void> {
       }
     }
 
+    const geo = extractLocalGeo(req);
     const record: CommentRecord = {
       id: nextCommentId++,
       domain: cleanDomain,
@@ -1475,6 +1581,11 @@ async function createApp(): Promise<void> {
       is_admin: 0,
       status: 'pending',
       created_at: new Date().toISOString(),
+      city: geo.city || null,
+      country_code: geo.country || null,
+      network_hash_hex: computeNetworkHashHexLocal(geo.ip),
+      is_mobile: geo.isMobile,
+      screen_w: parseScreenWLocal(screen_w),
     };
     commentsStore.push(record);
     purgeCommentCache(cleanDomain, cleanSlug);
@@ -1737,6 +1848,10 @@ async function createApp(): Promise<void> {
       res.status(400).json({ error: result.error });
       return;
     }
+    const actName = String(req.body?.action || '');
+    if (actName === 'approve' || actName === 'reply') {
+      recordLocalEventDaily(req, 2, sess.domain, req.body?.screen_w);
+    }
     res.json({ success: true });
   });
 
@@ -1849,6 +1964,94 @@ async function createApp(): Promise<void> {
         cacheEntries: edgeCache.size,
       },
       enforceWhitelist,
+    });
+  });
+
+  app.get('/api/admin/telemetry', requireAdmin, (_req, res) => {
+    const bucketLabels: Record<string, string> = {
+      '-1': 'Tidak diketahui',
+      '0': '< 360 px',
+      '1': '360–479 px',
+      '2': '480–767 px',
+      '3': '768–1023 px',
+      '4': '1024–1439 px',
+      '5': '≥ 1440 px',
+    };
+    const guestMap: Record<string, number> = {};
+    const wmMap: Record<string, number> = {};
+    const netMap = new Map<string, { guests: Set<string>; comments: number; cities: Set<string> }>();
+    const cityMap = new Map<string, { country_code: string; city: string; count: number }>();
+
+    let withNetwork = 0;
+    let withCity = 0;
+    let withScreen = 0;
+    let mobileComments = 0;
+
+    for (const c of commentsStore) {
+      const sw = typeof c.screen_w === 'number' ? c.screen_w : null;
+      if (sw != null) withScreen += 1;
+      const bKey = String(screenBucketLocal(sw));
+      guestMap[bKey] = (guestMap[bKey] || 0) + 1;
+
+      if (c.is_mobile === 1) mobileComments += 1;
+      if (c.city || c.country_code) {
+        withCity += 1;
+        const ck = `${c.country_code || ''}|${c.city || ''}`;
+        const prev = cityMap.get(ck);
+        if (prev) prev.count += 1;
+        else cityMap.set(ck, { country_code: c.country_code || '', city: c.city || '', count: 1 });
+      }
+      if (c.network_hash_hex) {
+        withNetwork += 1;
+        const emailNorm = String(c.author_email || '').trim().toLowerCase();
+        if (c.is_mobile !== 1 && emailNorm) {
+          const entry = netMap.get(c.network_hash_hex) || { guests: new Set<string>(), comments: 0, cities: new Set<string>() };
+          entry.guests.add(emailNorm);
+          entry.comments += 1;
+          if (c.city) entry.cities.add(c.city);
+          netMap.set(c.network_hash_hex, entry);
+        }
+      }
+    }
+
+    const ctxTotals: Record<number, number> = { 0: 0, 1: 0, 2: 0 };
+    for (const ev of localEventsDaily.values()) {
+      ctxTotals[ev.context] = (ctxTotals[ev.context] || 0) + ev.hits;
+      const bk = String(ev.screen_bucket);
+      wmMap[bk] = (wmMap[bk] || 0) + ev.hits;
+    }
+
+    const orderedKeys = Object.keys(bucketLabels);
+    res.json({
+      schemaVersion: 2,
+      saltConfigured: Boolean(NETWORK_SALT),
+      summary: {
+        totalComments: commentsStore.length,
+        withNetwork,
+        withCity,
+        withScreen,
+        mobileComments,
+        widgetOpens: ctxTotals[0] || 0,
+        widgetGenerates: ctxTotals[1] || 0,
+        approves: ctxTotals[2] || 0,
+      },
+      cooccupancy: Array.from(netMap.entries())
+        .filter(([, v]) => v.guests.size > 1)
+        .map(([net, v]) => ({
+          net,
+          guests: v.guests.size,
+          comments: v.comments,
+          cities: Array.from(v.cities).join(',') || null,
+        }))
+        .sort((a, b) => b.guests - a.guests || b.comments - a.comments)
+        .slice(0, 50),
+      cities: Array.from(cityMap.values())
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 30),
+      screenBuckets: {
+        guest: orderedKeys.map((k) => ({ bucket: Number(k), label: bucketLabels[k], hits: guestMap[k] || 0 })),
+        webmaster: orderedKeys.map((k) => ({ bucket: Number(k), label: bucketLabels[k], hits: wmMap[k] || 0 })),
+      },
     });
   });
 

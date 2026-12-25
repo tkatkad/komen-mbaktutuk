@@ -41,6 +41,19 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
   const [workerMeta, setWorkerMeta] = useState<WorkerMeta | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [vapidKeys, setVapidKeys] = useState<{ publicKey: string; privateKey: string } | null>(null);
+  const [networkSalt, setNetworkSalt] = useState<string>('');
+
+  const generateNetworkSalt = () => {
+    try {
+      const buf = new Uint8Array(32);
+      window.crypto.getRandomValues(buf);
+      const hex = Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+      setNetworkSalt(hex);
+      onNotify('NETWORK_SALT (32-byte hex) generated locally.');
+    } catch {
+      onNotify('Failed to generate random salt in this browser.', 'err');
+    }
+  };
 
   const generateVapidKeys = async () => {
     try {
@@ -114,6 +127,8 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
     ['VAPID_PUBLIC_KEY', 'Optional Web Push public key (subdomain/domain-wide browser notifications on /kelola)'],
     ['VAPID_PRIVATE_KEY', 'Optional Web Push private key (generate 1-click below — no CLI needed)'],
     ['VAPID_SUBJECT', 'Optional mailto: contact for Web Push VAPID (default: mailto:admin@komen.web.id)'],
+    ['NETWORK_SALT', 'Secret random hex for pseudonymous 8-byte HMAC-SHA256 network_hash (all countries; generate 1-click below)'],
+    ['MOBILE_ASNS', 'Optional comma-separated extra mobile carrier ASNs added to the 6 default ID carrier ASNs'],
     ['GEMINI_API_KEY', 'Optional Gemini API key for automated AI dummy comment seeding in Admin'],
   ];
 
@@ -132,8 +147,11 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
           <li>
             <span className="font-semibold text-slate-900">1. Create Cloudflare D1 Database:</span> Create a D1 database
             named <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">komen-db</code> and bind it to your Worker
-            as <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">DB</code>. The Worker also auto-bootstraps the
-            tables on first request.
+            as <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">DB</code>. Worker v2 automatically migrates
+            to the normalized schema (<code>cities</code>, <code>pages</code>, compact <code>comments</code>,{' '}
+            <code>events_daily</code>, <code>v_comments</code>, and drops empty <code>visitor_events</code>) on first
+            request — or run <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">migrate-telemetry.sql</code>{' '}
+            manually in D1 Console.
           </li>
           <li>
             <span className="font-semibold text-slate-900">2. Configure Turnstile (Invisible / Managed):</span> Add a
@@ -211,6 +229,38 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
                       {copiedId === 'vapid-priv' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                     </button>
                   </div>
+                </div>
+              )}
+            </div>
+          </li>
+          <li>
+            <span className="font-semibold text-slate-900">6. Pseudonymous Telemetry Secret (No CLI):</span> Generate a
+            32-byte hex <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">NETWORK_SALT</code> locally in your
+            browser and paste it into Cloudflare Worker Secrets to enable global{' '}
+            <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">network_hash</code> co-occupancy stats in{' '}
+            <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">/adminkomen</code>.
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={generateNetworkSalt}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                {networkSalt ? 'Regenerate NETWORK_SALT' : 'Generate NETWORK_SALT'}
+              </button>
+              {networkSalt && (
+                <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <span className="w-32 shrink-0 font-mono font-semibold text-slate-700">NETWORK_SALT</span>
+                  <code className="flex-1 truncate rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800">
+                    {networkSalt}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copyText('network-salt', networkSalt, 'NETWORK_SALT')}
+                    className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100"
+                  >
+                    {copiedId === 'network-salt' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  </button>
                 </div>
               )}
             </div>

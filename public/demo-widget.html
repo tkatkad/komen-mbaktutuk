@@ -1937,6 +1937,7 @@
         stdFrameEl.src = stdFrameEl.src;
       });
       document.getElementById('std-copy').addEventListener('click', function () {
+        sendTelemetryBeacon('widget_generate', DEFAULT_DOMAIN);
         copyText(buildStandardSnippet(), this, 'stdCopy');
       });
 
@@ -2002,10 +2003,12 @@
       });
 
       document.getElementById('cus-copy').addEventListener('click', function () {
+        sendTelemetryBeacon('widget_generate', customState.domain || DEFAULT_DOMAIN);
         copyText(buildCustomSnippet(), this, 'cusCopy');
       });
 
       document.getElementById('cus-download').addEventListener('click', function () {
+        sendTelemetryBeacon('widget_generate', customState.domain || DEFAULT_DOMAIN);
         var snippet = buildCustomSnippet();
         var htmlDoc = [
           '<!doctype html>',
@@ -2073,11 +2076,27 @@
         }
       });
 
+      function sendTelemetryBeacon(context, dom) {
+        try {
+          fetch('/api/event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              context: context,
+              domain: String(dom || '').trim(),
+              screen_w: window.screen ? window.screen.width : null
+            }),
+            keepalive: true
+          }).catch(function () {});
+        } catch (_e) {}
+      }
+
       buildColorInputs();
       syncControlsFromState();
       renderPresetsUI();
       renderStandard();
       renderCustom(true);
+      sendTelemetryBeacon('widget_open', DEFAULT_DOMAIN);
     })();
   </script>
 </body>

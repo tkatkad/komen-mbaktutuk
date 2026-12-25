@@ -938,10 +938,11 @@ export function getOwnerManageHTML(): string {
 
       function runOwnerAction(payload, okText) {
         showMsg('');
+        var bodyObj = Object.assign({}, payload, { screen_w: (window.screen && window.screen.width) || null });
         fetch('/api/owner/action', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(bodyObj)
         })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {

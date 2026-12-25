@@ -1,4 +1,4 @@
-export type TabKey = 'preview' | 'admin' | 'seeder' | 'domains' | 'setup' | 'footer';
+export type TabKey = 'preview' | 'admin' | 'telemetry' | 'seeder' | 'domains' | 'setup' | 'footer';
 
 export interface FooterCustomLink {
   id: string;
@@ -109,6 +109,46 @@ export interface AdminStats {
   approved: number;
   domains: number;
   cacheEntries: number;
+}
+
+export interface TelemetryCooccupancyRow {
+  net: string;
+  guests: number;
+  comments: number;
+  cities: string | null;
+}
+
+export interface TelemetryCityRow {
+  country_code: string;
+  city: string;
+  count: number;
+}
+
+export interface TelemetryBucketRow {
+  bucket: number;
+  label: string;
+  hits: number;
+}
+
+export interface TelemetryReport {
+  schemaVersion: number;
+  saltConfigured: boolean;
+  summary: {
+    totalComments: number;
+    withNetwork: number;
+    withCity: number;
+    withScreen: number;
+    mobileComments: number;
+    widgetOpens: number;
+    widgetGenerates: number;
+    approves: number;
+  };
+  cooccupancy: TelemetryCooccupancyRow[];
+  cities: TelemetryCityRow[];
+  screenBuckets: {
+    guest: TelemetryBucketRow[];
+    webmaster: TelemetryBucketRow[];
+  };
 }
 
 declare global {

@@ -475,7 +475,7 @@ function renderContactInfoEn(): string {
 function renderPrivacyBody(): string {
   return `
     <article class="doc-card">
-      <p class="updated-badge">Terakhir diperbarui: 22 Desember 2026</p>
+      <p class="updated-badge">Terakhir diperbarui: 25 Desember 2026</p>
       <p>
         Kebijakan Privasi ini menjelaskan bagaimana <strong>komen.web.id</strong> (dikelola oleh Andreas Wikan)
         mengumpulkan, menggunakan, dan melindungi informasi ketika Anda mengunjungi situs utama kami atau berinteraksi
@@ -485,7 +485,8 @@ function renderPrivacyBody(): string {
       <h2>1. Informasi yang Kami Proses</h2>
       <ul class="doc-list">
         <li><strong>Data Komentar &amp; Pesan Kontak:</strong> Saat pembaca menulis komentar atau mengirim pesan melalui halaman <a href="/kontak">Kontak</a>, kami menyimpan nama tampilan, isi pesan, serta informasi kontak opsional (seperti email, WhatsApp, atau akun media sosial) bila pengirim bersedia mencantumkannya.</li>
-        <li><strong>Data Teknis &amp; Keamanan:</strong> Server edge kami memproses metadata teknis standar (seperti tipe browser, waktu akses, dan alamat domain tempat widget dipasang) untuk menjaga keandalan layanan, mencegah spam, dan membatasi permintaan berlebih (<em>rate limiting</em>).</li>
+        <li><strong>Telemetri Teknis Pseudonim (UU PDP No. 27/2022):</strong> Untuk statistik perangkat agregat, pencegahan spam, dan keandalan layanan, kami memproses data pseudonim yang telah diminimalkan: (a) <strong>ringkasan jaringan satu-arah</strong> (<code>network_hash</code>, 8 byte hasil <em>HMAC-SHA256</em> dengan <em>salt</em> rahasia server atas awalan alamat IP <code>/24</code> IPv4 atau <code>/64</code> IPv6 untuk semua negara — alamat IP mentah <strong>tidak pernah disimpan</strong> di basis data), (b) <strong>kota &amp; kode negara</strong> dari tepi jaringan Cloudflare, (c) <strong>indikator jaringan seluler</strong> (flag biner tanpa menyimpan nomor ASN mentah), serta (d) <strong>lebar layar perangkat</strong> (<code>screen_w</code>) yang dikirim browser atau dikelompokkan ke rentang ukuran layar.</li>
+        <li><strong>Statistik Pengambilan Kode (Agregat Harian):</strong> Saat pemilik situs membuka halaman panduan/demo kode, menekan tombol salin/unduh snippet, atau menyetujui komentar di <a href="/kelola">/kelola</a>, sistem mencatat penghitung agregat harian tanpa menyimpan string <em>User-Agent</em> lengkap maupun cookie pelacak lintas situs.</li>
         <li><strong>Interaksi Tombol Suka (Love):</strong> Untuk mencegah vote ganda tanpa perlu login, sistem menghasilkan tanda pengenal acak satu-arah (<em>cryptographic hash</em>) yang tidak menyimpan alamat IP mentah Anda secara permanen pada data publik.</li>
       </ul>
 
@@ -618,7 +619,7 @@ function renderDisclaimerBody(): string {
 function renderPrivacyBodyEn(): string {
   return `
     <article class="doc-card">
-      <p class="updated-badge">Last updated: December 22, 2026</p>
+      <p class="updated-badge">Last updated: December 25, 2026</p>
       <p>
         This Privacy Policy explains how <strong>komen.web.id</strong> (operated by Andreas Wikan)
         collects, processes, and safeguards information when you visit our main website or interact with our commenting service.
@@ -627,7 +628,8 @@ function renderPrivacyBodyEn(): string {
       <h2>1. Information We Process</h2>
       <ul class="doc-list">
         <li><strong>Comment &amp; Contact Submissions:</strong> When readers post a comment or message via our <a href="/kontak">Contact</a> page, we store the display name, message content, and optional private contact details (such as email, WhatsApp, or social handle) if provided.</li>
-        <li><strong>Technical &amp; Security Metadata:</strong> Our edge servers process standard technical metadata (such as browser user-agent, access timestamp, and host domain) to ensure service reliability, fight spam, and enforce rate limiting.</li>
+        <li><strong>Pseudonymous Technical Telemetry (Indonesia PDP Law No. 27/2022):</strong> For aggregate device insights, anti-spam defense, and reliability, we process minimized pseudonymous data: (a) a <strong>one-way network digest</strong> (<code>network_hash</code>, truncated 8-byte <em>HMAC-SHA256</em> with a server-side secret salt over the <code>/24</code> IPv4 or <code>/64</code> IPv6 prefix across all countries — raw IP addresses are <strong>never stored</strong> in the database), (b) <strong>city &amp; country code</strong> from Cloudflare&apos;s edge, (c) a <strong>mobile-carrier flag</strong> (boolean without storing raw ASN numbers), and (d) <strong>screen width</strong> (<code>screen_w</code>) or bucketed screen-size range.</li>
+        <li><strong>Daily Aggregate Widget Counters:</strong> Opening the widget demo/code generator, copying/downloading a snippet, or approving comments in <a href="/kelola">/kelola</a> increments daily aggregate counters without storing full <em>User-Agent</em> strings or cross-site tracking cookies.</li>
         <li><strong>Like (Heart) Votes:</strong> To prevent duplicate votes without login accounts, the system creates a one-way cryptographic hash without exposing raw IP addresses publicly.</li>
       </ul>
 

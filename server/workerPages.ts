@@ -4700,6 +4700,7 @@ export function getWorkerAdminHTML(): string {
       <div class="tabs hidden" id="nav-controls">
         <button type="button" class="btn tab-active" id="tab-comments">Moderasi</button>
         <button type="button" class="btn" id="tab-domains">Domains</button>
+        <button type="button" class="btn" id="tab-telemetry">Telemetri</button>
         <button type="button" class="btn" id="tab-seeder">Seed Traction</button>
         <button type="button" class="btn" id="logout-btn">Keluar</button>
       </div>
@@ -4786,6 +4787,29 @@ export function getWorkerAdminHTML(): string {
             </thead>
             <tbody id="domains-body"></tbody>
           </table>
+        </div>
+      </div>
+
+      <div id="view-telemetry" class="hidden">
+        <div id="tel-salt-banner" class="card" style="padding:14px 18px;font-size:14.5px;margin-bottom:14px;">Memuat telemetri...</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <strong style="font-size:17px;">Ringkasan Telemetri Pseudonim (D1 v2)</strong>
+          <button type="button" class="btn" id="btn-refresh-tel">Muat Ulang</button>
+        </div>
+        <div id="tel-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:16px;">
+          <div class="card" style="padding:0;overflow-x:auto;margin:0;">
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;">A1. Jaringan Non-Seluler Bersama</div>
+            <table><thead><tr><th>network_hash</th><th>Tamu</th><th>Komentar</th><th>Kota</th></tr></thead><tbody id="tel-a1-body"></tbody></table>
+          </div>
+          <div class="card" style="padding:0;overflow-x:auto;margin:0;">
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;">A2. Sebaran Kota &amp; Negara</div>
+            <table><thead><tr><th>Negara</th><th>Kota</th><th style="text-align:right;">Komentar</th></tr></thead><tbody id="tel-a2-body"></tbody></table>
+          </div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div style="font-weight:700;font-size:15px;margin-bottom:10px;">A3 &amp; A4. Lebar Layar (Tamu vs Webmaster)</div>
+          <div id="tel-buckets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;"></div>
         </div>
       </div>
 
@@ -4953,16 +4977,65 @@ export function getWorkerAdminHTML(): string {
       function switchTab(name) {
         var isComments = name === 'comments';
         var isDomains = name === 'domains';
+        var isTelemetry = name === 'telemetry';
         var isSeeder = name === 'seeder';
         document.getElementById('view-comments').classList.toggle('hidden', !isComments);
         document.getElementById('view-domains').classList.toggle('hidden', !isDomains);
+        document.getElementById('view-telemetry').classList.toggle('hidden', !isTelemetry);
         document.getElementById('view-seeder').classList.toggle('hidden', !isSeeder);
         document.getElementById('tab-comments').classList.toggle('tab-active', isComments);
         document.getElementById('tab-domains').classList.toggle('tab-active', isDomains);
+        document.getElementById('tab-telemetry').classList.toggle('tab-active', isTelemetry);
         document.getElementById('tab-seeder').classList.toggle('tab-active', isSeeder);
-        if (isSeeder && seedTargets.length === 0) {
-          loadSeedTargets();
-        }
+        if (isTelemetry) loadTelemetry();
+        if (isSeeder && seedTargets.length === 0) loadSeedTargets();
+      }
+
+      function renderBucketList(title, rows, color) {
+        var max = 1;
+        (rows || []).forEach(function (r) { if (r.hits > max) max = r.hits; });
+        return '<div><div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--muted);">' + esc(title) + '</div>' +
+          (rows || []).map(function (r) {
+            var pct = r.hits > 0 ? Math.max(4, Math.round((r.hits / max) * 100)) : 0;
+            return '<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px;">' +
+              '<span style="width:104px;flex-shrink:0;">' + esc(r.label) + '</span>' +
+              '<div style="flex:1;height:9px;background:#f1f5f9;border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + color + ';"></div></div>' +
+              '<span class="mono" style="width:34px;text-align:right;font-weight:600;">' + esc(r.hits) + '</span></div>';
+          }).join('') + '</div>';
+      }
+
+      function loadTelemetry() {
+        var banner = document.getElementById('tel-salt-banner');
+        api('/api/admin/telemetry').then(function (res) {
+          if (!res.ok) throw new Error();
+          return res.json();
+        }).then(function (d) {
+          var s = d.summary || {};
+          banner.style.background = d.saltConfigured ? '#ecfdf5' : '#fffbeb';
+          banner.style.borderColor = d.saltConfigured ? '#a7f3d0' : '#fcd34d';
+          banner.style.color = d.saltConfigured ? '#065f46' : '#92400e';
+          banner.innerHTML = d.saltConfigured
+            ? '<strong>NETWORK_SALT aktif:</strong> HMAC-SHA256 (/24 IPv4, /64 IPv6, 8 byte) aktif untuk semua negara.'
+            : '<strong>NETWORK_SALT belum diatur:</strong> Tambahkan secret NETWORK_SALT di Cloudflare Worker (generator tersedia di /setup).';
+          var kpis = [['Komentar', s.totalComments], ['network_hash', s.withNetwork], ['Ada Kota', s.withCity], ['screen_w', s.withScreen], ['Seluler ID', s.mobileComments], ['widget_open', s.widgetOpens], ['widget_gen', s.widgetGenerates], ['approve', s.approves]];
+          document.getElementById('tel-kpis').innerHTML = kpis.map(function (k) {
+            return '<div class="stat" style="padding:12px 14px;"><div class="label" style="font-size:12px;">' + esc(k[0]) + '</div><div class="val" style="font-size:22px;">' + esc(k[1] || 0) + '</div></div>';
+          }).join('');
+          var a1 = d.cooccupancy || [];
+          document.getElementById('tel-a1-body').innerHTML = a1.length
+            ? a1.map(function (r) { return '<tr><td class="mono">' + esc(r.net) + '</td><td>' + esc(r.guests) + '</td><td>' + esc(r.comments) + '</td><td>' + esc(r.cities || '-') + '</td></tr>'; }).join('')
+            : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">Belum ada klaster.</td></tr>';
+          var a2 = d.cities || [];
+          document.getElementById('tel-a2-body').innerHTML = a2.length
+            ? a2.map(function (r) { return '<tr><td class="mono">' + esc(r.country_code || '-') + '</td><td>' + esc(r.city || '(Tidak diketahui)') + '</td><td style="text-align:right;font-weight:600;">' + esc(r.count) + '</td></tr>'; }).join('')
+            : '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:16px;">Belum ada data kota.</td></tr>';
+          var sb = d.screenBuckets || {};
+          document.getElementById('tel-buckets').innerHTML =
+            renderBucketList('Tamu (comments.screen_w)', sb.guest, '#2563eb') +
+            renderBucketList('Webmaster (events_daily)', sb.webmaster, '#059669');
+        }).catch(function () {
+          banner.innerHTML = 'Gagal memuat data telemetri.';
+        });
       }
 
       function renderStats() {
@@ -5133,7 +5206,9 @@ export function getWorkerAdminHTML(): string {
 
       document.getElementById('tab-comments').addEventListener('click', function () { switchTab('comments'); });
       document.getElementById('tab-domains').addEventListener('click', function () { switchTab('domains'); });
+      document.getElementById('tab-telemetry').addEventListener('click', function () { switchTab('telemetry'); });
       document.getElementById('tab-seeder').addEventListener('click', function () { switchTab('seeder'); });
+      document.getElementById('btn-refresh-tel').addEventListener('click', loadTelemetry);
       document.getElementById('refresh-btn').addEventListener('click', function () { loadAll(); });
       document.getElementById('filter-status').addEventListener('change', renderComments);
       document.getElementById('filter-domain').addEventListener('change', renderComments);
@@ -5584,27 +5659,32 @@ export function getWorkerAdminHTML(): string {
           var escSql = function (s) { return String(s || '').replace(/'/g, "''"); };
           var statements = [];
           var now = Date.now();
-          statements.push('-- Seed comments for https://' + dom + slug);
-          statements.push("INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_slug) VALUES ('" + escSql(dom) + "', '', 'auto', 1, 0, '" + escSql(slug) + "') ON CONFLICT(domain) DO UPDATE SET last_slug = excluded.last_slug;");
+          var stCode = status === 'approved' ? 1 : 0;
+          var eDom = escSql(dom);
+          var eSlug = escSql(slug);
+          statements.push('-- Seed comments (v2 normalized) for https://' + dom + slug);
+          statements.push("INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_slug) VALUES ('" + eDom + "', '', 'auto', 1, 0, '" + eSlug + "') ON CONFLICT(domain) DO UPDATE SET last_slug = excluded.last_slug;");
+          statements.push("INSERT OR IGNORE INTO pages (domain, slug) VALUES ('" + eDom + "', '" + eSlug + "');");
+          var pageSub = "(SELECT id FROM pages WHERE domain = '" + eDom + "' AND slug = '" + eSlug + "')";
 
           threads.forEach(function (t) {
             var author = escSql(t.author_name || (t.is_admin ? 'Admin' : 'Pembaca'));
             var content = escSql(t.content || '');
             var hours = Math.max(0.05, Number(t.hours_ago) || 12);
-            var iso = new Date(now - hours * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+            var tsSec = Math.floor((now - hours * 3600000) / 1000);
             var likes = Math.min(999, Math.max(0, parseInt(t.likes_count, 10) || 0));
             var isAdmin = t.is_admin ? 1 : 0;
-            statements.push("INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) VALUES ('" + escSql(dom) + "', '" + escSql(slug) + "', NULL, '" + author + "', '', '" + content + "', " + isAdmin + ", " + likes + ", '" + status + "', '" + iso + "');");
+            statements.push("INSERT INTO comments (page_id, parent_id, author_name, author_email, content, is_admin, likes_count, status_code, ts) VALUES (" + pageSub + ", NULL, '" + author + "', '', '" + content + "', " + isAdmin + ", " + likes + ", " + stCode + ", " + tsSec + ");");
 
             if (Array.isArray(t.replies)) {
               t.replies.forEach(function (r) {
                 var rAuthor = escSql(r.author_name || (r.is_admin ? 'Admin' : 'Pembaca'));
                 var rContent = escSql(r.content || '');
                 var rHours = Math.max(0.02, Number(r.hours_ago) || (hours * 0.65));
-                var rIso = new Date(now - rHours * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+                var rTsSec = Math.floor((now - rHours * 3600000) / 1000);
                 var rLikes = Math.min(999, Math.max(0, parseInt(r.likes_count, 10) || 0));
                 var rAdmin = r.is_admin ? 1 : 0;
-                statements.push("INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) VALUES ('" + escSql(dom) + "', '" + escSql(slug) + "', (SELECT MAX(id) FROM comments WHERE domain = '" + escSql(dom) + "' AND page_slug = '" + escSql(slug) + "' AND parent_id IS NULL), '" + rAuthor + "', '', '" + rContent + "', " + rAdmin + ", " + rLikes + ", '" + status + "', '" + rIso + "');");
+                statements.push("INSERT INTO comments (page_id, parent_id, author_name, author_email, content, is_admin, likes_count, status_code, ts) VALUES (" + pageSub + ", (SELECT MAX(id) FROM comments WHERE page_id = " + pageSub + " AND parent_id IS NULL), '" + rAuthor + "', '', '" + rContent + "', " + rAdmin + ", " + rLikes + ", " + stCode + ", " + rTsSec + ");");
               });
             }
           });

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Globe, Home, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
+import { Activity, BookOpen, Globe, Home, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
 import { WidgetPreview } from './components/WidgetPreview';
 import { ModerationPanel } from './components/ModerationPanel';
+import { TelemetryPanel } from './components/TelemetryPanel';
 import { CommentSeederPanel } from './components/CommentSeederPanel';
 import { DomainsPanel } from './components/DomainsPanel';
 import { SetupGuidePanel } from './components/SetupGuidePanel';
@@ -19,6 +20,7 @@ const INITIAL_STATS: AdminStats = {
 
 function getInitialTab(): TabKey {
   const path = window.location.pathname;
+  if (path.startsWith('/adminkomen/telemetry')) return 'telemetry';
   if (path.startsWith('/adminkomen')) return 'admin';
   if (path.startsWith('/seeder')) return 'seeder';
   if (path.startsWith('/domains')) return 'domains';
@@ -188,6 +190,7 @@ export default function App() {
     const urlMap: Record<TabKey, string> = {
       preview: '/preview',
       admin: '/adminkomen',
+      telemetry: '/adminkomen/telemetry',
       seeder: '/seeder',
       domains: '/domains',
       setup: '/setup',
@@ -300,6 +303,7 @@ export default function App() {
   const navItems: Array<{ key: TabKey; label: string; icon: typeof MessageSquare; badge?: number }> = [
     { key: 'preview', label: isEn ? 'Widget Preview' : 'Pratinjau Widget', icon: MessageSquare },
     { key: 'admin', label: isEn ? 'Moderation' : 'Moderasi', icon: Shield, badge: stats.pending || undefined },
+    { key: 'telemetry', label: isEn ? 'Telemetry' : 'Telemetri', icon: Activity },
     { key: 'seeder', label: 'Seed Traction', icon: Sparkles },
     { key: 'domains', label: isEn ? 'Domains' : 'Domain', icon: Globe },
     { key: 'footer', label: isEn ? 'Footer Manager' : 'Kelola Footer', icon: LayoutTemplate },
@@ -464,6 +468,16 @@ export default function App() {
             onRefresh={() => void loadAdminData()}
             onAction={handleModerationAction}
             onPurgeCache={handlePurgeCache}
+          />
+        )}
+
+        {tab === 'telemetry' && (
+          <TelemetryPanel
+            authRequired={config.authRequired}
+            adminToken={adminToken}
+            authError={authError}
+            onSaveToken={handleSaveToken}
+            lang={siteLang}
           />
         )}
 

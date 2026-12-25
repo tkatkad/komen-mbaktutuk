@@ -1162,7 +1162,8 @@ export function getEmbedFrameTemplate(): string {
               content: content,
               honeypot: honeypot,
               turnstile_token: tsToken,
-              lang: lang
+              lang: lang,
+              screen_w: (window.screen && window.screen.width) || null
             })
           })
             .then(function (res) {

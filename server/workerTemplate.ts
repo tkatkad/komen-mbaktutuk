@@ -13,7 +13,7 @@ import { getOwnerManageHTML } from './ownerPage.ts';
 import { getServiceWorkerScript, getWebPushRuntimeSnippet } from './webPush.ts';
 import { ADSENSE_ADS_TXT, FAVICON_ICO_BASE64 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v10';
+export const WORKER_VERSION = '2026.12.24-v11';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -83,33 +83,134 @@ export function getCloudflareWorkerSource(): string {
 const WORKER_VERSION = ${JSON.stringify(WORKER_VERSION)};
 const HERO_IMAGES = ${heroImagesMapLiteral};
 
-let schemaReady = false;
+const MOBILE_ASNS_DEFAULT = new Set([139994, 23693, 4761, 4764, 24203, 17974]);
+const V_COMMENTS_SQL =
+  "CREATE VIEW IF NOT EXISTS v_comments AS " +
+  "SELECT c.id, p.domain, p.slug AS page_slug, c.page_id, c.parent_id, c.author_name, c.author_email, c.content, " +
+  "c.is_admin, c.likes_count, CASE WHEN c.status_code = 1 THEN 'approved' ELSE 'pending' END AS status, c.status_code, " +
+  "c.ts, datetime(c.ts, 'unixepoch') AS created_at, c.city_id, ci.name AS city, ci.country_code, " +
+  "CASE WHEN c.network_hash IS NOT NULL AND length(c.network_hash) > 0 THEN hex(c.network_hash) ELSE NULL END AS network_hash_hex, " +
+  "(c.flags & 1) AS is_mobile, ((c.flags >> 1) & 1) AS screen_from_client, c.screen_w " +
+  "FROM comments c INNER JOIN pages p ON p.id = c.page_id LEFT JOIN cities ci ON ci.id = c.city_id";
 
+function hexToBytes(hex) {
+  const s = String(hex || "").trim();
+  if (!/^[0-9a-fA-F]+$/.test(s) || s.length % 2 !== 0) return null;
+  const out = new Uint8Array(s.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function getIpPrefix(ip) {
+  const raw = String(ip || "").split(",")[0].trim().toLowerCase();
+  if (!raw) return "";
+  if (raw.includes(":")) {
+    const parts = raw.split(":");
+    const out = [];
+    for (let i = 0; i < 4; i++) out.push((parts[i] || "0").padStart(4, "0"));
+    return out.join(":") + "::/64";
+  }
+  const oct = raw.split(".");
+  if (oct.length >= 3) return oct.slice(0, 3).join(".") + ".0/24";
+  return "";
+}
+
+function getMobileAsnSet(env) {
+  const custom = String((env && env.MOBILE_ASNS) || "").trim();
+  if (!custom) return MOBILE_ASNS_DEFAULT;
+  const s = new Set(MOBILE_ASNS_DEFAULT);
+  for (const part of custom.split(",")) {
+    const n = parseInt(part.trim(), 10);
+    if (Number.isFinite(n) && n > 0) s.add(n);
+  }
+  return s;
+}
+
+async function computeNetworkHashBytes(env, ip) {
+  const salt = String((env && env.NETWORK_SALT) || "").trim();
+  if (!salt) return null;
+  const prefix = getIpPrefix(ip);
+  if (!prefix) return null;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(prefix));
+  return new Uint8Array(sig).slice(0, 8);
+}
+
+function parseScreenW(val) {
+  const n = Math.round(Number(val));
+  return Number.isFinite(n) && n >= 100 && n <= 10000 ? n : null;
+}
+
+function screenBucket(w) {
+  if (w == null || !Number.isFinite(w)) return -1;
+  if (w < 360) return 0;
+  if (w < 480) return 1;
+  if (w < 768) return 2;
+  if (w < 1024) return 3;
+  if (w < 1440) return 4;
+  return 5;
+}
+
+function dayKeyUtc(tsSec) {
+  const d = new Date((tsSec || Math.floor(Date.now() / 1000)) * 1000);
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
+function extractCfGeo(request, env) {
+  const cf = request.cf || {};
+  const country = String(cf.country || "").trim().toUpperCase().slice(0, 2);
+  const city = String(cf.city || "").trim().slice(0, 80);
+  const asn = Number(cf.asn || 0);
+  const isMobile = asn > 0 && getMobileAsnSet(env).has(asn) ? 1 : 0;
+  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "";
+  return { country, city, isMobile, ip };
+}
+
+async function getOrCreateCityId(env, city, country) {
+  const cName = String(city || "").trim().slice(0, 80);
+  const cCode = String(country || "").trim().toUpperCase().slice(0, 2);
+  if (!cName && !cCode) return null;
+  await env.DB.prepare("INSERT OR IGNORE INTO cities (name, country_code) VALUES (?, ?)").bind(cName, cCode).run();
+  const row = await env.DB.prepare("SELECT id FROM cities WHERE name = ? AND country_code = ?").bind(cName, cCode).first();
+  return row ? Number(row.id) : null;
+}
+
+async function getOrCreatePageId(env, domain, slug) {
+  const cleanDom = normalizeDomain(domain);
+  const cleanSlug = String(slug || "/").trim().slice(0, 200) || "/";
+  await env.DB.prepare("INSERT OR IGNORE INTO pages (domain, slug) VALUES (?, ?)").bind(cleanDom, cleanSlug).run();
+  const row = await env.DB.prepare("SELECT id FROM pages WHERE domain = ? AND slug = ?").bind(cleanDom, cleanSlug).first();
+  return row ? Number(row.id) : null;
+}
+
+async function recordEventDaily(env, request, contextCode, domain, rawScreenW) {
+  try {
+    await ensureSchema(env);
+    const { country, city, isMobile: _m, ip } = extractCfGeo(request, env);
+    const cityId = (await getOrCreateCityId(env, city, country)) || 0;
+    const netBytes = (await computeNetworkHashBytes(env, ip)) || new Uint8Array(0);
+    const sw = parseScreenW(rawScreenW);
+    const bucket = screenBucket(sw);
+    const day = dayKeyUtc();
+    const cleanDom = normalizeDomain(domain || "komen.web.id") || "komen.web.id";
+    await env.DB.prepare(
+      "INSERT INTO events_daily (day, context, domain, city_id, network_hash, screen_bucket, hits) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 1) " +
+      "ON CONFLICT(day, context, domain, city_id, network_hash, screen_bucket) DO UPDATE SET hits = hits + 1"
+    ).bind(day, Number(contextCode), cleanDom, cityId, netBytes, bucket).run();
+  } catch (_e) {
+    // Non-fatal telemetry failure
+  }
+}
+
+let schemaReady = false;
 async function ensureSchema(env) {
   if (schemaReady) return;
   await env.DB.batch([
-    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      domain TEXT NOT NULL,
-      page_slug TEXT NOT NULL,
-      parent_id INTEGER DEFAULT NULL,
-      author_name TEXT NOT NULL,
-      author_email TEXT DEFAULT '',
-      content TEXT NOT NULL,
-      is_admin INTEGER DEFAULT 0,
-      likes_count INTEGER DEFAULT 0,
-      status TEXT DEFAULT 'pending',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
-    )\`),
-    env.DB.prepare(\`CREATE INDEX IF NOT EXISTS idx_domain_slug_status ON comments(domain, page_slug, status)\`),
-    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comment_likes (
-      comment_id INTEGER NOT NULL,
-      voter_hash TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (comment_id, voter_hash),
-      FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
-    )\`),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS cities (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '', country_code TEXT NOT NULL DEFAULT '', UNIQUE(name, country_code))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pages (id INTEGER PRIMARY KEY AUTOINCREMENT, domain TEXT NOT NULL, slug TEXT NOT NULL, UNIQUE(domain, slug))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS events_daily (day INTEGER NOT NULL, context INTEGER NOT NULL, domain TEXT NOT NULL, city_id INTEGER NOT NULL DEFAULT 0, network_hash BLOB NOT NULL DEFAULT X'', screen_bucket INTEGER NOT NULL DEFAULT -1, hits INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (day, context, domain, city_id, network_hash, screen_bucket)) WITHOUT ROWID"),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS domains (
       domain TEXT PRIMARY KEY,
       label TEXT DEFAULT '',
@@ -130,7 +231,7 @@ async function ensureSchema(env) {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       expires_at DATETIME NOT NULL
     )\`),
-    env.DB.prepare(\`CREATE INDEX IF NOT EXISTS idx_owner_sessions_domain ON owner_sessions(domain)\`),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_owner_sessions_domain ON owner_sessions(domain)"),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS push_subscriptions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       domain TEXT NOT NULL,
@@ -139,16 +240,11 @@ async function ensureSchema(env) {
       auth TEXT NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )\`),
-    env.DB.prepare(\`CREATE INDEX IF NOT EXISTS idx_push_subs_domain ON push_subscriptions(domain)\`),
-    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    )\`),
-    env.DB.prepare(\`INSERT OR IGNORE INTO settings (key, value) VALUES ('enforce_whitelist', '0')\`)
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_push_subs_domain ON push_subscriptions(domain)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+    env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('enforce_whitelist', '0')")
   ]);
-  // Safe auto-migration for existing D1 databases created before owner verification, tracking & likes
   for (const sql of [
-    "ALTER TABLE comments ADD COLUMN likes_count INTEGER DEFAULT 0",
     "ALTER TABLE domains ADD COLUMN verify_code TEXT DEFAULT ''",
     "ALTER TABLE domains ADD COLUMN is_verified INTEGER DEFAULT 0",
     "ALTER TABLE domains ADD COLUMN verified_at DATETIME DEFAULT NULL",
@@ -157,12 +253,137 @@ async function ensureSchema(env) {
     "ALTER TABLE domains ADD COLUMN show_public INTEGER DEFAULT 0",
     "ALTER TABLE domains ADD COLUMN hit_count INTEGER DEFAULT 0"
   ]) {
-    try {
-      await env.DB.prepare(sql).run();
-    } catch (_e) {
-      // Column already exists
+    try { await env.DB.prepare(sql).run(); } catch (_e) {}
+  }
+
+  // Check if comments exists and whether it is legacy (has page_slug)
+  const infoRes = await env.DB.prepare("PRAGMA table_info(comments)").all();
+  const cols = new Set(((infoRes && infoRes.results) || []).map((r) => String(r.name || "")));
+
+  if (cols.size === 0) {
+    await env.DB.batch([
+      env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        page_id INTEGER NOT NULL,
+        parent_id INTEGER DEFAULT NULL,
+        author_name TEXT NOT NULL,
+        author_email TEXT DEFAULT '',
+        content TEXT NOT NULL,
+        is_admin INTEGER DEFAULT 0,
+        likes_count INTEGER DEFAULT 0,
+        status_code INTEGER NOT NULL DEFAULT 0,
+        ts INTEGER NOT NULL,
+        city_id INTEGER DEFAULT NULL,
+        network_hash BLOB DEFAULT NULL,
+        flags INTEGER NOT NULL DEFAULT 0,
+        screen_w INTEGER DEFAULT NULL,
+        FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE,
+        FOREIGN KEY (page_id) REFERENCES pages(id),
+        FOREIGN KEY (city_id) REFERENCES cities(id)
+      )\`),
+      env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comment_likes (
+        comment_id INTEGER NOT NULL,
+        voter_hash TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (comment_id, voter_hash),
+        FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+      )\`)
+    ]);
+  } else if (cols.has("page_slug")) {
+    // Safe automatic migration from legacy comments (+ optional 5 telemetry columns) to normalized v2
+    const selCity = cols.has("city") ? "c.city" : "''";
+    const selCountry = cols.has("country_code") ? "c.country_code" : "''";
+    const selNet = cols.has("network_hash") ? "c.network_hash" : "NULL";
+    const selMob = cols.has("is_mobile") ? "COALESCE(c.is_mobile, 0)" : "0";
+    const selSw = cols.has("screen_w") ? "c.screen_w" : "NULL";
+    const selLikes = cols.has("likes_count") ? "COALESCE(c.likes_count, 0)" : "0";
+
+    const legacyRowsRes = await env.DB.prepare(
+      "SELECT c.id, c.domain, c.page_slug, c.parent_id, c.author_name, COALESCE(c.author_email, '') AS author_email, " +
+      "c.content, COALESCE(c.is_admin, 0) AS is_admin, " + selLikes + " AS likes_count, c.status, c.created_at, " +
+      selCity + " AS city, " + selCountry + " AS country_code, " + selNet + " AS network_hash, " + selMob + " AS is_mobile, " + selSw + " AS screen_w " +
+      "FROM comments c ORDER BY c.id ASC"
+    ).all();
+    const legacyRows = (legacyRowsRes && legacyRowsRes.results) || [];
+
+    const likesInfo = await env.DB.prepare("PRAGMA table_info(comment_likes)").all();
+    let legacyLikes = [];
+    if (likesInfo && likesInfo.results && likesInfo.results.length > 0) {
+      const lr = await env.DB.prepare("SELECT comment_id, voter_hash, created_at FROM comment_likes").all();
+      legacyLikes = (lr && lr.results) || [];
+    }
+
+    await env.DB.prepare(\`CREATE TABLE IF NOT EXISTS comments_v2 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      page_id INTEGER NOT NULL,
+      parent_id INTEGER DEFAULT NULL,
+      author_name TEXT NOT NULL,
+      author_email TEXT DEFAULT '',
+      content TEXT NOT NULL,
+      is_admin INTEGER DEFAULT 0,
+      likes_count INTEGER DEFAULT 0,
+      status_code INTEGER NOT NULL DEFAULT 0,
+      ts INTEGER NOT NULL,
+      city_id INTEGER DEFAULT NULL,
+      network_hash BLOB DEFAULT NULL,
+      flags INTEGER NOT NULL DEFAULT 0,
+      screen_w INTEGER DEFAULT NULL,
+      FOREIGN KEY (parent_id) REFERENCES comments_v2(id) ON DELETE CASCADE,
+      FOREIGN KEY (page_id) REFERENCES pages(id),
+      FOREIGN KEY (city_id) REFERENCES cities(id)
+    )\`).run();
+    await env.DB.prepare("DELETE FROM comments_v2").run();
+
+    for (const r of legacyRows) {
+      const pid = await getOrCreatePageId(env, r.domain, r.page_slug);
+      const cid = await getOrCreateCityId(env, r.city, r.country_code);
+      const statusCode = r.status === "approved" ? 1 : 0;
+      const parsedMs = r.created_at ? Date.parse(String(r.created_at).replace(" ", "T") + (String(r.created_at).includes("Z") ? "" : "Z")) : NaN;
+      const ts = Number.isFinite(parsedMs) ? Math.floor(parsedMs / 1000) : Math.floor(Date.now() / 1000);
+      const netBlob = r.network_hash instanceof Uint8Array
+        ? r.network_hash
+        : (typeof r.network_hash === "string" && r.network_hash.length === 16 ? hexToBytes(r.network_hash) : null);
+      const sw = parseScreenW(r.screen_w);
+      const flags = (Number(r.is_mobile) ? 1 : 0) | (sw != null ? 2 : 0);
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO comments_v2 (id, page_id, parent_id, author_name, author_email, content, is_admin, likes_count, status_code, ts, city_id, network_hash, flags, screen_w) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        Number(r.id), pid, r.parent_id ? Number(r.parent_id) : null, String(r.author_name || ""), String(r.author_email || ""),
+        String(r.content || ""), Number(r.is_admin) ? 1 : 0, Number(r.likes_count) || 0, statusCode, ts, cid, netBlob, flags, sw
+      ).run();
+    }
+
+    await env.DB.batch([
+      env.DB.prepare("DROP TABLE IF EXISTS comment_likes"),
+      env.DB.prepare("DROP TABLE comments"),
+      env.DB.prepare("ALTER TABLE comments_v2 RENAME TO comments"),
+      env.DB.prepare(\`CREATE TABLE comment_likes (
+        comment_id INTEGER NOT NULL,
+        voter_hash TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (comment_id, voter_hash),
+        FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
+      )\`)
+    ]);
+    for (const l of legacyLikes) {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO comment_likes (comment_id, voter_hash, created_at) VALUES (?, ?, ?)"
+      ).bind(Number(l.comment_id), String(l.voter_hash), String(l.created_at || "")).run();
     }
   }
+
+  // Drop obsolete empty visitor_events table, build lean indexes & v_comments view
+  await env.DB.batch([
+    env.DB.prepare("DROP INDEX IF EXISTS idx_domain_slug_status"),
+    env.DB.prepare("DROP INDEX IF EXISTS idx_events_net"),
+    env.DB.prepare("DROP TABLE IF EXISTS visitor_events"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_comments_page_status ON comments(page_id, status_code, ts)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_comments_net ON comments(network_hash) WHERE network_hash IS NOT NULL"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_comments_ts ON comments(ts)"),
+    env.DB.prepare("DROP VIEW IF EXISTS v_comments"),
+    env.DB.prepare(V_COMMENTS_SQL)
+  ]);
   schemaReady = true;
 }
 
@@ -390,7 +611,7 @@ export default {
               "  COUNT(*) AS comment_count, " +
               "  COALESCE(SUM(COALESCE(c.likes_count, 0)), 0) AS total_likes, " +
               "  MAX(c.created_at) AS last_comment_at " +
-              "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
+              "FROM v_comments c INNER JOIN domains d ON d.domain = c.domain " +
               "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
               "  AND COALESCE(d.default_lang, 'auto') IN (?, 'auto', '') " +
               "GROUP BY c.domain, c.page_slug " +
@@ -398,7 +619,7 @@ export default {
             ).bind(trendLang).all(),
             env.DB.prepare(
               "SELECT c.domain, COALESCE(d.label, '') AS label, COUNT(*) AS comment_count, COUNT(DISTINCT c.page_slug) AS page_count " +
-              "FROM comments c INNER JOIN domains d ON d.domain = c.domain " +
+              "FROM v_comments c INNER JOIN domains d ON d.domain = c.domain " +
               "WHERE c.status = 'approved' AND d.show_public = 1 AND d.is_active = 1 " +
               "  AND COALESCE(d.default_lang, 'auto') IN (?, 'auto', '') " +
               "GROUP BY c.domain " +
@@ -439,14 +660,14 @@ export default {
         const startIdx = (activePage - 1) * perPage;
         const sliceItems = sortedItems.slice(startIdx, startIdx + perPage);
         const quoteOrder = sortParam === "latest"
-          ? "ORDER BY created_at DESC LIMIT 5"
-          : "ORDER BY COALESCE(likes_count, 0) DESC, created_at DESC LIMIT 5";
+          ? "ORDER BY ts DESC LIMIT 5"
+          : "ORDER BY COALESCE(likes_count, 0) DESC, ts DESC LIMIT 5";
 
         const itemsWithQuotes = await Promise.all(sliceItems.map(async (u) => {
           try {
             const cRes = await env.DB.prepare(
               "SELECT id, author_name, content, COALESCE(likes_count, 0) AS likes_count, is_admin, created_at " +
-              "FROM comments WHERE domain = ? AND page_slug = ? AND status = 'approved' " +
+              "FROM v_comments WHERE domain = ? AND page_slug = ? AND status = 'approved' " +
               quoteOrder
             ).bind(u.domain, u.page_slug).all();
             return { ...u, top_comments: cRes && cRes.results ? cRes.results : [] };
@@ -723,10 +944,10 @@ export default {
         }
 
         const countsRow = await env.DB.prepare(
-          \`SELECT SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS totalComments,
-                  SUM(CASE WHEN status = 'approved' AND parent_id IS NULL THEN 1 ELSE 0 END) AS totalRoots,
-                  SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pendingCount
-           FROM comments
+          \`SELECT SUM(CASE WHEN status_code = 1 THEN 1 ELSE 0 END) AS totalComments,
+                  SUM(CASE WHEN status_code = 1 AND parent_id IS NULL THEN 1 ELSE 0 END) AS totalRoots,
+                  SUM(CASE WHEN status_code = 0 THEN 1 ELSE 0 END) AS pendingCount
+           FROM v_comments
            WHERE domain = ? AND page_slug = ?\`
         ).bind(domain, slug).first();
 
@@ -738,9 +959,9 @@ export default {
 
         const rootsRes = await env.DB.prepare(
           \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, created_at
-           FROM comments
-           WHERE domain = ? AND page_slug = ? AND status = 'approved' AND parent_id IS NULL
-           ORDER BY created_at ASC
+           FROM v_comments
+           WHERE domain = ? AND page_slug = ? AND status_code = 1 AND parent_id IS NULL
+           ORDER BY ts ASC
            LIMIT ? OFFSET ?\`
         ).bind(domain, slug, limit, offset).all();
 
@@ -751,9 +972,9 @@ export default {
           const rootIds = pageRoots.map((r) => r.id);
           const repliesRes = await env.DB.prepare(
             \`SELECT id, parent_id, author_name, content, is_admin, COALESCE(likes_count, 0) AS likes_count, created_at
-             FROM comments
-             WHERE domain = ? AND page_slug = ? AND status = 'approved' AND parent_id IN (\${placeholders})
-             ORDER BY created_at ASC\`
+             FROM v_comments
+             WHERE domain = ? AND page_slug = ? AND status_code = 1 AND parent_id IN (\${placeholders})
+             ORDER BY ts ASC\`
           ).bind(domain, slug, ...rootIds).all();
           pageReplies = repliesRes.results || [];
         }
@@ -810,7 +1031,7 @@ export default {
           return jsonResponse({ error: "Invalid comment id" }, 400, corsHeaders);
         }
         const row = await env.DB.prepare(
-          "SELECT id, domain, page_slug, COALESCE(likes_count, 0) AS likes_count FROM comments WHERE id = ? AND status = 'approved'"
+          "SELECT id, domain, page_slug, COALESCE(likes_count, 0) AS likes_count FROM v_comments WHERE id = ? AND status_code = 1"
         ).bind(cid).first();
         if (!row) {
           return jsonResponse({ error: "Comment not found" }, 404, corsHeaders);
@@ -843,10 +1064,22 @@ export default {
         return jsonResponse({ liked, likes_count: Number((updated && updated.likes_count) || 0) }, 200, corsHeaders);
       }
 
+      // 4c. Public lightweight webmaster telemetry beacon (events_daily, no raw IP/UA/ASN)
+      if (path === "/api/event" && request.method === "POST") {
+        let ev = {};
+        try { ev = await request.json(); } catch (_e) {}
+        const ctxMap = { widget_open: 0, widget_generate: 1 };
+        const ctxCode = Object.prototype.hasOwnProperty.call(ctxMap, ev.context) ? ctxMap[ev.context] : -1;
+        if (ctxCode >= 0) {
+          ctx.waitUntil(recordEventDaily(env, request, ctxCode, ev.domain || "komen.web.id", ev.screen_w));
+        }
+        return new Response(null, { status: 204, headers: corsHeaders });
+      }
+
       // 5. Submit Comment
       if (path === "/api/comments" && request.method === "POST") {
         const body = await request.json();
-        const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang } = body;
+        const { domain, slug, parent_id, name, email, content, honeypot, turnstile_token, lang, screen_w } = body;
         const isEn = lang === "en";
 
         if (honeypot) {
@@ -899,10 +1132,18 @@ export default {
           }
         }
 
+        const pageId = await getOrCreatePageId(env, cleanDomain, cleanSlug);
+        const geo = extractCfGeo(request, env);
+        const cityId = await getOrCreateCityId(env, geo.city, geo.country);
+        const netBytes = await computeNetworkHashBytes(env, geo.ip);
+        const sw = parseScreenW(screen_w);
+        const flags = (geo.isMobile ? 1 : 0) | (sw != null ? 2 : 0);
+        const tsNow = Math.floor(Date.now() / 1000);
+
         const insertRes = await env.DB.prepare(
-          \`INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, status)
-           VALUES (?, ?, ?, ?, ?, ?, 'pending')\`
-        ).bind(cleanDomain, cleanSlug, finalParentId, cleanName, cleanEmail, cleanContent).run();
+          \`INSERT INTO comments (page_id, parent_id, author_name, author_email, content, status_code, ts, city_id, network_hash, flags, screen_w)
+           VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)\`
+        ).bind(pageId, finalParentId, cleanName, cleanEmail, cleanContent, tsNow, cityId, netBytes, flags, sw).run();
 
         const newId = insertRes.meta.last_row_id;
         const alertPayload = { id: newId, domain: cleanDomain, slug: cleanSlug, name: cleanName, contact: cleanEmail.slice(0, 120), content: cleanContent, lang: isEn ? "EN" : "ID" };
@@ -932,10 +1173,10 @@ export default {
         if (update.callback_query) {
           const cb = update.callback_query;
           const [action, commentId] = String(cb.data || "").split(":");
-          const target = await env.DB.prepare("SELECT domain, page_slug FROM comments WHERE id = ?").bind(commentId).first();
+          const target = await env.DB.prepare("SELECT domain, page_slug FROM v_comments WHERE id = ?").bind(commentId).first();
 
           if (action === "approve") {
-            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ?").bind(commentId).run();
+            await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(commentId).run();
             if (target) ctx.waitUntil(purgeCommentCache(url.origin, target.domain, target.page_slug));
             await answerTelegramCallback(env, cb, \`✅ Komentar #\${commentId} DISETUJUI & tayang!\`);
           } else if (action === "delete") {
@@ -1064,37 +1305,40 @@ export default {
         if (path === "/api/owner/comments" && request.method === "GET") {
           const { results } = await env.DB.prepare(
             \`SELECT id, domain, page_slug, parent_id, author_name, content, is_admin, status, created_at
-             FROM comments
+             FROM v_comments
              WHERE domain = ?
-             ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC
+             ORDER BY status_code ASC, ts DESC
              LIMIT 200\`
           ).bind(ownerSession.domain).all();
           return jsonResponse({ domain: ownerSession.domain, comments: results || [] }, 200, corsHeaders);
         }
 
         if (path === "/api/owner/action" && request.method === "POST") {
-          const { action, id, reply_content } = await request.json();
+          const { action, id, reply_content, screen_w } = await request.json();
           const commentId = Number(id);
           const existing = await env.DB.prepare(
-            "SELECT id, domain, page_slug, parent_id FROM comments WHERE id = ? AND domain = ?"
+            "SELECT id, page_id, domain, page_slug, parent_id FROM v_comments WHERE id = ? AND domain = ?"
           ).bind(commentId, ownerSession.domain).first();
           if (!existing) {
             return jsonResponse({ error: "Komentar tidak ditemukan pada domain Anda." }, 404, corsHeaders);
           }
 
           if (action === "approve") {
-            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ? AND domain = ?").bind(commentId, ownerSession.domain).run();
+            await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(commentId).run();
+            ctx.waitUntil(recordEventDaily(env, request, 2, ownerSession.domain, screen_w));
           } else if (action === "delete") {
-            await env.DB.prepare("DELETE FROM comments WHERE domain = ? AND (id = ? OR parent_id = ?)").bind(ownerSession.domain, commentId, commentId).run();
+            await env.DB.prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?").bind(commentId, commentId).run();
           } else if (action === "reply") {
             const text = String(reply_content || "").trim();
             if (!text) return jsonResponse({ error: "Balasan wajib diisi." }, 400, corsHeaders);
-            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ? AND domain = ?").bind(commentId, ownerSession.domain).run();
+            await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(commentId).run();
             const targetParent = existing.parent_id ? existing.parent_id : existing.id;
+            const tsNow = Math.floor(Date.now() / 1000);
             await env.DB.prepare(
-              \`INSERT INTO comments (domain, page_slug, parent_id, author_name, content, is_admin, status)
-               VALUES (?, ?, ?, 'Admin', ?, 1, 'approved')\`
-            ).bind(ownerSession.domain, existing.page_slug, targetParent, text).run();
+              \`INSERT INTO comments (page_id, parent_id, author_name, content, is_admin, status_code, ts)
+               VALUES (?, ?, 'Admin', ?, 1, 1, ?)\`
+            ).bind(existing.page_id, targetParent, text, tsNow).run();
+            ctx.waitUntil(recordEventDaily(env, request, 2, ownerSession.domain, screen_w));
           } else {
             return jsonResponse({ error: "Aksi tidak dikenal." }, 400, corsHeaders);
           }
@@ -1150,29 +1394,99 @@ export default {
 
         if (path === "/api/admin/list" && request.method === "GET") {
           const { results } = await env.DB.prepare(
-            "SELECT * FROM comments ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 200"
+            "SELECT * FROM v_comments ORDER BY status_code ASC, ts DESC LIMIT 200"
           ).all();
           const enforceWhitelist = await getWhitelistFlag(env);
           return jsonResponse({ comments: results, enforceWhitelist }, 200, corsHeaders);
         }
 
+        if (path === "/api/admin/telemetry" && request.method === "GET") {
+          const [sumRes, a1Res, a2Res, a3CommentRes, a3EventRes] = await Promise.all([
+            env.DB.prepare(
+              "SELECT COUNT(*) AS totalComments, " +
+              "SUM(CASE WHEN network_hash IS NOT NULL AND length(network_hash) > 0 THEN 1 ELSE 0 END) AS withNetwork, " +
+              "SUM(CASE WHEN city_id IS NOT NULL THEN 1 ELSE 0 END) AS withCity, " +
+              "SUM(CASE WHEN screen_w IS NOT NULL THEN 1 ELSE 0 END) AS withScreen, " +
+              "SUM(CASE WHEN (flags & 1) = 1 THEN 1 ELSE 0 END) AS mobileComments " +
+              "FROM comments"
+            ).first(),
+            env.DB.prepare(
+              "SELECT hex(c.network_hash) AS net, COUNT(DISTINCT lower(trim(c.author_email))) AS guests, " +
+              "COUNT(*) AS comments, GROUP_CONCAT(DISTINCT ci.name) AS cities " +
+              "FROM comments c LEFT JOIN cities ci ON ci.id = c.city_id " +
+              "WHERE (c.flags & 1) = 0 AND c.network_hash IS NOT NULL AND length(c.network_hash) > 0 " +
+              "AND c.author_email IS NOT NULL AND trim(c.author_email) != '' " +
+              "GROUP BY c.network_hash HAVING guests > 1 ORDER BY guests DESC, comments DESC LIMIT 50"
+            ).all(),
+            env.DB.prepare(
+              "SELECT ci.country_code, ci.name AS city, COUNT(*) AS count " +
+              "FROM comments c INNER JOIN cities ci ON ci.id = c.city_id " +
+              "GROUP BY ci.country_code, ci.name ORDER BY count DESC LIMIT 30"
+            ).all(),
+            env.DB.prepare(
+              "SELECT CASE " +
+              "WHEN screen_w IS NULL THEN -1 WHEN screen_w < 360 THEN 0 WHEN screen_w < 480 THEN 1 " +
+              "WHEN screen_w < 768 THEN 2 WHEN screen_w < 1024 THEN 3 WHEN screen_w < 1440 THEN 4 ELSE 5 END AS bucket, " +
+              "COUNT(*) AS hits FROM comments GROUP BY bucket"
+            ).all(),
+            env.DB.prepare(
+              "SELECT context, screen_bucket AS bucket, SUM(hits) AS hits FROM events_daily GROUP BY context, screen_bucket"
+            ).all()
+          ]);
+          const evTotals = await env.DB.prepare(
+            "SELECT context, SUM(hits) AS hits FROM events_daily GROUP BY context"
+          ).all();
+          const bucketLabels = { "-1": "Tidak diketahui", "0": "< 360 px", "1": "360–479 px", "2": "480–767 px", "3": "768–1023 px", "4": "1024–1439 px", "5": "≥ 1440 px" };
+          const mapBuckets = (rows) => {
+            const m = {};
+            for (const r of rows || []) m[String(r.bucket)] = (m[String(r.bucket)] || 0) + Number(r.hits || 0);
+            return Object.keys(bucketLabels).map((k) => ({ bucket: Number(k), label: bucketLabels[k], hits: m[k] || 0 }));
+          };
+          const evRows = (a3EventRes && a3EventRes.results) || [];
+          const wmBuckets = mapBuckets(evRows);
+          const guestBuckets = mapBuckets((a3CommentRes && a3CommentRes.results) || []);
+          const ctxMap = { 0: 0, 1: 0, 2: 0 };
+          for (const t of (evTotals && evTotals.results) || []) ctxMap[Number(t.context)] = Number(t.hits || 0);
+          return jsonResponse({
+            schemaVersion: 2,
+            saltConfigured: !!String(env.NETWORK_SALT || "").trim(),
+            summary: {
+              totalComments: Number((sumRes && sumRes.totalComments) || 0),
+              withNetwork: Number((sumRes && sumRes.withNetwork) || 0),
+              withCity: Number((sumRes && sumRes.withCity) || 0),
+              withScreen: Number((sumRes && sumRes.withScreen) || 0),
+              mobileComments: Number((sumRes && sumRes.mobileComments) || 0),
+              widgetOpens: ctxMap[0] || 0,
+              widgetGenerates: ctxMap[1] || 0,
+              approves: ctxMap[2] || 0,
+            },
+            cooccupancy: (a1Res && a1Res.results) || [],
+            cities: (a2Res && a2Res.results) || [],
+            screenBuckets: { guest: guestBuckets, webmaster: wmBuckets },
+          }, 200, corsHeaders);
+        }
+
         if (path === "/api/admin/action" && request.method === "POST") {
           const { action, id, domain, slug, reply_content } = await request.json();
-          const existing = await env.DB.prepare("SELECT domain, page_slug, parent_id FROM comments WHERE id = ?").bind(id).first();
+          const existing = await env.DB.prepare("SELECT page_id, domain, page_slug, parent_id FROM v_comments WHERE id = ?").bind(id).first();
           const targetDomain = domain || existing?.domain;
           const targetSlug = slug || existing?.page_slug;
 
           if (action === "approve") {
-            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ?").bind(id).run();
+            await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(id).run();
           } else if (action === "delete") {
             await env.DB.prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?").bind(id, id).run();
           } else if (action === "reply" && reply_content) {
-            await env.DB.prepare("UPDATE comments SET status = 'approved' WHERE id = ?").bind(id).run();
+            await env.DB.prepare("UPDATE comments SET status_code = 1 WHERE id = ?").bind(id).run();
             const targetParent = existing?.parent_id ? existing.parent_id : id;
-            await env.DB.prepare(
-              \`INSERT INTO comments (domain, page_slug, parent_id, author_name, content, is_admin, status)
-               VALUES (?, ?, ?, 'Admin', ?, 1, 'approved')\`
-            ).bind(targetDomain, targetSlug, targetParent, String(reply_content).trim()).run();
+            const pid = (existing && existing.page_id) || (targetDomain && targetSlug ? await getOrCreatePageId(env, targetDomain, targetSlug) : null);
+            if (pid) {
+              const tsNow = Math.floor(Date.now() / 1000);
+              await env.DB.prepare(
+                \`INSERT INTO comments (page_id, parent_id, author_name, content, is_admin, status_code, ts)
+                 VALUES (?, ?, 'Admin', ?, 1, 1, ?)\`
+              ).bind(pid, targetParent, String(reply_content).trim(), tsNow).run();
+            }
           }
 
           if (targetDomain && targetSlug) {
@@ -1234,11 +1548,11 @@ export default {
         if (path === "/api/admin/seed-targets" && request.method === "GET") {
           const { results: commentRows } = await env.DB.prepare(
             "SELECT domain, page_slug, " +
-            "COUNT(CASE WHEN status = 'approved' THEN 1 END) AS approved_count, " +
-            "COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_count, " +
+            "COUNT(CASE WHEN status_code = 1 THEN 1 END) AS approved_count, " +
+            "COUNT(CASE WHEN status_code = 0 THEN 1 END) AS pending_count, " +
             "COUNT(*) AS total_count, " +
             "MAX(created_at) AS last_activity " +
-            "FROM comments " +
+            "FROM v_comments " +
             "GROUP BY domain, page_slug"
           ).all();
           const { results: domainRows } = await env.DB.prepare(
@@ -1327,7 +1641,9 @@ export default {
             "ON CONFLICT(domain) DO UPDATE SET last_slug = excluded.last_slug"
           ).bind(dom, slug).run();
 
-          const nowMs = Date.now();
+          const seedPageId = await getOrCreatePageId(env, dom, slug);
+          const seedStatusCode = status === "pending" ? 0 : 1;
+          const nowSec = Math.floor(Date.now() / 1000);
           let insertedParents = 0;
           let insertedReplies = 0;
 
@@ -1336,14 +1652,14 @@ export default {
             const content = String(t.content || t.comment || t.text || "").trim().slice(0, 2000);
             if (!content) continue;
             const parentHours = Math.max(0.05, Number(t.hours_ago) || 12);
-            const parentIso = new Date(nowMs - parentHours * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+            const parentTs = Math.floor(nowSec - parentHours * 3600);
             const likes = Math.min(999, Math.max(0, parseInt(t.likes_count, 10) || 0));
             const isAdmin = t.is_admin ? 1 : 0;
 
             const insertRes = await env.DB.prepare(
-              "INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) " +
-              "VALUES (?, ?, NULL, ?, '', ?, ?, ?, ?, ?)"
-            ).bind(dom, slug, author, content, isAdmin, likes, status, parentIso).run();
+              "INSERT INTO comments (page_id, parent_id, author_name, author_email, content, is_admin, likes_count, status_code, ts) " +
+              "VALUES (?, NULL, ?, '', ?, ?, ?, ?, ?)"
+            ).bind(seedPageId, author, content, isAdmin, likes, seedStatusCode, parentTs).run();
 
             const parentId = insertRes.meta && insertRes.meta.last_row_id;
             insertedParents++;
@@ -1355,14 +1671,14 @@ export default {
                 if (!rContent) continue;
                 const rReqHours = Math.max(0.02, Number(r.hours_ago) || parentHours * 0.65);
                 const rSafeHours = rReqHours >= parentHours ? Math.max(0.02, parentHours * 0.65) : rReqHours;
-                const rIso = new Date(nowMs - rSafeHours * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+                const rTs = Math.floor(nowSec - rSafeHours * 3600);
                 const rLikes = Math.min(999, Math.max(0, parseInt(r.likes_count, 10) || 0));
                 const rAdmin = r.is_admin ? 1 : 0;
 
                 await env.DB.prepare(
-                  "INSERT INTO comments (domain, page_slug, parent_id, author_name, author_email, content, is_admin, likes_count, status, created_at) " +
-                  "VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?)"
-                ).bind(dom, slug, parentId, rAuthor, rContent, rAdmin, rLikes, status, rIso).run();
+                  "INSERT INTO comments (page_id, parent_id, author_name, author_email, content, is_admin, likes_count, status_code, ts) " +
+                  "VALUES (?, ?, ?, '', ?, ?, ?, ?, ?)"
+                ).bind(seedPageId, parentId, rAuthor, rContent, rAdmin, rLikes, seedStatusCode, rTs).run();
                 insertedReplies++;
               }
             }
