@@ -11,6 +11,7 @@ import {
   renderStandardSubbarHTML,
 } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
+import { getClientXmlImporterScript } from './importHelper.ts';
 
 export function getOwnerManageHTML(): string {
   return `<!doctype html>
@@ -445,6 +446,87 @@ ${FAVICON_HEAD_TAGS}
         font-size: 12px;
       }
     }
+    .import-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .import-details summary {
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .import-details summary::-webkit-details-marker { display: none; }
+    .import-details summary::after { content: '+'; font-size: 19px; color: var(--muted); font-weight: 600; }
+    .import-details[open] summary::after { content: '−'; }
+    .import-details[open] summary { margin-bottom: 14px; }
+    .import-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .import-select, .import-file {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    .import-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .import-opts label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      margin: 0;
+      cursor: pointer;
+    }
+    .import-preview {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      margin-bottom: 12px;
+    }
+    .import-prev-item {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .import-prev-item:last-child { border-bottom: none; }
+    .import-progress {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .import-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
     ${STANDARD_HEADER_SUBBAR_CSS}
   </style>
 </head>
@@ -488,6 +570,16 @@ ${FAVICON_HEAD_TAGS}
         <p class="note-muted" data-k-i18n="verifyNote">
           Setelah terverifikasi, sesi browser ini diingat selama 90 hari.
         </p>
+
+        <div id="pin-login-box" class="verify-section hidden">
+          <p class="recovery-title" style="margin-bottom:6px;" data-k-i18n="pinLoginTitle">Masuk dengan PIN Pemilik</p>
+          <p class="recovery-desc" style="margin-bottom:10px;" data-k-i18n="pinLoginDesc">Domain ini sudah terverifikasi dan dilindungi PIN Pemilik.</p>
+          <div class="field" style="margin-bottom:12px;">
+            <label for="pin-login-input" data-k-i18n="pinLabel">PIN / Sandi Pemilik</label>
+            <input id="pin-login-input" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" />
+          </div>
+          <button type="button" id="pin-login-btn" class="btn btn-primary btn-block" data-k-i18n="pinLoginBtn">Masuk dengan PIN</button>
+        </div>
 
         <div id="recovery-box" class="recovery-box hidden">
           <details id="recovery-details" class="recovery-details">
@@ -543,6 +635,66 @@ ${FAVICON_HEAD_TAGS}
         </div>
       </div>
 
+      <!-- Owner PIN Security Card -->
+      <details id="pin-security-box" class="import-details" style="margin-bottom:16px;">
+        <summary style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <span data-k-i18n="pinCardSummary">Keamanan Login Perangkat Baru (PIN Pemilik)</span>
+          <span id="pin-status-badge" class="c-pill c-pill-pending" data-k-i18n="pinUnsetBadge">Belum Diatur</span>
+        </summary>
+        <p style="font-size:14.5px;color:var(--muted);margin:0 0 12px;" data-k-i18n="pinCardDesc">
+          Atur PIN atau kata sandi pribadi agar Anda bisa masuk ke panel kelola dari HP atau browser lain tanpa perlu memasang ulang tag HTML verifikasi.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <input id="pin-set-input" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" style="flex:1 1 220px;" />
+          <button type="button" id="pin-set-btn" class="btn btn-primary btn-sm" data-k-i18n="pinSaveBtn">Simpan PIN</button>
+        </div>
+      </details>
+
+      <!-- Client-side XML Comment Importer (Disqus / WordPress WXR / Blogger Atom) -->
+      <details id="import-box" class="import-details">
+        <summary data-k-i18n="impSummary">Impor Komentar Lama (Disqus XML, WordPress WXR, Blogger Atom)</summary>
+        <p style="font-size:14.5px;color:var(--muted);margin:0 0 14px;" data-k-i18n="impDesc">
+          File XML dibaca langsung di browser Anda (tanpa membebani server) lalu dikirim bertahap ke halaman sesuai URL slug aslinya.
+        </p>
+        <div class="import-grid">
+          <div>
+            <label for="imp-file" style="font-size:14.5px;margin-bottom:5px;" data-k-i18n="impFileLabel">File Ekspor (.xml)</label>
+            <input type="file" id="imp-file" class="import-file" accept=".xml,text/xml,application/xml" />
+          </div>
+          <div>
+            <label for="imp-format" style="font-size:14.5px;margin-bottom:5px;" data-k-i18n="impFmtLabel">Format Sumber</label>
+            <select id="imp-format" class="import-select">
+              <option value="auto" data-k-i18n="impFmtAuto">Deteksi Otomatis</option>
+              <option value="disqus">Disqus XML</option>
+              <option value="wordpress">WordPress WXR (.xml)</option>
+              <option value="blogger">Blogger Atom (.xml)</option>
+            </select>
+          </div>
+          <div>
+            <label for="imp-status" style="font-size:14.5px;margin-bottom:5px;" data-k-i18n="impStatusLabel">Status Komentar</label>
+            <select id="imp-status" class="import-select">
+              <option value="source" data-k-i18n="impStatusSource">Ikuti Status Asli XML</option>
+              <option value="approved" data-k-i18n="impStatusApp">Semua Langsung Tayang</option>
+              <option value="pending" data-k-i18n="impStatusPend">Semua Menunggu Moderasi</option>
+            </select>
+          </div>
+        </div>
+        <div class="import-opts">
+          <label><input type="checkbox" id="imp-strip-slash" /> <span data-k-i18n="impOptSlash">Hapus garis miring akhir slug (/artikel/ &rarr; /artikel)</span></label>
+          <label><input type="checkbox" id="imp-skip-dup" checked /> <span data-k-i18n="impOptDup">Lewati duplikat jika sudah ada</span></label>
+          <label><input type="checkbox" id="imp-include-email" checked /> <span data-k-i18n="impOptEmail">Sertakan email pengirim (privat)</span></label>
+        </div>
+        <div id="imp-preview" class="import-preview hidden"></div>
+        <div id="imp-progress-wrap" class="hidden" style="margin-bottom:12px;">
+          <div class="import-progress"><div id="imp-progress-bar" class="import-bar"></div></div>
+          <div id="imp-progress-text" style="font-size:14px;color:var(--muted);"></div>
+        </div>
+        <div class="row-actions">
+          <button type="button" id="imp-run-btn" class="btn btn-primary btn-sm hidden" data-k-i18n="impRunBtn">Impor ke Situs Ini</button>
+          <button type="button" id="imp-reset-btn" class="btn btn-sm hidden" data-k-i18n="impResetBtn">Reset File</button>
+        </div>
+      </details>
+
       <div id="filter-bar" class="filter-bar">
         <div class="tabs">
           <button type="button" class="tab active" data-filter="pending"><span data-k-i18n="tabPending">Menunggu</span> (<span id="count-pending">0</span>)</button>
@@ -574,6 +726,7 @@ ${FAVICON_HEAD_TAGS}
   ${renderSharedFooterHTML('', 'id')}
 
   ${getSiteI18nScript()}
+  ${getClientXmlImporterScript()}
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search || '');
@@ -588,6 +741,9 @@ ${FAVICON_HEAD_TAGS}
 
       var urlInput = document.getElementById('url-input');
       var verifyBtn = document.getElementById('verify-btn');
+      var pinLoginBox = document.getElementById('pin-login-box');
+      var pinLoginInput = document.getElementById('pin-login-input');
+      var pinLoginBtn = document.getElementById('pin-login-btn');
       var recoveryBox = document.getElementById('recovery-box');
       var recoveryDetails = document.getElementById('recovery-details');
       var recoverySlugExample = document.getElementById('recovery-slug-example');
@@ -612,6 +768,10 @@ ${FAVICON_HEAD_TAGS}
       var pushDesc = document.getElementById('push-desc');
       var pushToggleBtn = document.getElementById('push-toggle-btn');
       var pushTestBtn = document.getElementById('push-test-btn');
+      var pinSecurityBox = document.getElementById('pin-security-box');
+      var pinStatusBadge = document.getElementById('pin-status-badge');
+      var pinSetInput = document.getElementById('pin-set-input');
+      var pinSetBtn = document.getElementById('pin-set-btn');
 
       var OWNER_I18N = {
         id: {
@@ -690,7 +850,40 @@ ${FAVICON_HEAD_TAGS}
           pushDisabledOk: 'Notifikasi browser dimatikan untuk perangkat ini.',
           pushDisableErr: 'Gagal mematikan notifikasi.',
           pushTestErr: 'Gagal mengirim tes notifikasi.',
-          pushTestOk: 'Tes notifikasi terkirim ({n} perangkat).'
+          pushTestOk: 'Tes notifikasi terkirim ({n} perangkat).',
+          impSummary: 'Impor Komentar Lama (Disqus XML, WordPress WXR, Blogger Atom)',
+          impDesc: 'File XML dibaca langsung di browser Anda (tanpa membebani server) lalu dikirim bertahap ke halaman sesuai URL slug aslinya.',
+          impFileLabel: 'File Ekspor (.xml)',
+          impFmtLabel: 'Format Sumber',
+          impFmtAuto: 'Deteksi Otomatis',
+          impStatusLabel: 'Status Komentar',
+          impStatusSource: 'Ikuti Status Asli XML',
+          impStatusApp: 'Semua Langsung Tayang',
+          impStatusPend: 'Semua Menunggu Moderasi',
+          impOptSlash: 'Hapus garis miring akhir slug (/artikel/ → /artikel)',
+          impOptDup: 'Lewati duplikat jika sudah ada',
+          impOptEmail: 'Sertakan email pengirim (privat)',
+          impRunBtn: 'Impor ke Situs Ini',
+          impResetBtn: 'Reset File',
+          impDetected: 'Terdeteksi {fmt}: {count} komentar valid di {slugs} URL halaman.',
+          impSkippedMeta: 'Dilewati (spam/hapus/kosong): {n}.',
+          impHostWarn: 'Catatan: XML berasal dari host ({hosts}), komentar akan dimasukkan ke {dom}.',
+          impNoValid: 'Tidak ada komentar valid ditemukan di file XML ini.',
+          impProgress: 'Mengimpor batch {b}/{totalB} ({done}/{total} komentar)...',
+          impDone: 'Impor selesai! Masuk: {ins}, dilewati/duplikat: {skip}.',
+          impErr: 'Gagal memproses impor XML.',
+          pinLoginTitle: 'Masuk dengan PIN Pemilik',
+          pinLoginDesc: 'Domain ini sudah terverifikasi dan dilindungi PIN Pemilik.',
+          pinLabel: 'PIN / Sandi Pemilik',
+          pinLoginBtn: 'Masuk dengan PIN',
+          pinLoginChecking: 'Memeriksa PIN...',
+          pinCardSummary: 'Keamanan Login Perangkat Baru (PIN Pemilik)',
+          pinUnsetBadge: 'Belum Diatur',
+          pinActiveBadge: 'PIN Aktif',
+          pinCardDesc: 'Atur PIN atau kata sandi pribadi agar Anda bisa masuk ke panel kelola dari HP atau browser lain tanpa perlu memasang ulang tag HTML verifikasi.',
+          pinSaveBtn: 'Simpan PIN',
+          pinSavedOk: 'PIN Pemilik disimpan! Gunakan PIN ini saat masuk dari HP atau browser lain.',
+          pinTooShort: 'PIN / Sandi minimal 6 karakter.'
         },
         en: {
           docTitle: 'Manage Comments — KOMEN (komen.web.id)',
@@ -768,7 +961,40 @@ ${FAVICON_HEAD_TAGS}
           pushDisabledOk: 'Browser notifications turned off for this device.',
           pushDisableErr: 'Failed to disable notifications.',
           pushTestErr: 'Failed to send test notification.',
-          pushTestOk: 'Test notification sent ({n} devices).'
+          pushTestOk: 'Test notification sent ({n} devices).',
+          impSummary: 'Import Legacy Comments (Disqus XML, WordPress WXR, Blogger Atom)',
+          impDesc: 'XML is parsed directly in your browser (zero server CPU load) and uploaded in small batches matching original page slugs.',
+          impFileLabel: 'Export File (.xml)',
+          impFmtLabel: 'Source Format',
+          impFmtAuto: 'Auto Detect',
+          impStatusLabel: 'Comment Status',
+          impStatusSource: 'Keep Original XML Status',
+          impStatusApp: 'Approve All Immediately',
+          impStatusPend: 'Set All as Pending',
+          impOptSlash: 'Strip trailing slash on slugs (/post/ → /post)',
+          impOptDup: 'Skip duplicates already in database',
+          impOptEmail: 'Include author emails (kept private)',
+          impRunBtn: 'Import to This Site',
+          impResetBtn: 'Reset File',
+          impDetected: 'Detected {fmt}: {count} valid comments across {slugs} page URLs.',
+          impSkippedMeta: 'Skipped (spam/deleted/empty): {n}.',
+          impHostWarn: 'Note: XML references host ({hosts}); comments will be imported into {dom}.',
+          impNoValid: 'No valid comments found inside this XML file.',
+          impProgress: 'Importing batch {b}/{totalB} ({done}/{total} comments)...',
+          impDone: 'Import finished! Added: {ins}, skipped/duplicates: {skip}.',
+          impErr: 'Failed to import XML.',
+          pinLoginTitle: 'Sign In with Owner PIN',
+          pinLoginDesc: 'This domain is verified and protected with an Owner PIN.',
+          pinLabel: 'Owner PIN / Password',
+          pinLoginBtn: 'Sign In with PIN',
+          pinLoginChecking: 'Checking PIN...',
+          pinCardSummary: 'New-Device Login Security (Owner PIN)',
+          pinUnsetBadge: 'Not Set',
+          pinActiveBadge: 'PIN Active',
+          pinCardDesc: 'Set a personal PIN or password so you can sign in from your phone or another browser without editing verification HTML tags again.',
+          pinSaveBtn: 'Save PIN',
+          pinSavedOk: 'Owner PIN saved! Use it next time you sign in from another device.',
+          pinTooShort: 'PIN / Password must be at least 6 characters.'
         }
       };
 
@@ -838,6 +1064,7 @@ ${FAVICON_HEAD_TAGS}
           return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
         });
       }
+      var esc = escapeHtml;
 
       function formatDate(raw) {
         try {
@@ -869,7 +1096,25 @@ ${FAVICON_HEAD_TAGS}
         if (recoveryDetails) recoveryDetails.removeAttribute('open');
       }
 
-      function populateRecovery(dom, code, suggestedPath) {
+      function updatePinBadge(hasPin) {
+        state.hasPin = !!hasPin;
+        if (!pinStatusBadge) return;
+        if (state.hasPin) {
+          pinStatusBadge.className = 'c-pill c-pill-approved';
+          pinStatusBadge.textContent = tr('pinActiveBadge');
+        } else {
+          pinStatusBadge.className = 'c-pill c-pill-pending';
+          pinStatusBadge.textContent = tr('pinUnsetBadge');
+        }
+      }
+
+      function togglePinLoginBox(show) {
+        if (!pinLoginBox) return;
+        if (show) pinLoginBox.classList.remove('hidden');
+        else pinLoginBox.classList.add('hidden');
+      }
+
+      function populateRecovery(dom, code, suggestedPath, openDetails) {
         if (!dom || !code || !recoveryBox) return;
         state.domain = dom;
         state.verifyCode = code;
@@ -880,8 +1125,25 @@ ${FAVICON_HEAD_TAGS}
         if (recoveryDomainLabel) recoveryDomainLabel.textContent = dom;
         if (recoveryPageCode) recoveryPageCode.textContent = pageSnippet;
         if (metaCodeEl) metaCodeEl.textContent = metaTag;
-        if (recoveryDetails) recoveryDetails.removeAttribute('open');
+        if (recoveryDetails) {
+          if (openDetails) recoveryDetails.setAttribute('open', 'open');
+          else recoveryDetails.removeAttribute('open');
+        }
         recoveryBox.classList.remove('hidden');
+      }
+
+      function checkDomainAuthState(dom) {
+        if (!dom) return;
+        fetch('/api/owner/challenge?domain=' + encodeURIComponent(dom))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (info) {
+            if (!info) return;
+            togglePinLoginBox(!!info.hasPin);
+            if (info.isVerified && info.verifyCode && !info.hasPin) {
+              populateRecovery(info.domain || dom, info.verifyCode, '/verifikasi-komen', false);
+            }
+          })
+          .catch(function () {});
       }
 
       copyPageBtn.addEventListener('click', function () {
@@ -899,6 +1161,84 @@ ${FAVICON_HEAD_TAGS}
           verifyBtn.click();
         }
       });
+
+      if (pinLoginInput) {
+        pinLoginInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (pinLoginBtn) pinLoginBtn.click();
+          }
+        });
+      }
+
+      if (pinLoginBtn) {
+        pinLoginBtn.addEventListener('click', function () {
+          showMsg('');
+          var rawInput = (urlInput.value || '').trim();
+          var pin = pinLoginInput ? pinLoginInput.value : '';
+          if (!rawInput) {
+            showMsg(tr('errEnterUrl'), 'err');
+            return;
+          }
+          if (!pin || pin.length < 6) {
+            showMsg(tr('pinTooShort'), 'err');
+            return;
+          }
+          pinLoginBtn.disabled = true;
+          pinLoginBtn.textContent = tr('pinLoginChecking');
+          fetch('/api/owner/login-pin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
+            body: JSON.stringify({ url: rawInput, pin: pin })
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              if (!res.ok) {
+                showMsg((res.data && res.data.error) || tr('errVerify'), 'err');
+                return;
+              }
+              if (pinLoginInput) pinLoginInput.value = '';
+              hideRecovery();
+              togglePinLoginBox(false);
+              showMsg(tr('okVerified', { dom: res.data.domain }), 'ok');
+              enterManageMode(res.data.domain, true);
+            })
+            .catch(function () { showMsg(tr('errConnVerify'), 'err'); })
+            .finally(function () {
+              pinLoginBtn.disabled = false;
+              pinLoginBtn.textContent = tr('pinLoginBtn');
+            });
+        });
+      }
+
+      if (pinSetBtn) {
+        pinSetBtn.addEventListener('click', function () {
+          showMsg('');
+          var pin = pinSetInput ? pinSetInput.value : '';
+          if (!pin || pin.length < 6) {
+            showMsg(tr('pinTooShort'), 'err');
+            return;
+          }
+          pinSetBtn.disabled = true;
+          fetch('/api/owner/pin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
+            body: JSON.stringify({ pin: pin })
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              if (!res.ok) {
+                showMsg((res.data && res.data.error) || tr('errAction'), 'err');
+                return;
+              }
+              if (pinSetInput) pinSetInput.value = '';
+              updatePinBadge(true);
+              showMsg(tr('pinSavedOk'), 'ok');
+            })
+            .catch(function () { showMsg(tr('errConn'), 'err'); })
+            .finally(function () { pinSetBtn.disabled = false; });
+        });
+      }
 
       verifyBtn.addEventListener('click', function () {
         showMsg('');
@@ -920,16 +1260,19 @@ ${FAVICON_HEAD_TAGS}
             if (!res.ok) {
               var errText = (res.data && res.data.error) || tr('errVerify');
               showMsg(errText, 'err');
+              togglePinLoginBox(!!(res.data && res.data.hasPin));
               if (res.data && res.data.domain && res.data.verifyCode) {
-                populateRecovery(res.data.domain, res.data.verifyCode, res.data.suggestedPath);
+                var openRec = res.data.reason === 'reauth_required' || (res.data.isVerified && !res.data.hasPin);
+                populateRecovery(res.data.domain, res.data.verifyCode, res.data.suggestedPath, openRec);
               } else {
                 hideRecovery();
               }
               return;
             }
             hideRecovery();
+            togglePinLoginBox(false);
             showMsg(tr('okVerified', { dom: res.data.domain }), 'ok');
-            enterManageMode(res.data.domain);
+            enterManageMode(res.data.domain, !!(res.data && res.data.hasPin));
           })
           .catch(function () { showMsg(tr('errConnVerify'), 'err'); })
           .finally(function () {
@@ -945,6 +1288,7 @@ ${FAVICON_HEAD_TAGS}
           state.commentsLoaded = false;
           state.pushMode = '';
           hideRecovery();
+          togglePinLoginBox(false);
           manageView.classList.add('hidden');
           verifyView.classList.remove('hidden');
           logoutBtn.classList.add('hidden');
@@ -954,14 +1298,16 @@ ${FAVICON_HEAD_TAGS}
         });
       });
 
-      function enterManageMode(dom) {
+      function enterManageMode(dom, hasPin) {
         state.domain = dom;
         hideRecovery();
+        togglePinLoginBox(false);
         verifyView.classList.add('hidden');
         manageView.classList.remove('hidden');
         logoutBtn.classList.remove('hidden');
         navDomain.textContent = dom;
         activeDomainEl.textContent = dom;
+        updatePinBadge(!!hasPin);
         loadComments();
         initPushUI();
       }
@@ -1483,20 +1829,183 @@ ${FAVICON_HEAD_TAGS}
       };
       window.__komenApplyPageLang(getLang());
 
+      // Client-side XML Importer logic
+      var impFileEl = document.getElementById('imp-file');
+      var impFormatEl = document.getElementById('imp-format');
+      var impStatusEl = document.getElementById('imp-status');
+      var impStripSlashEl = document.getElementById('imp-strip-slash');
+      var impSkipDupEl = document.getElementById('imp-skip-dup');
+      var impIncludeEmailEl = document.getElementById('imp-include-email');
+      var impPreviewEl = document.getElementById('imp-preview');
+      var impProgressWrap = document.getElementById('imp-progress-wrap');
+      var impProgressBar = document.getElementById('imp-progress-bar');
+      var impProgressText = document.getElementById('imp-progress-text');
+      var impRunBtn = document.getElementById('imp-run-btn');
+      var impResetBtn = document.getElementById('imp-reset-btn');
+      var impRawXml = '';
+      var impParsedItems = [];
+
+      function resetImporterUI() {
+        impRawXml = '';
+        impParsedItems = [];
+        if (impFileEl) impFileEl.value = '';
+        if (impPreviewEl) {
+          impPreviewEl.innerHTML = '';
+          impPreviewEl.classList.add('hidden');
+        }
+        if (impProgressWrap) impProgressWrap.classList.add('hidden');
+        if (impRunBtn) impRunBtn.classList.add('hidden');
+        if (impResetBtn) impResetBtn.classList.add('hidden');
+      }
+
+      function parseAndRenderImportPreview() {
+        if (!impRawXml || !window.__komenParseCommentXml) return;
+        try {
+          var res = window.__komenParseCommentXml(impRawXml, {
+            format: impFormatEl ? impFormatEl.value : 'auto',
+            stripTrailingSlash: !!(impStripSlashEl && impStripSlashEl.checked),
+            includeEmail: !!(impIncludeEmailEl && impIncludeEmailEl.checked)
+          });
+          impParsedItems = res.items || [];
+          if (!impParsedItems.length) {
+            impPreviewEl.innerHTML = '<div style="color:var(--warn-text);font-weight:600;">' + esc(tr('impNoValid')) + '</div>';
+            impPreviewEl.classList.remove('hidden');
+            impRunBtn.classList.add('hidden');
+            impResetBtn.classList.remove('hidden');
+            return;
+          }
+          var slugSet = {};
+          for (var i = 0; i < impParsedItems.length; i++) slugSet[impParsedItems[i].slug] = true;
+          var slugCount = Object.keys(slugSet).length;
+          var skippedTotal = (res.skippedSpam || 0) + (res.skippedEmpty || 0);
+          var html = '<div style="font-weight:700;margin-bottom:4px;">' +
+            esc(tr('impDetected', { fmt: String(res.format || '').toUpperCase(), count: impParsedItems.length, slugs: slugCount })) +
+            '</div>';
+          if (skippedTotal > 0) {
+            html += '<div style="font-size:13.5px;color:var(--muted);margin-bottom:4px;">' +
+              esc(tr('impSkippedMeta', { n: skippedTotal })) + '</div>';
+          }
+          if (res.detectedHosts && res.detectedHosts.length && state.domain) {
+            var mismatch = res.detectedHosts.every(function (h) {
+              return h !== state.domain && state.domain.indexOf(h) === -1 && h.indexOf(state.domain) === -1;
+            });
+            if (mismatch) {
+              html += '<div style="font-size:13.5px;color:var(--warn-text);margin-bottom:6px;">' +
+                esc(tr('impHostWarn', { hosts: res.detectedHosts.slice(0, 3).join(', '), dom: state.domain })) + '</div>';
+            }
+          }
+          var sample = impParsedItems.slice(0, 4);
+          for (var j = 0; j < sample.length; j++) {
+            var it = sample[j];
+            var snippet = it.content.length > 140 ? it.content.slice(0, 140) + '...' : it.content;
+            html += '<div class="import-prev-item">' +
+              '<div><strong>' + esc(it.author_name) + '</strong> · <span style="font-family:monospace;font-size:13px;color:var(--accent);">' + esc(it.slug) + '</span>' +
+              (it.parent_ext_id ? ' · <em>reply</em>' : '') + '</div>' +
+              '<div style="color:var(--muted);font-size:13.5px;margin-top:2px;">' + esc(snippet) + '</div>' +
+              '</div>';
+          }
+          impPreviewEl.innerHTML = html;
+          impPreviewEl.classList.remove('hidden');
+          impRunBtn.classList.remove('hidden');
+          impResetBtn.classList.remove('hidden');
+        } catch (err) {
+          impParsedItems = [];
+          impPreviewEl.innerHTML = '<div style="color:var(--err-text);font-weight:600;">' + esc(err && err.message ? err.message : tr('impErr')) + '</div>';
+          impPreviewEl.classList.remove('hidden');
+          impRunBtn.classList.add('hidden');
+          impResetBtn.classList.remove('hidden');
+        }
+      }
+
+      if (impFileEl) {
+        impFileEl.addEventListener('change', function () {
+          var f = impFileEl.files && impFileEl.files[0];
+          if (!f) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            impRawXml = String(reader.result || '');
+            parseAndRenderImportPreview();
+          };
+          reader.readAsText(f, 'UTF-8');
+        });
+      }
+      if (impFormatEl) impFormatEl.addEventListener('change', parseAndRenderImportPreview);
+      if (impStripSlashEl) impStripSlashEl.addEventListener('change', parseAndRenderImportPreview);
+      if (impIncludeEmailEl) impIncludeEmailEl.addEventListener('change', parseAndRenderImportPreview);
+      if (impResetBtn) impResetBtn.addEventListener('click', resetImporterUI);
+
+      if (impRunBtn) {
+        impRunBtn.addEventListener('click', async function () {
+          if (!impParsedItems.length || !state.domain) return;
+          impRunBtn.disabled = true;
+          impResetBtn.disabled = true;
+          impProgressWrap.classList.remove('hidden');
+          var chunkSize = 40;
+          var total = impParsedItems.length;
+          var totalBatches = Math.ceil(total / chunkSize);
+          var extMap = {};
+          var totalInserted = 0;
+          var totalSkipped = 0;
+          try {
+            for (var b = 0; b < totalBatches; b++) {
+              var slice = impParsedItems.slice(b * chunkSize, (b + 1) * chunkSize);
+              var neededExt = {};
+              for (var k = 0; k < slice.length; k++) {
+                var pExt = slice[k].parent_ext_id;
+                if (pExt && extMap[pExt]) neededExt[pExt] = extMap[pExt];
+              }
+              var pct = Math.round(((b) / totalBatches) * 100);
+              impProgressBar.style.width = pct + '%';
+              impProgressText.textContent = tr('impProgress', { b: b + 1, totalB: totalBatches, done: b * chunkSize, total: total });
+              var res = await fetch('/api/owner/import-comments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'komen-owner' },
+                body: JSON.stringify({
+                  status_mode: impStatusEl ? impStatusEl.value : 'source',
+                  skip_duplicates: !!(impSkipDupEl && impSkipDupEl.checked),
+                  ext_map: neededExt,
+                  items: slice
+                })
+              });
+              var data = await res.json();
+              if (!res.ok) throw new Error((data && data.error) || tr('impErr'));
+              totalInserted += Number(data.inserted || 0);
+              totalSkipped += Number(data.skipped || 0);
+              if (data.id_map) {
+                Object.keys(data.id_map).forEach(function (key) { extMap[key] = data.id_map[key]; });
+              }
+            }
+            impProgressBar.style.width = '100%';
+            var doneMsg = tr('impDone', { ins: totalInserted, skip: totalSkipped });
+            impProgressText.textContent = doneMsg;
+            showMsg(doneMsg, 'ok');
+            state.page = 1;
+            loadComments();
+          } catch (err) {
+            showMsg((err && err.message) || tr('impErr'), 'err');
+          } finally {
+            impRunBtn.disabled = false;
+            impResetBtn.disabled = false;
+          }
+        });
+      }
+
       // Boot: check existing 90-day session cookie first
       fetch('/api/owner/me')
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (me) {
           if (me && me.domain && (!initialDomain || me.domain === initialDomain)) {
-            enterManageMode(me.domain);
+            enterManageMode(me.domain, !!me.hasPin);
           } else {
             verifyView.classList.remove('hidden');
             prefillInitialUrl();
+            if (initialDomain) checkDomainAuthState(initialDomain);
           }
         })
         .catch(function () {
           verifyView.classList.remove('hidden');
           prefillInitialUrl();
+          if (initialDomain) checkDomainAuthState(initialDomain);
         });
     })();
   </script>

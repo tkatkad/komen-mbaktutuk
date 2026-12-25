@@ -86,6 +86,8 @@ CREATE TABLE IF NOT EXISTS domains (
     is_active INTEGER DEFAULT 1,
     verify_code TEXT DEFAULT '',
     is_verified INTEGER DEFAULT 0,
+    verify_rotated INTEGER DEFAULT 0,
+    pin_hash TEXT DEFAULT '',
     verified_at DATETIME DEFAULT NULL,
     last_seen_at DATETIME DEFAULT NULL,
     last_slug TEXT DEFAULT '',
@@ -104,6 +106,12 @@ CREATE TABLE IF NOT EXISTS owner_sessions (
 
 CREATE INDEX IF NOT EXISTS idx_owner_sessions_domain
   ON owner_sessions(domain);
+
+CREATE TABLE IF NOT EXISTS owner_rate_limits (
+    k TEXT PRIMARY KEY,
+    fails INTEGER NOT NULL DEFAULT 0,
+    reset_at INTEGER NOT NULL
+);
 
 -- 8. Web Push subscriptions
 CREATE TABLE IF NOT EXISTS push_subscriptions (

@@ -14,7 +14,7 @@ import {
   FAVICON_ICO_BASE64,
 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v17';
+export const WORKER_VERSION = '2026.12.24-v19';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -241,6 +241,8 @@ async function ensureSchema(env) {
       is_active INTEGER DEFAULT 1,
       verify_code TEXT DEFAULT '',
       is_verified INTEGER DEFAULT 0,
+      verify_rotated INTEGER DEFAULT 0,
+      pin_hash TEXT DEFAULT '',
       verified_at DATETIME DEFAULT NULL,
       last_seen_at DATETIME DEFAULT NULL,
       last_slug TEXT DEFAULT '',
@@ -255,6 +257,11 @@ async function ensureSchema(env) {
       expires_at DATETIME NOT NULL
     )\`),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_owner_sessions_domain ON owner_sessions(domain)"),
+    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS owner_rate_limits (
+      k TEXT PRIMARY KEY,
+      fails INTEGER NOT NULL DEFAULT 0,
+      reset_at INTEGER NOT NULL
+    )\`),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS push_subscriptions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       domain TEXT NOT NULL,
@@ -270,6 +277,8 @@ async function ensureSchema(env) {
   for (const sql of [
     "ALTER TABLE domains ADD COLUMN verify_code TEXT DEFAULT ''",
     "ALTER TABLE domains ADD COLUMN is_verified INTEGER DEFAULT 0",
+    "ALTER TABLE domains ADD COLUMN verify_rotated INTEGER DEFAULT 0",
+    "ALTER TABLE domains ADD COLUMN pin_hash TEXT DEFAULT ''",
     "ALTER TABLE domains ADD COLUMN verified_at DATETIME DEFAULT NULL",
     "ALTER TABLE domains ADD COLUMN last_seen_at DATETIME DEFAULT NULL",
     "ALTER TABLE domains ADD COLUMN last_slug TEXT DEFAULT ''",
@@ -487,8 +496,15 @@ function normalizeDomain(input) {
 
 function verifyOwnerCsrf(request, url) {
   const xrw = (request.headers.get("X-Requested-With") || "").trim();
-  if (xrw === "komen-owner") return true;
   const originHeader = request.headers.get("Origin");
+  if (xrw === "komen-owner") {
+    if (!originHeader) return true;
+    try {
+      return new URL(originHeader).host === url.host;
+    } catch (_e) {
+      return false;
+    }
+  }
   if (!originHeader) return false;
   try {
     return new URL(originHeader).host === url.host;
@@ -507,7 +523,8 @@ export default {
       ? {
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, X-Requested-With",
-          "Vary": "Origin",
+          "Cache-Control": "no-store, private",
+          "Vary": "Origin, Cookie",
         }
       : {
           "Access-Control-Allow-Origin": reqOrigin || "*",
@@ -1302,11 +1319,94 @@ export default {
           if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
             return jsonResponse({ error: "Domain tidak valid." }, 400, corsHeaders);
           }
-          const verifyCode = await ensureVerifyCode(env, dom);
-          return jsonResponse({ domain: dom, verifyCode }, 200, corsHeaders);
+          const info = await ensureVerifyState(env, dom);
+          return jsonResponse({
+            domain: dom,
+            verifyCode: info.verifyCode,
+            isVerified: info.isVerified,
+            hasPin: info.hasPin,
+          }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/login-pin" && request.method === "POST") {
+          if (!verifyOwnerCsrf(request, url)) {
+            return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
+          }
+          const body = await request.json().catch(() => ({}));
+          const rawUrlOrDom = String((body && (body.domain || body.url)) || "").trim();
+          const pin = String((body && body.pin) || "");
+          if (!rawUrlOrDom) {
+            return jsonResponse({ error: "Masukkan domain atau URL website Anda." }, 400, corsHeaders);
+          }
+          let dom = "";
+          if (/^https?:\\/\\//i.test(rawUrlOrDom) || rawUrlOrDom.includes("/")) {
+            try {
+              const candidate = /^https?:\\/\\//i.test(rawUrlOrDom) ? rawUrlOrDom : "https://" + rawUrlOrDom;
+              dom = normalizeDomain(new URL(candidate).hostname);
+            } catch (_e) {
+              dom = "";
+            }
+          } else {
+            dom = normalizeDomain(rawUrlOrDom);
+          }
+          if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
+            return jsonResponse({ error: "Alamat domain tidak valid." }, 400, corsHeaders);
+          }
+          if (pin.length < 6 || pin.length > 64) {
+            return jsonResponse({ error: "PIN/Sandi minimal 6 karakter." }, 400, corsHeaders);
+          }
+
+          const clientIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+          const limitKey = "pin:" + (await sha256Hex(clientIp + "|" + dom)).slice(0, 24);
+          const nowMs = Date.now();
+          const rlRow = await env.DB.prepare("SELECT fails, reset_at FROM owner_rate_limits WHERE k = ?").bind(limitKey).first();
+          if (rlRow && Number(rlRow.reset_at) > nowMs && Number(rlRow.fails) >= 5) {
+            return jsonResponse({ error: "Terlalu banyak percobaan PIN salah. Coba lagi dalam 15 menit." }, 429, corsHeaders);
+          }
+
+          const row = await env.DB.prepare(
+            "SELECT pin_hash FROM domains WHERE domain = ?"
+          ).bind(dom).first();
+          if (!row || !row.pin_hash) {
+            return jsonResponse({ error: "PIN Pemilik belum diatur untuk domain ini. Gunakan verifikasi tag HTML." }, 400, corsHeaders);
+          }
+
+          const validPin = await verifyOwnerPin(pin, String(row.pin_hash));
+          if (!validPin) {
+            const nextFails = (rlRow && Number(rlRow.reset_at) > nowMs) ? Number(rlRow.fails) + 1 : 1;
+            const nextReset = (rlRow && Number(rlRow.reset_at) > nowMs) ? Number(rlRow.reset_at) : nowMs + 15 * 60 * 1000;
+            await env.DB.prepare(
+              "INSERT INTO owner_rate_limits (k, fails, reset_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fails = excluded.fails, reset_at = excluded.reset_at"
+            ).bind(limitKey, nextFails, nextReset).run();
+            return jsonResponse({ error: "PIN Pemilik salah." }, 401, corsHeaders);
+          }
+
+          await env.DB.prepare("DELETE FROM owner_rate_limits WHERE k = ?").bind(limitKey).run();
+          await env.DB.prepare(
+            "UPDATE domains SET is_verified = 1, verify_rotated = 1, verified_at = COALESCE(verified_at, CURRENT_TIMESTAMP) WHERE domain = ?"
+          ).bind(dom).run();
+
+          const rawToken = randomTokenHex(32);
+          const tokenHash = await sha256Hex(rawToken);
+          const expiresAt = new Date(Date.now() + 90 * 86400 * 1000).toISOString();
+          await env.DB.prepare(
+            "INSERT INTO owner_sessions (token_hash, domain, expires_at) VALUES (?, ?, ?)"
+          ).bind(tokenHash, dom, expiresAt).run();
+
+          const isSecure = url.protocol === "https:";
+          const cookie = isSecure
+            ? "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=" + (90 * 86400)
+            : "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400);
+          return new Response(JSON.stringify({ success: true, domain: dom, hasPin: true }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
+          });
         }
 
         if (path === "/api/owner/verify" && request.method === "POST") {
+          if (!verifyOwnerCsrf(request, url)) {
+            return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
+          }
           const body = await request.json().catch(() => ({}));
           const rawUrl = String((body && body.url) || "").trim();
           const claimedDomain = body && body.domain ? normalizeDomain(body.domain) : "";
@@ -1338,22 +1438,41 @@ export default {
             }, 400, corsHeaders);
           }
 
-          const verifyCode = await ensureVerifyCode(env, dom);
-          const check = await fetchAndVerifyPage(parsedUrl.toString(), dom, verifyCode);
-          if (!check.ok) {
+          const stateInfo = await ensureVerifyState(env, dom);
+          if (stateInfo.rotatedLegacy) {
             return jsonResponse({
-              error: check.error,
-              reason: check.reason || "verify_failed",
+              error: "Domain " + dom + " sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama pada HTML publik tidak lagi diterima di perangkat baru. " + (stateInfo.hasPin ? "Masuk memakai PIN Pemilik, atau " : "") + "pasang kode verifikasi baru di bawah ini lalu verifikasi ulang.",
+              reason: "reauth_required",
               domain: dom,
-              verifyCode,
-              widgetFound: !!check.widgetFound,
+              verifyCode: stateInfo.verifyCode,
+              isVerified: true,
+              hasPin: stateInfo.hasPin,
+              widgetFound: true,
               suggestedPath: "/verifikasi-komen",
-            }, 400, corsHeaders);
+            }, 403, corsHeaders);
           }
 
+          const check = await fetchAndVerifyPage(parsedUrl.toString(), dom, stateInfo.verifyCode);
+          if (!check.ok) {
+            return jsonResponse({
+              error: stateInfo.isVerified && check.reason === "verify_code_missing"
+                ? "Domain " + dom + " sudah terverifikasi sebelumnya. Kode HTML lama sudah kedaluwarsa (sekali pakai). " + (stateInfo.hasPin ? "Masuk dengan PIN Pemilik, atau " : "") + "pasang kode baru di bawah ini pada halaman Anda lalu verifikasi ulang."
+                : check.error,
+              reason: check.reason || "verify_failed",
+              domain: dom,
+              verifyCode: stateInfo.verifyCode,
+              isVerified: stateInfo.isVerified,
+              hasPin: stateInfo.hasPin,
+              widgetFound: !!check.widgetFound,
+              suggestedPath: "/verifikasi-komen",
+            }, stateInfo.isVerified ? 403 : 400, corsHeaders);
+          }
+
+          // Immediately rotate verify_code so public HTML cannot be replayed by anyone else
+          const nextOneTimeCode = "km-" + randomTokenHex(6);
           await env.DB.prepare(
-            "UPDATE domains SET is_verified = 1, verified_at = CURRENT_TIMESTAMP WHERE domain = ?"
-          ).bind(dom).run();
+            "UPDATE domains SET is_verified = 1, verify_rotated = 1, verify_code = ?, verified_at = CURRENT_TIMESTAMP WHERE domain = ?"
+          ).bind(nextOneTimeCode, dom).run();
 
           const rawToken = randomTokenHex(32);
           const tokenHash = await sha256Hex(rawToken);
@@ -1366,7 +1485,7 @@ export default {
           const cookie = isSecure
             ? "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=" + (90 * 86400)
             : "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400);
-          return new Response(JSON.stringify({ success: true, domain: dom }), {
+          return new Response(JSON.stringify({ success: true, domain: dom, hasPin: stateInfo.hasPin }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
           });
@@ -1406,7 +1525,24 @@ export default {
         }
 
         if (path === "/api/owner/me" && request.method === "GET") {
-          return jsonResponse({ domain: ownerSession.domain }, 200, corsHeaders);
+          const domRow = await env.DB.prepare("SELECT pin_hash FROM domains WHERE domain = ?").bind(ownerSession.domain).first();
+          return jsonResponse({
+            domain: ownerSession.domain,
+            hasPin: Boolean(domRow && domRow.pin_hash),
+          }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/pin" && request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          const pin = String((body && body.pin) || "");
+          if (pin.length < 6 || pin.length > 64) {
+            return jsonResponse({ error: "PIN / Sandi Pemilik harus 6 sampai 64 karakter." }, 400, corsHeaders);
+          }
+          const hashed = await hashOwnerPin(pin);
+          await env.DB.prepare(
+            "UPDATE domains SET pin_hash = ?, is_verified = 1, verify_rotated = 1 WHERE domain = ?"
+          ).bind(hashed, ownerSession.domain).run();
+          return jsonResponse({ success: true, hasPin: true }, 200, corsHeaders);
         }
 
         if (path === "/api/owner/comments" && request.method === "GET") {
@@ -1548,6 +1684,12 @@ export default {
             content: "Notifikasi browser aktif untuk seluruh halaman " + ownerSession.domain + ".",
           });
           return jsonResponse({ success: true, sent: result.sent, removed: result.removed }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/import-comments" && request.method === "POST") {
+          const body = await request.json();
+          const out = await handleImportCommentsChunk(env, ctx, url.origin, ownerSession.domain, body, false);
+          return jsonResponse(out.body, out.status, corsHeaders);
         }
       }
 
@@ -1995,6 +2137,16 @@ export default {
             totalInserted: insertedParents + insertedReplies,
           }, 201, corsHeaders);
         }
+
+        if (path === "/api/admin/import-comments" && request.method === "POST") {
+          const body = await request.json();
+          const dom = normalizeDomain(body && body.domain);
+          if (!dom || !dom.includes(".")) {
+            return jsonResponse({ error: "Domain target tidak valid." }, 400, corsHeaders);
+          }
+          const out = await handleImportCommentsChunk(env, ctx, url.origin, dom, body, true);
+          return jsonResponse(out.body, out.status, corsHeaders);
+        }
       }
 
       return new Response("Not Found", { status: 404 });
@@ -2003,6 +2155,144 @@ export default {
     }
   }
 };
+
+async function handleImportCommentsChunk(env, ctx, origin, domain, body, allowAdminFlag) {
+  const items = Array.isArray(body && body.items) ? body.items.slice(0, 100) : [];
+  if (!items.length) {
+    return { status: 400, body: { error: "Tidak ada komentar dalam batch." } };
+  }
+  const statusMode = body && (body.status_mode === "approved" || body.status_mode === "pending")
+    ? body.status_mode
+    : "source";
+  const skipDuplicates = !(body && body.skip_duplicates === false);
+  const extMap = Object.assign({}, (body && body.ext_map && typeof body.ext_map === "object") ? body.ext_map : {});
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  const normalized = [];
+  const uniqueSlugs = new Set();
+  for (const raw of items) {
+    if (!raw || typeof raw !== "object") continue;
+    const rawSlug = String(raw.slug || "/").trim() || "/";
+    const slug = (rawSlug.startsWith("/") ? rawSlug : "/" + rawSlug).slice(0, 200);
+    const content = String(raw.content || "").trim().slice(0, 4000);
+    if (!content) continue;
+    const authorName = (String(raw.author_name || "Tamu").trim() || "Tamu").slice(0, 60);
+    const authorEmail = String(raw.author_email || "").trim().slice(0, 120);
+    let ts = Math.floor(Number(raw.ts) || nowSec);
+    if (!Number.isFinite(ts) || ts < 946684800 || ts > nowSec + 86400) ts = nowSec;
+    const statusCode = statusMode === "approved"
+      ? 1
+      : statusMode === "pending"
+        ? 0
+        : (raw.status === "pending" ? 0 : 1);
+    const isAdmin = allowAdminFlag && raw.is_admin ? 1 : 0;
+    const extId = String(raw.ext_id || "").trim().slice(0, 160);
+    const parentExtId = raw.parent_ext_id ? String(raw.parent_ext_id).trim().slice(0, 160) : null;
+    const explicitParentId = Number(raw.parent_id);
+    uniqueSlugs.add(slug);
+    normalized.push({
+      extId,
+      parentExtId,
+      explicitParentId: Number.isFinite(explicitParentId) && explicitParentId > 0 ? Math.floor(explicitParentId) : null,
+      slug,
+      authorName,
+      authorEmail,
+      content,
+      isAdmin,
+      statusCode,
+      ts,
+    });
+  }
+
+  if (!normalized.length) {
+    return { status: 400, body: { error: "Semua item batch kosong atau tidak valid." } };
+  }
+
+  const firstSlug = normalized[0].slug;
+  await env.DB.prepare(
+    "INSERT INTO domains (domain, label, default_lang, is_active, show_public, last_slug) " +
+    "VALUES (?, '', 'auto', 1, 0, ?) " +
+    "ON CONFLICT(domain) DO UPDATE SET last_slug = excluded.last_slug"
+  ).bind(domain, firstSlug).run();
+
+  const pageIdBySlug = new Map();
+  for (const s of uniqueSlugs) {
+    const pid = await getOrCreatePageId(env, domain, s);
+    pageIdBySlug.set(s, pid);
+  }
+
+  const dupByPage = new Map();
+  if (skipDuplicates) {
+    for (const [s, pid] of pageIdBySlug.entries()) {
+      const exRes = await env.DB.prepare(
+        "SELECT id, ts, author_name, substr(content, 1, 64) AS head FROM comments WHERE page_id = ?"
+      ).bind(pid).all();
+      const map = new Map();
+      for (const r of (exRes && exRes.results) || []) {
+        const key = String(r.ts) + "|" + String(r.author_name || "") + "|" + String(r.head || "");
+        if (!map.has(key)) map.set(key, Number(r.id));
+      }
+      dupByPage.set(s, map);
+    }
+  }
+
+  let inserted = 0;
+  let skipped = 0;
+  const insertedIdMap = {};
+  const purgedSlugs = new Set();
+
+  for (const it of normalized) {
+    const pid = pageIdBySlug.get(it.slug);
+    const dupMap = dupByPage.get(it.slug);
+    const dupKey = String(it.ts) + "|" + it.authorName + "|" + it.content.slice(0, 64);
+    if (dupMap && dupMap.has(dupKey)) {
+      const existingId = dupMap.get(dupKey);
+      if (it.extId && existingId) {
+        extMap[it.extId] = existingId;
+        insertedIdMap[it.extId] = existingId;
+      }
+      skipped++;
+      continue;
+    }
+
+    let parentId = it.explicitParentId;
+    if (!parentId && it.parentExtId && extMap[it.parentExtId]) {
+      const mapped = Number(extMap[it.parentExtId]);
+      if (Number.isFinite(mapped) && mapped > 0) parentId = Math.floor(mapped);
+    }
+
+    const ins = await env.DB.prepare(
+      "INSERT INTO comments (page_id, parent_id, author_name, author_email, content, is_admin, likes_count, status_code, ts) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)"
+    ).bind(pid, parentId, it.authorName, it.authorEmail, it.content, it.isAdmin, it.statusCode, it.ts).run();
+
+    const newId = ins && ins.meta && ins.meta.last_row_id ? Number(ins.meta.last_row_id) : 0;
+    if (newId > 0) {
+      if (it.extId) {
+        extMap[it.extId] = newId;
+        insertedIdMap[it.extId] = newId;
+      }
+      if (dupMap) dupMap.set(dupKey, newId);
+    }
+    inserted++;
+    purgedSlugs.add(it.slug);
+  }
+
+  for (const ps of purgedSlugs) {
+    ctx.waitUntil(purgeCommentCache(origin, domain, ps));
+  }
+
+  return {
+    status: 201,
+    body: {
+      success: true,
+      domain,
+      inserted,
+      skipped,
+      id_map: insertedIdMap,
+    },
+  };
+}
 
 async function getWhitelistFlag(env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'enforce_whitelist'").first();
@@ -2337,18 +2627,75 @@ function isBlockedVerifyHost(host) {
   return false;
 }
 
-async function ensureVerifyCode(env, domain) {
-  const existing = await env.DB.prepare("SELECT verify_code FROM domains WHERE domain = ?").bind(domain).first();
-  if (existing && existing.verify_code) return existing.verify_code;
+function bytesToHex(bytes) {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashOwnerPin(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const keyMat = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(String(pin || "")),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+    keyMat,
+    256
+  );
+  return "pbkdf2$100000$" + bytesToHex(salt) + "$" + bytesToHex(new Uint8Array(bits));
+}
+
+async function verifyOwnerPin(pin, storedHash) {
+  const parts = String(storedHash || "").split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
+  const iterations = parseInt(parts[1], 10);
+  const saltBytes = hexToBytes(parts[2]);
+  const expectedHex = parts[3];
+  if (!Number.isFinite(iterations) || iterations < 10000 || !saltBytes || !expectedHex) return false;
+  const keyMat = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(String(pin || "")),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: saltBytes, iterations, hash: "SHA-256" },
+    keyMat,
+    256
+  );
+  return safeEqual(bytesToHex(new Uint8Array(bits)), expectedHex);
+}
+
+async function ensureVerifyState(env, domain) {
+  const existing = await env.DB.prepare(
+    "SELECT verify_code, is_verified, verify_rotated, pin_hash FROM domains WHERE domain = ?"
+  ).bind(domain).first();
+  if (existing && existing.verify_code) {
+    const isVerified = Number(existing.is_verified || 0) === 1;
+    const isRotated = Number(existing.verify_rotated || 0) === 1;
+    const hasPin = Boolean(existing.pin_hash);
+    if (isVerified && !isRotated) {
+      const freshCode = "km-" + randomTokenHex(6);
+      await env.DB.prepare(
+        "UPDATE domains SET verify_code = ?, verify_rotated = 1 WHERE domain = ?"
+      ).bind(freshCode, domain).run();
+      return { verifyCode: freshCode, isVerified: true, hasPin, rotatedLegacy: true };
+    }
+    return { verifyCode: String(existing.verify_code), isVerified, hasPin, rotatedLegacy: false };
+  }
   const code = "km-" + randomTokenHex(6);
   if (existing) {
-    await env.DB.prepare("UPDATE domains SET verify_code = ? WHERE domain = ?").bind(code, domain).run();
+    await env.DB.prepare("UPDATE domains SET verify_code = ?, verify_rotated = 0 WHERE domain = ?").bind(code, domain).run();
   } else {
     await env.DB.prepare(
-      "INSERT INTO domains (domain, label, default_lang, is_active, verify_code, is_verified) VALUES (?, '', 'auto', 0, ?, 0)"
+      "INSERT INTO domains (domain, label, default_lang, is_active, verify_code, is_verified, verify_rotated, pin_hash) VALUES (?, '', 'auto', 0, ?, 0, 0, '')"
     ).bind(domain, code).run();
   }
-  return code;
+  return { verifyCode: code, isVerified: false, hasPin: false, rotatedLegacy: false };
 }
 
 async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode) {

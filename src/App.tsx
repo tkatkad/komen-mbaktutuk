@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, BookOpen, Globe, Home, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
+import { Activity, BookOpen, FileUp, Globe, Home, LayoutTemplate, MessageSquare, Shield, Sparkles } from 'lucide-react';
 import { WidgetPreview } from './components/WidgetPreview';
 import { ModerationPanel } from './components/ModerationPanel';
 import { TelemetryPanel } from './components/TelemetryPanel';
 import { CommentSeederPanel } from './components/CommentSeederPanel';
+import { XmlImporterPanel } from './components/XmlImporterPanel';
 import { DomainsPanel } from './components/DomainsPanel';
 import { SetupGuidePanel } from './components/SetupGuidePanel';
 import { FooterConfigPanel } from './components/FooterConfigPanel';
@@ -50,6 +51,7 @@ function getInitialTab(): TabKey {
   if (path.startsWith('/adminkomen/telemetry')) return 'telemetry';
   if (path.startsWith('/adminkomen')) return 'admin';
   if (path.startsWith('/seeder')) return 'seeder';
+  if (path.startsWith('/importer')) return 'importer';
   if (path.startsWith('/domains')) return 'domains';
   if (path.startsWith('/setup')) return 'setup';
   if (path.startsWith('/footer')) return 'footer';
@@ -268,6 +270,7 @@ export default function App() {
       admin: '/adminkomen',
       telemetry: '/adminkomen/telemetry',
       seeder: '/seeder',
+      importer: '/importer',
       domains: '/domains',
       setup: '/setup',
       footer: '/footer',
@@ -277,7 +280,7 @@ export default function App() {
     if (typeof window.gtag === 'function') {
       window.gtag('config', 'G-RMB3VPZPFW', { page_path: nextUrl });
     }
-    if (next === 'admin' || next === 'domains' || next === 'seeder') {
+    if (next === 'admin' || next === 'domains' || next === 'seeder' || next === 'importer') {
       void loadAdminData();
     }
   };
@@ -381,6 +384,7 @@ export default function App() {
     { key: 'admin', label: isEn ? 'Moderation' : 'Moderasi', icon: Shield, badge: stats.pending || undefined },
     { key: 'telemetry', label: isEn ? 'Telemetry' : 'Telemetri', icon: Activity },
     { key: 'seeder', label: 'Seed Traction', icon: Sparkles },
+    { key: 'importer', label: isEn ? 'XML Import' : 'Impor XML', icon: FileUp },
     { key: 'domains', label: isEn ? 'Domains' : 'Domain', icon: Globe },
     { key: 'footer', label: isEn ? 'Footer Manager' : 'Kelola Footer', icon: LayoutTemplate },
     { key: 'setup', label: isEn ? 'Setup Guide' : 'Panduan Setup', icon: BookOpen },
@@ -595,6 +599,18 @@ export default function App() {
               switchTab('preview');
             }}
             onGoToModeration={() => switchTab('admin')}
+            onNotify={notify}
+          />
+        )}
+
+        {tab === 'importer' && (
+          <XmlImporterPanel
+            authRequired={config.authRequired}
+            adminToken={adminToken}
+            authError={authError}
+            domains={domains}
+            onSaveToken={handleSaveToken}
+            onImported={loadAdminData}
             onNotify={notify}
           />
         )}

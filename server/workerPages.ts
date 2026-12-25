@@ -13,6 +13,7 @@ import {
   renderStandardSubbarHTML,
 } from './brandAssets.ts';
 import { SHARED_FOOTER_CSS, renderSharedFooterHTML } from './footerAssets.ts';
+import { getClientXmlImporterScript } from './importHelper.ts';
 
 export interface TopCommentPreview {
   id?: number;
@@ -4806,6 +4807,7 @@ ${FAVICON_HEAD_TAGS}
         <button type="button" class="btn" id="tab-domains">Domains</button>
         <button type="button" class="btn" id="tab-telemetry">Telemetri</button>
         <button type="button" class="btn" id="tab-seeder">Seed Traction</button>
+        <button type="button" class="btn" id="tab-importer">Impor XML</button>
         <button type="button" class="btn" id="logout-btn">Keluar</button>
       </div>
     </div>
@@ -5058,6 +5060,81 @@ ${FAVICON_HEAD_TAGS}
           </div>
         </div>
       </div>
+
+      <div id="view-importer" class="hidden">
+        <div class="card" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-size:16px;padding:16px 20px;margin-bottom:18px;">
+          <strong>Impor Komentar Client-Side (Zero Worker CPU):</strong>
+          File ekspor <strong>Disqus XML</strong>, <strong>WordPress WXR</strong>, dan <strong>Blogger Atom XML</strong> diparse sepenuhnya di browser Anda (<code>DOMParser</code>), dirapikan tag HTML-nya, lalu dikirim ke D1 dalam batch kecil 40 komentar sambil menjaga relasi balasan &amp; URL slug asli.
+        </div>
+
+        <div class="card">
+          <strong style="font-size:18px;">1. Domain Tujuan &amp; File Ekspor XML</strong>
+          <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Pilih Domain Terdaftar (opsional)</label>
+              <select id="imp-domain-select" style="width:100%;">
+                <option value="">-- Ketik manual atau pilih domain --</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Domain Target (wajib)</label>
+              <input type="text" id="imp-domain" placeholder="contoh: blog.com" style="width:100%;" />
+            </div>
+          </div>
+          <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">File Ekspor (.xml)</label>
+              <input type="file" id="imp-file" accept=".xml,text/xml,application/xml" style="width:100%;padding:8px 10px;" />
+            </div>
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Format Sumber</label>
+              <select id="imp-format" style="width:100%;">
+                <option value="auto" selected>Deteksi Otomatis</option>
+                <option value="disqus">Disqus XML</option>
+                <option value="wordpress">WordPress WXR (.xml)</option>
+                <option value="blogger">Blogger Atom (.xml)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:14.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Status Komentar Impor</label>
+              <select id="imp-status" style="width:100%;">
+                <option value="source" selected>Ikuti Status Asli XML</option>
+                <option value="approved">Semua Langsung Tayang</option>
+                <option value="pending">Semua Pending (Review Moderasi)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:12px 20px;font-size:15px;color:var(--muted);">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="imp-strip-slash" style="min-height:auto;width:17px;height:17px;" />
+              Hapus trailing slash URL (/artikel/ &rarr; /artikel)
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="imp-skip-dup" checked style="min-height:auto;width:17px;height:17px;" />
+              Lewati komentar duplikat otomatis
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="imp-include-email" checked style="min-height:auto;width:17px;height:17px;" />
+              Sertakan email pengirim (privat)
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong style="font-size:18px;">2. Pratinjau Hasil Parse Browser &amp; Eksekusi Impor</strong>
+          <div id="imp-preview" style="margin-top:12px;font-size:15px;color:var(--muted);">Pilih file <code>.xml</code> di atas untuk memproses pratinjau langsung di browser.</div>
+          <div id="imp-progress-wrap" class="hidden" style="margin-top:14px;">
+            <div style="width:100%;height:11px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+              <div id="imp-progress-bar" style="height:100%;width:0%;background:var(--blue);transition:width 0.2s ease;"></div>
+            </div>
+            <div id="imp-progress-text" style="font-size:14.5px;color:var(--muted);margin-top:6px;"></div>
+          </div>
+          <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn btn-primary hidden" id="imp-run-btn">Mulai Impor ke D1</button>
+            <button type="button" class="btn hidden" id="imp-reset-btn">Reset File</button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -5065,6 +5142,7 @@ ${FAVICON_HEAD_TAGS}
 
   <div id="toast" class="toast hidden"></div>
 
+  ${getClientXmlImporterScript()}
   <script>
     (function () {
       var TOKEN_KEY = 'komen_admin_token';
@@ -5154,16 +5232,20 @@ ${FAVICON_HEAD_TAGS}
         var isDomains = name === 'domains';
         var isTelemetry = name === 'telemetry';
         var isSeeder = name === 'seeder';
+        var isImporter = name === 'importer';
         document.getElementById('view-comments').classList.toggle('hidden', !isComments);
         document.getElementById('view-domains').classList.toggle('hidden', !isDomains);
         document.getElementById('view-telemetry').classList.toggle('hidden', !isTelemetry);
         document.getElementById('view-seeder').classList.toggle('hidden', !isSeeder);
+        document.getElementById('view-importer').classList.toggle('hidden', !isImporter);
         document.getElementById('tab-comments').classList.toggle('tab-active', isComments);
         document.getElementById('tab-domains').classList.toggle('tab-active', isDomains);
         document.getElementById('tab-telemetry').classList.toggle('tab-active', isTelemetry);
         document.getElementById('tab-seeder').classList.toggle('tab-active', isSeeder);
+        document.getElementById('tab-importer').classList.toggle('tab-active', isImporter);
         if (isTelemetry) loadTelemetry();
         if (isSeeder && seedTargets.length === 0) loadSeedTargets();
+        if (isImporter) syncImporterDomains();
       }
 
       function renderBucketList(title, rows, color) {
@@ -5539,6 +5621,177 @@ ${FAVICON_HEAD_TAGS}
       document.getElementById('tab-domains').addEventListener('click', function () { switchTab('domains'); });
       document.getElementById('tab-telemetry').addEventListener('click', function () { switchTab('telemetry'); });
       document.getElementById('tab-seeder').addEventListener('click', function () { switchTab('seeder'); });
+      document.getElementById('tab-importer').addEventListener('click', function () { switchTab('importer'); });
+
+      // Client-side XML Importer logic for /adminkomen
+      var impDomainSel = document.getElementById('imp-domain-select');
+      var impDomainInput = document.getElementById('imp-domain');
+      var impFileEl = document.getElementById('imp-file');
+      var impFormatEl = document.getElementById('imp-format');
+      var impStatusEl = document.getElementById('imp-status');
+      var impStripSlashEl = document.getElementById('imp-strip-slash');
+      var impSkipDupEl = document.getElementById('imp-skip-dup');
+      var impIncludeEmailEl = document.getElementById('imp-include-email');
+      var impPreviewEl = document.getElementById('imp-preview');
+      var impProgressWrap = document.getElementById('imp-progress-wrap');
+      var impProgressBar = document.getElementById('imp-progress-bar');
+      var impProgressText = document.getElementById('imp-progress-text');
+      var impRunBtn = document.getElementById('imp-run-btn');
+      var impResetBtn = document.getElementById('imp-reset-btn');
+      var impRawXml = '';
+      var impParsedItems = [];
+
+      function syncImporterDomains() {
+        if (!impDomainSel) return;
+        var list = (domains && domains.length ? domains.map(function (d) { return d.domain; }) : commentDomains) || [];
+        var html = '<option value="">-- Ketik manual atau pilih domain --</option>';
+        for (var i = 0; i < list.length; i++) {
+          html += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
+        }
+        impDomainSel.innerHTML = html;
+      }
+
+      if (impDomainSel) {
+        impDomainSel.addEventListener('change', function () {
+          if (this.value && impDomainInput) impDomainInput.value = this.value;
+        });
+      }
+
+      function resetAdminImporter() {
+        impRawXml = '';
+        impParsedItems = [];
+        if (impFileEl) impFileEl.value = '';
+        if (impPreviewEl) impPreviewEl.innerHTML = 'Pilih file <code>.xml</code> di atas untuk memproses pratinjau langsung di browser.';
+        if (impProgressWrap) impProgressWrap.classList.add('hidden');
+        if (impRunBtn) impRunBtn.classList.add('hidden');
+        if (impResetBtn) impResetBtn.classList.add('hidden');
+      }
+
+      function parseAdminImportPreview() {
+        if (!impRawXml || !window.__komenParseCommentXml) return;
+        try {
+          var res = window.__komenParseCommentXml(impRawXml, {
+            format: impFormatEl ? impFormatEl.value : 'auto',
+            stripTrailingSlash: !!(impStripSlashEl && impStripSlashEl.checked),
+            includeEmail: !!(impIncludeEmailEl && impIncludeEmailEl.checked)
+          });
+          impParsedItems = res.items || [];
+          if (!impParsedItems.length) {
+            impPreviewEl.innerHTML = '<div style="color:var(--amber);font-weight:600;">Tidak ada komentar valid ditemukan di file XML ini.</div>';
+            impRunBtn.classList.add('hidden');
+            impResetBtn.classList.remove('hidden');
+            return;
+          }
+          if (impDomainInput && !impDomainInput.value.trim() && res.detectedHosts && res.detectedHosts[0]) {
+            impDomainInput.value = res.detectedHosts[0];
+          }
+          var slugSet = {};
+          for (var i = 0; i < impParsedItems.length; i++) slugSet[impParsedItems[i].slug] = true;
+          var skippedTotal = (res.skippedSpam || 0) + (res.skippedEmpty || 0);
+          var html = '<div style="font-weight:700;color:var(--text);margin-bottom:4px;">Terdeteksi ' +
+            esc(String(res.format || '').toUpperCase()) + ': ' + impParsedItems.length + ' komentar valid di ' +
+            Object.keys(slugSet).length + ' URL halaman.</div>';
+          if (skippedTotal > 0) {
+            html += '<div style="font-size:14px;color:var(--muted);margin-bottom:6px;">Dilewati (spam/hapus/kosong): ' + skippedTotal + ' item.</div>';
+          }
+          var sample = impParsedItems.slice(0, 5);
+          html += '<div style="border:1px solid var(--border);border-radius:10px;background:#f8fafc;padding:10px 14px;margin-top:8px;">';
+          for (var j = 0; j < sample.length; j++) {
+            var it = sample[j];
+            var snippet = it.content.length > 150 ? it.content.slice(0, 150) + '...' : it.content;
+            html += '<div style="padding:8px 0;' + (j < sample.length - 1 ? 'border-bottom:1px solid var(--border);' : '') + '">' +
+              '<div><strong>' + esc(it.author_name) + '</strong> · <span class="mono" style="color:var(--blue);">' + esc(it.slug) + '</span>' +
+              (it.parent_ext_id ? ' · <em>reply</em>' : '') + ' · <span style="font-size:13px;color:var(--muted);">' + esc(it.status) + '</span></div>' +
+              '<div style="font-size:14px;color:var(--muted);margin-top:2px;">' + esc(snippet) + '</div></div>';
+          }
+          html += '</div>';
+          impPreviewEl.innerHTML = html;
+          impRunBtn.classList.remove('hidden');
+          impResetBtn.classList.remove('hidden');
+        } catch (err) {
+          impParsedItems = [];
+          impPreviewEl.innerHTML = '<div style="color:var(--red);font-weight:600;">' + esc(err && err.message ? err.message : 'Gagal membaca XML.') + '</div>';
+          impRunBtn.classList.add('hidden');
+          impResetBtn.classList.remove('hidden');
+        }
+      }
+
+      if (impFileEl) {
+        impFileEl.addEventListener('change', function () {
+          var f = impFileEl.files && impFileEl.files[0];
+          if (!f) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            impRawXml = String(reader.result || '');
+            parseAdminImportPreview();
+          };
+          reader.readAsText(f, 'UTF-8');
+        });
+      }
+      if (impFormatEl) impFormatEl.addEventListener('change', parseAdminImportPreview);
+      if (impStripSlashEl) impStripSlashEl.addEventListener('change', parseAdminImportPreview);
+      if (impIncludeEmailEl) impIncludeEmailEl.addEventListener('change', parseAdminImportPreview);
+      if (impResetBtn) impResetBtn.addEventListener('click', resetAdminImporter);
+
+      if (impRunBtn) {
+        impRunBtn.addEventListener('click', async function () {
+          var targetDom = impDomainInput ? impDomainInput.value.trim().toLowerCase() : '';
+          if (!targetDom || targetDom.indexOf('.') === -1) {
+            toast('Masukkan domain target yang valid terlebih dahulu.', true);
+            return;
+          }
+          if (!impParsedItems.length) return;
+          impRunBtn.disabled = true;
+          impResetBtn.disabled = true;
+          impProgressWrap.classList.remove('hidden');
+          var chunkSize = 40;
+          var total = impParsedItems.length;
+          var totalBatches = Math.ceil(total / chunkSize);
+          var extMap = {};
+          var totalInserted = 0;
+          var totalSkipped = 0;
+          try {
+            for (var b = 0; b < totalBatches; b++) {
+              var slice = impParsedItems.slice(b * chunkSize, (b + 1) * chunkSize);
+              var neededExt = {};
+              for (var k = 0; k < slice.length; k++) {
+                var pExt = slice[k].parent_ext_id;
+                if (pExt && extMap[pExt]) neededExt[pExt] = extMap[pExt];
+              }
+              impProgressBar.style.width = Math.round((b / totalBatches) * 100) + '%';
+              impProgressText.textContent = 'Mengimpor batch ' + (b + 1) + '/' + totalBatches + ' (' + (b * chunkSize) + '/' + total + ' komentar)...';
+              var res = await api('/api/admin/import-comments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  domain: targetDom,
+                  status_mode: impStatusEl ? impStatusEl.value : 'source',
+                  skip_duplicates: !!(impSkipDupEl && impSkipDupEl.checked),
+                  ext_map: neededExt,
+                  items: slice
+                })
+              });
+              var data = await res.json();
+              if (!res.ok) throw new Error((data && data.error) || 'Gagal mengimpor batch.');
+              totalInserted += Number(data.inserted || 0);
+              totalSkipped += Number(data.skipped || 0);
+              if (data.id_map) {
+                Object.keys(data.id_map).forEach(function (key) { extMap[key] = data.id_map[key]; });
+              }
+            }
+            impProgressBar.style.width = '100%';
+            var msg = 'Impor selesai ke ' + targetDom + '! Masuk: ' + totalInserted + ', dilewati/duplikat: ' + totalSkipped + '.';
+            impProgressText.textContent = msg;
+            toast(msg);
+            loadAll();
+          } catch (err) {
+            toast((err && err.message) || 'Gagal mengimpor XML.', true);
+          } finally {
+            impRunBtn.disabled = false;
+            impResetBtn.disabled = false;
+          }
+        });
+      }
       document.getElementById('btn-refresh-tel').addEventListener('click', loadTelemetry);
       document.getElementById('refresh-btn').addEventListener('click', function () { loadComments(); });
       document.getElementById('dom-refresh-btn').addEventListener('click', function () { loadDomains(); });

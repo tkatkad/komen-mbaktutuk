@@ -1,4 +1,4 @@
-export type TabKey = 'preview' | 'admin' | 'telemetry' | 'seeder' | 'domains' | 'setup' | 'footer';
+export type TabKey = 'preview' | 'admin' | 'telemetry' | 'seeder' | 'importer' | 'domains' | 'setup' | 'footer';
 
 export interface FooterCustomLink {
   id: string;
