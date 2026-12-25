@@ -44,6 +44,7 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [vapidKeys, setVapidKeys] = useState<{ publicKey: string; privateKey: string } | null>(null);
   const [networkSalt, setNetworkSalt] = useState<string>('');
+  const [downloadingZip, setDownloadingZip] = useState(false);
 
   const generateNetworkSalt = () => {
     try {
@@ -111,8 +112,41 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const downloadStaticZip = async () => {
+    if (downloadingZip) return;
+    setDownloadingZip(true);
+    try {
+      const res = await fetch('/api/static-bundle.zip', { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const buf = await res.arrayBuffer();
+      const view = new Uint8Array(buf);
+      const isZipMagic = view.length >= 4 && view[0] === 0x50 && view[1] === 0x4b && view[2] === 0x03 && view[3] === 0x04;
+      if (!isZipMagic) {
+        throw new Error('Server did not return a valid ZIP archive');
+      }
+      const blob = new Blob([buf], { type: 'application/zip' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'komen-static-pages.zip';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      onNotify(`komen-static-pages.zip (${Math.round(view.length / 1024)} KB) berhasil diunduh.`);
+    } catch (err) {
+      onNotify(`Gagal mengunduh ZIP: ${err instanceof Error ? err.message : 'Error'}`, 'err');
+    } finally {
+      setDownloadingZip(false);
+    }
   };
 
   const webhookCmd =
@@ -374,14 +408,15 @@ export function SetupGuidePanel({ onNotify }: SetupGuidePanelProps) {
                     Upload ke repo GitHub Pages <strong>sebelum</strong> deploy <code className="rounded bg-indigo-100 px-1">worker.js</code> ini.
                   </p>
                 </div>
-                <a
-                  href="/api/static-bundle.zip"
-                  download="komen-static-pages.zip"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
+                <button
+                  type="button"
+                  onClick={() => void downloadStaticZip()}
+                  disabled={downloadingZip}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Download ZIP
-                </a>
+                  {downloadingZip ? 'Menyiapkan ZIP...' : 'Download ZIP'}
+                </button>
               </div>
             </div>
             {workerMeta && (

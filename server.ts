@@ -1471,11 +1471,12 @@ async function createApp(): Promise<void> {
   app.get('/api/static-bundle.zip', (_req, res) => {
     const zip = buildStaticBundleZip();
     res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Length', String(zip.buffer.length));
     res.setHeader('Content-Disposition', 'attachment; filename="komen-static-pages.zip"');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Static-Bundle-Files', String(zip.fileCount));
     res.setHeader('X-Static-Bundle-Raw-Bytes', String(zip.rawBytes));
-    res.send(zip.buffer);
+    res.end(zip.buffer);
   });
 
   app.get('/worker.js', async (_req, res) => {
