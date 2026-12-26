@@ -14,7 +14,7 @@ import {
   FAVICON_ICO_BASE64,
 } from './brandAssets.ts';
 
-export const WORKER_VERSION = '2026.12.24-v21';
+export const WORKER_VERSION = '2026.12.24-v23';
 
 export function getCloudflareWorkerSource(): string {
   const sampleEmbedLiteral = JSON.stringify(getEmbedScript('https://komen.web.id'));
@@ -261,6 +261,12 @@ async function ensureSchema(env) {
       k TEXT PRIMARY KEY,
       fails INTEGER NOT NULL DEFAULT 0,
       reset_at INTEGER NOT NULL
+    )\`),
+    env.DB.prepare(\`CREATE TABLE IF NOT EXISTS owner_magic_links (
+      token_hash TEXT PRIMARY KEY,
+      domain TEXT NOT NULL,
+      recipient TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
     )\`),
     env.DB.prepare(\`CREATE TABLE IF NOT EXISTS push_subscriptions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1410,7 +1416,138 @@ export default {
             verifyCode: info.verifyCode,
             isVerified: info.isVerified,
             hasPin: info.hasPin,
+            magicEmailEnabled: Boolean(env.RESEND_API_KEY),
           }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/magic-link/request" && request.method === "POST") {
+          if (!verifyOwnerCsrf(request, url)) {
+            return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
+          }
+          if (!env.RESEND_API_KEY) {
+            return jsonResponse({ error: "Fitur Magic Link email domain belum diaktifkan di server ini." }, 400, corsHeaders);
+          }
+          const body = await request.json().catch(() => ({}));
+          const rawDom = String((body && (body.domain || body.url)) || "").trim();
+          const prefix = String((body && body.prefix) || "admin").trim().toLowerCase();
+          if (prefix !== "admin" && prefix !== "webmaster" && prefix !== "postmaster") {
+            return jsonResponse({ error: "Hanya email resmi admin@, webmaster@, atau postmaster@ domain yang diizinkan." }, 400, corsHeaders);
+          }
+          let dom = "";
+          if (/^https?:\\/\\//i.test(rawDom) || rawDom.includes("/")) {
+            try {
+              const candidate = /^https?:\\/\\//i.test(rawDom) ? rawDom : "https://" + rawDom;
+              dom = normalizeDomain(new URL(candidate).hostname);
+            } catch (_e) { dom = ""; }
+          } else {
+            dom = normalizeDomain(rawDom);
+          }
+          if (!dom || !dom.includes(".") || isBlockedVerifyHost(dom)) {
+            return jsonResponse({ error: "Alamat domain publik tidak valid." }, 400, corsHeaders);
+          }
+
+          const clientIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+          const mlKey = "ml:" + (await sha256Hex(clientIp + "|" + dom)).slice(0, 24);
+          const nowMs = Date.now();
+          const rlRow = await env.DB.prepare("SELECT fails, reset_at FROM owner_rate_limits WHERE k = ?").bind(mlKey).first();
+          if (rlRow && Number(rlRow.reset_at) > nowMs && Number(rlRow.fails) >= 3) {
+            return jsonResponse({ error: "Maksimal 3 tautan email per 15 menit untuk domain ini. Silakan cek kotak masuk/spam Anda." }, 429, corsHeaders);
+          }
+          const nextFails = (rlRow && Number(rlRow.reset_at) > nowMs) ? Number(rlRow.fails) + 1 : 1;
+          const nextReset = (rlRow && Number(rlRow.reset_at) > nowMs) ? Number(rlRow.reset_at) : nowMs + 15 * 60 * 1000;
+          await env.DB.prepare(
+            "INSERT INTO owner_rate_limits (k, fails, reset_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fails = excluded.fails, reset_at = excluded.reset_at"
+          ).bind(mlKey, nextFails, nextReset).run();
+
+          await ensureVerifyState(env, dom);
+          const recipient = prefix + "@" + dom;
+          const rawMagic = randomTokenHex(32);
+          const magicHash = await sha256Hex(rawMagic);
+          const expiresAt = nowMs + 15 * 60 * 1000;
+          await env.DB.prepare("DELETE FROM owner_magic_links WHERE expires_at < ? OR domain = ?").bind(nowMs, dom).run();
+          await env.DB.prepare(
+            "INSERT INTO owner_magic_links (token_hash, domain, recipient, expires_at) VALUES (?, ?, ?, ?)"
+          ).bind(magicHash, dom, recipient, expiresAt).run();
+
+          const magicUrl = url.origin + "/kelola?domain=" + encodeURIComponent(dom) + "&magic=" + encodeURIComponent(rawMagic);
+          const safeDom = escapeHtml(dom);
+          const safeRecip = escapeHtml(recipient);
+          const safeLink = escapeHtml(magicUrl);
+          try {
+            const mailRes = await fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + env.RESEND_API_KEY,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                from: env.RESEND_FROM_EMAIL || "noreply@komen.web.id",
+                to: [recipient],
+                subject: "Masuk Panel Kelola komen.web.id untuk " + dom,
+                html: "<div style=\\"font-family:sans-serif;max-width:520px;line-height:1.5;color:#1c1917\\">" +
+                  "<h2 style=\\"color:#059669\\">Masuk ke Panel Kelola " + safeDom + "</h2>" +
+                  "<p>Permintaan akses pemilik situs dikirim ke <strong>" + safeRecip + "</strong>. Klik tombol berikut untuk membuka dashboard moderasi komentar (berlaku 15 menit, 1x pakai):</p>" +
+                  "<p><a href=\\"" + safeLink + "\\" style=\\"display:inline-block;padding:12px 20px;background:#059669;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700\\">Buka Panel " + safeDom + "</a></p>" +
+                  "<p style=\\"font-size:12px;color:#57534e\\">Jika Anda tidak meminta tautan ini, abaikan email ini.</p></div>",
+              }),
+            });
+            if (!mailRes.ok) {
+              await env.DB.prepare("DELETE FROM owner_magic_links WHERE token_hash = ?").bind(magicHash).run();
+              return jsonResponse({ error: "Gagal mengirim email ke " + recipient + ". Pastikan email domain aktif menerima pesan atau gunakan DNS TXT." }, 502, corsHeaders);
+            }
+          } catch (_e) {
+            await env.DB.prepare("DELETE FROM owner_magic_links WHERE token_hash = ?").bind(magicHash).run();
+            return jsonResponse({ error: "Koneksi pengiriman email gagal. Gunakan metode DNS TXT atau file .well-known." }, 502, corsHeaders);
+          }
+          return jsonResponse({ success: true, domain: dom, recipient, expiresMinutes: 15 }, 200, corsHeaders);
+        }
+
+        if (path === "/api/owner/magic-link/consume" && request.method === "POST") {
+          if (!verifyOwnerCsrf(request, url)) {
+            return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
+          }
+          const body = await request.json().catch(() => ({}));
+          const rawMagic = String((body && body.token) || "").trim();
+          if (!rawMagic || rawMagic.length < 32) {
+            return jsonResponse({ error: "Tautan masuk tidak valid." }, 400, corsHeaders);
+          }
+          const magicHash = await sha256Hex(rawMagic);
+          const nowMs = Date.now();
+          const linkRow = await env.DB.prepare(
+            "SELECT domain, expires_at FROM owner_magic_links WHERE token_hash = ?"
+          ).bind(magicHash).first();
+          if (!linkRow) {
+            return jsonResponse({ error: "Tautan email sudah kedaluwarsa atau pernah dipakai." }, 400, corsHeaders);
+          }
+          const delRes = await env.DB.prepare(
+            "DELETE FROM owner_magic_links WHERE token_hash = ? AND expires_at >= ?"
+          ).bind(magicHash, nowMs).run();
+          if (!delRes || !delRes.meta || Number(delRes.meta.changes || 0) < 1) {
+            await env.DB.prepare("DELETE FROM owner_magic_links WHERE token_hash = ?").bind(magicHash).run();
+            return jsonResponse({ error: "Tautan email sudah kedaluwarsa (lewat 15 menit). Silakan minta tautan baru." }, 400, corsHeaders);
+          }
+          const dom = String(linkRow.domain);
+          const stateInfo = await ensureVerifyState(env, dom);
+          const nextOneTimeCode = "km-" + randomTokenHex(6);
+          await env.DB.prepare(
+            "UPDATE domains SET is_verified = 1, verify_rotated = 1, verify_code = ?, verified_at = COALESCE(verified_at, CURRENT_TIMESTAMP) WHERE domain = ?"
+          ).bind(nextOneTimeCode, dom).run();
+
+          const rawToken = randomTokenHex(32);
+          const tokenHash = await sha256Hex(rawToken);
+          const expiresAt = new Date(Date.now() + 90 * 86400 * 1000).toISOString();
+          await env.DB.prepare(
+            "INSERT INTO owner_sessions (token_hash, domain, expires_at) VALUES (?, ?, ?)"
+          ).bind(tokenHash, dom, expiresAt).run();
+
+          const isSecure = url.protocol === "https:";
+          const cookie = isSecure
+            ? "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=" + (90 * 86400)
+            : "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400);
+          return new Response(JSON.stringify({ success: true, domain: dom, hasPin: stateInfo.hasPin, verifyMethod: "magic_email" }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
+          });
         }
 
         if (path === "/api/owner/login-pin" && request.method === "POST") {
@@ -1493,10 +1630,12 @@ export default {
             return jsonResponse({ error: "Permintaan lintas situs ditolak." }, 403, corsHeaders);
           }
           const body = await request.json().catch(() => ({}));
-          const rawUrl = String((body && body.url) || "").trim();
+          const rawUrl = String((body && (body.url || body.domain)) || "").trim();
           const claimedDomain = body && body.domain ? normalizeDomain(body.domain) : "";
+          const rawMethod = String((body && body.method) || "auto").trim().toLowerCase();
+          const verifyMethod = (rawMethod === "dns_txt" || rawMethod === "static_file" || rawMethod === "html_meta") ? rawMethod : "auto";
           if (!rawUrl) {
-            return jsonResponse({ error: "Masukkan URL halaman yang sudah dipasang widget komen.web.id.", reason: "invalid_url" }, 400, corsHeaders);
+            return jsonResponse({ error: "Masukkan domain atau URL halaman yang sudah dipasang widget komen.web.id.", reason: "invalid_url" }, 400, corsHeaders);
           }
           const candidateUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
           let parsedUrl;
@@ -1526,10 +1665,18 @@ export default {
             }, 400, corsHeaders);
           }
 
+          const clientIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+          const vrfKey = "vrf:" + (await sha256Hex(clientIp + "|" + dom)).slice(0, 24);
+          const nowMs = Date.now();
+          const rlRow = await env.DB.prepare("SELECT fails, reset_at FROM owner_rate_limits WHERE k = ?").bind(vrfKey).first();
+          if (rlRow && Number(rlRow.reset_at) > nowMs && Number(rlRow.fails) >= 12) {
+            return jsonResponse({ error: "Terlalu banyak percobaan verifikasi. Tunggu beberapa menit sebelum mencoba lagi.", reason: "rate_limited" }, 429, corsHeaders);
+          }
+
           const stateInfo = await ensureVerifyState(env, dom);
           if (stateInfo.rotatedLegacy) {
             return jsonResponse({
-              error: "Domain " + dom + " sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama pada HTML publik tidak lagi diterima di perangkat baru. " + (stateInfo.hasPin ? "Masuk memakai PIN Pemilik, atau " : "") + "pasang kode verifikasi baru di bawah ini lalu verifikasi ulang.",
+              error: "Domain " + dom + " sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama tidak lagi diterima di perangkat baru. " + (stateInfo.hasPin ? "Masuk memakai PIN Pemilik, atau " : "") + "verifikasi ulang memakai kode baru di bawah ini.",
               reason: "reauth_required",
               domain: dom,
               verifyCode: stateInfo.verifyCode,
@@ -1540,11 +1687,16 @@ export default {
             }, 403, corsHeaders);
           }
 
-          const check = await fetchAndVerifyPage(parsedUrl.toString(), dom, stateInfo.verifyCode);
+          const check = await fetchAndVerifyPage(parsedUrl.toString(), dom, stateInfo.verifyCode, verifyMethod);
           if (!check.ok) {
+            const nextFails = (rlRow && Number(rlRow.reset_at) > nowMs) ? Number(rlRow.fails) + 1 : 1;
+            const nextReset = (rlRow && Number(rlRow.reset_at) > nowMs) ? Number(rlRow.reset_at) : nowMs + 15 * 60 * 1000;
+            await env.DB.prepare(
+              "INSERT INTO owner_rate_limits (k, fails, reset_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fails = excluded.fails, reset_at = excluded.reset_at"
+            ).bind(vrfKey, nextFails, nextReset).run();
             return jsonResponse({
-              error: stateInfo.isVerified && check.reason === "verify_code_missing"
-                ? "Domain " + dom + " sudah terverifikasi sebelumnya. Kode HTML lama sudah kedaluwarsa (sekali pakai). " + (stateInfo.hasPin ? "Masuk dengan PIN Pemilik, atau " : "") + "pasang kode baru di bawah ini pada halaman Anda lalu verifikasi ulang."
+              error: stateInfo.isVerified && (check.reason === "verify_code_missing" || check.reason === "dns_not_propagated" || check.reason === "static_file_missing")
+                ? "Domain " + dom + " sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). " + (stateInfo.hasPin ? "Masuk memakai PIN Pemilik, atau " : "") + "pakai kode baru di bawah ini."
                 : check.error,
               reason: check.reason || "verify_failed",
               domain: dom,
@@ -1552,14 +1704,18 @@ export default {
               isVerified: stateInfo.isVerified,
               hasPin: stateInfo.hasPin,
               widgetFound: !!check.widgetFound,
+              diag: check.diag || null,
+              redirectTargetHost: check.redirectTargetHost || "",
               suggestedPath: "/verifikasi-komen",
             }, stateInfo.isVerified ? 403 : 400, corsHeaders);
           }
 
-          // Immediately rotate verify_code so public HTML cannot be replayed by anyone else
+          await env.DB.prepare("DELETE FROM owner_rate_limits WHERE k = ?").bind(vrfKey).run();
+
+          // Immediately rotate verify_code so public proofs cannot be replayed by third parties
           const nextOneTimeCode = "km-" + randomTokenHex(6);
           await env.DB.prepare(
-            "UPDATE domains SET is_verified = 1, verify_rotated = 1, verify_code = ?, verified_at = CURRENT_TIMESTAMP WHERE domain = ?"
+            "UPDATE domains SET is_verified = 1, verify_rotated = 1, verify_code = ?, verified_at = COALESCE(verified_at, CURRENT_TIMESTAMP) WHERE domain = ?"
           ).bind(nextOneTimeCode, dom).run();
 
           const rawToken = randomTokenHex(32);
@@ -1573,7 +1729,7 @@ export default {
           const cookie = isSecure
             ? "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=" + (90 * 86400)
             : "komen_owner_session=" + rawToken + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + (90 * 86400);
-          return new Response(JSON.stringify({ success: true, domain: dom, hasPin: stateInfo.hasPin }), {
+          return new Response(JSON.stringify({ success: true, domain: dom, hasPin: stateInfo.hasPin, verifyMethod: check.verifyMethod || verifyMethod }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json", "Set-Cookie": cookie },
           });
@@ -2785,7 +2941,146 @@ async function ensureVerifyState(env, domain) {
   return { verifyCode: code, isVerified: false, hasPin: false, rotatedLegacy: false };
 }
 
-async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode) {
+async function readBoundedText(res, maxBytes) {
+  if (!res || !res.body || !res.body.getReader) {
+    return (await res.text()).slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let out = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    if (received > maxBytes) {
+      out += decoder.decode(value.slice(0, Math.max(0, maxBytes - (received - value.byteLength))), { stream: true });
+      try { await reader.cancel(); } catch (_e) {}
+      break;
+    }
+    out += decoder.decode(value, { stream: true });
+  }
+  out += decoder.decode();
+  return out;
+}
+
+async function checkDnsTxtVerification(expectedDomain, verifyCode) {
+  if (!expectedDomain || !verifyCode || isBlockedVerifyHost(expectedDomain)) return false;
+  const targets = [
+    { name: "_komen-verify." + expectedDomain, allowBare: true },
+    { name: expectedDomain, allowBare: false },
+  ];
+  const dohEndpoints = [
+    "https://cloudflare-dns.com/dns-query",
+    "https://dns.google/resolve",
+  ];
+  for (const tgt of targets) {
+    for (const base of dohEndpoints) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      try {
+        const dohUrl = base + "?name=" + encodeURIComponent(tgt.name) + "&type=TXT";
+        const res = await fetch(dohUrl, {
+          method: "GET",
+          signal: controller.signal,
+          headers: { "Accept": "application/dns-json" },
+        });
+        if (!res || !res.ok) continue;
+        const data = await res.json().catch(() => null);
+        const answers = data && Array.isArray(data.Answer) ? data.Answer : [];
+        for (const ans of answers) {
+          if (!ans || Number(ans.type) !== 16) continue;
+          const cleanTxt = String(ans.data || "").replace(/"\\s*"/g, "").replace(/^"|"$/g, "").trim();
+          if (!cleanTxt) continue;
+          if (cleanTxt === "komen-verify=" + verifyCode || (tgt.allowBare && cleanTxt === verifyCode)) {
+            return true;
+          }
+        }
+        // Cloudflare DoH succeeded with Answer/no-match; still fall through to Google only if needed or next target
+        break;
+      } catch (_e) {
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+  return false;
+}
+
+async function checkWellKnownVerification(scheme, expectedDomain, verifyCode) {
+  if (!expectedDomain || !verifyCode || isBlockedVerifyHost(expectedDomain)) return false;
+  const proto = scheme === "http:" ? "http:" : "https:";
+  const paths = ["/.well-known/komen-verify.txt", "/komen-verify.txt"];
+  const escaped = verifyCode.replace(/[-/\\\\^$*+?.()|[\\]{}]/g, "\\\\$&");
+  const exactTokenRe = new RegExp("(^|[\\\\s=])" + escaped + "($|[\\\\s])");
+
+  for (const relPath of paths) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try {
+      let cur = proto + "//" + expectedDomain + relPath;
+      let txtRes = null;
+      for (let hop = 0; hop < 3; hop++) {
+        let hu;
+        try { hu = new URL(cur); } catch (_e) { txtRes = null; break; }
+        if ((hu.protocol !== "https:" && hu.protocol !== "http:") || hu.username || hu.password || !isStandardHttpPort(hu)) {
+          txtRes = null; break;
+        }
+        const hh = normalizeDomain(hu.hostname);
+        if (isBlockedVerifyHost(hh) || hh !== expectedDomain) { txtRes = null; break; }
+        txtRes = await fetch(hu.toString(), {
+          method: "GET",
+          redirect: "manual",
+          signal: controller.signal,
+          headers: { "User-Agent": "komen.web.id-verifier/1.0", "Cache-Control": "no-cache, no-store", "Pragma": "no-cache" },
+        });
+        if (txtRes.status >= 300 && txtRes.status < 400) {
+          const loc = txtRes.headers.get("Location");
+          if (!loc) { txtRes = null; break; }
+          cur = new URL(loc, hu.toString()).toString();
+          continue;
+        }
+        break;
+      }
+      if (!txtRes || !txtRes.ok) continue;
+      const body = await readBoundedText(txtRes, 16384);
+      if (exactTokenRe.test(body)) return true;
+    } catch (_e) {
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return false;
+}
+
+async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferredMethod = "auto") {
+  let startScheme = "https:";
+  try { startScheme = new URL(targetUrl).protocol; } catch (_e) {}
+
+  if (preferredMethod === "dns_txt") {
+    if (await checkDnsTxtVerification(expectedDomain, verifyCode)) {
+      return { ok: true, verifyMethod: "dns_txt" };
+    }
+    return {
+      ok: false,
+      reason: "dns_not_propagated",
+      diag: { code: "dns_not_propagated" },
+      error: "Record DNS TXT komen-verify=" + verifyCode + " belum terbaca di _komen-verify." + expectedDomain + " maupun " + expectedDomain + ". Tunggu beberapa detik propagasi DNS lalu klik Cek DNS lagi.",
+    };
+  }
+
+  if (preferredMethod === "static_file") {
+    if (await checkWellKnownVerification(startScheme, expectedDomain, verifyCode)) {
+      return { ok: true, verifyMethod: "well_known" };
+    }
+    return {
+      ok: false,
+      reason: "static_file_missing",
+      diag: { code: "static_file_missing" },
+      error: "File teks tidak terbaca di https://" + expectedDomain + "/.well-known/komen-verify.txt maupun /komen-verify.txt. Pastikan isi file persis " + verifyCode + " (HTTP 200).",
+    };
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
@@ -2809,17 +3104,22 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode) {
         return { ok: false, reason: "blocked_host", error: "Halaman mengarah ke alamat lokal/privat yang tidak diizinkan." };
       }
       if (hopHost !== expectedDomain) {
+        if (preferredMethod === "auto" && await checkDnsTxtVerification(expectedDomain, verifyCode)) {
+          return { ok: true, verifyMethod: "dns_txt" };
+        }
         return {
           ok: false,
           reason: "domain_mismatch",
-          error: "URL mengalihkan (redirect) ke domain berbeda (" + hopHost + "). Gunakan URL akhir di domain " + expectedDomain + ".",
+          redirectTargetHost: hopHost,
+          diag: { code: "domain_mismatch", targetHost: hopHost },
+          error: "URL mengalihkan (redirect) ke " + hopHost + ". Komentar Anda akan menempel pada hostname tujuan tersebut, gunakan " + hopHost + " atau verifikasi lewat DNS TXT.",
         };
       }
       res = await fetch(hopUrl.toString(), {
         method: "GET",
         redirect: "manual",
         signal: controller.signal,
-        headers: { "User-Agent": "komen.web.id-verifier/1.0" },
+        headers: { "User-Agent": "komen.web.id-verifier/1.0", "Cache-Control": "no-cache, no-store", "Pragma": "no-cache" },
       });
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers.get("Location");
@@ -2831,37 +3131,91 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode) {
       }
       break;
     }
+
+    const tryFallbackVerify = async () => {
+      if (preferredMethod === "html_meta") return null;
+      if (await checkWellKnownVerification(startScheme, expectedDomain, verifyCode)) {
+        return { ok: true, verifyMethod: "well_known" };
+      }
+      if (await checkDnsTxtVerification(expectedDomain, verifyCode)) {
+        return { ok: true, verifyMethod: "dns_txt" };
+      }
+      return null;
+    };
+
     if (!res || (res.status >= 300 && res.status < 400)) {
-      return { ok: false, reason: "unreachable", error: "Terlalu banyak pengalihan (redirect) pada halaman tersebut." };
+      const fb = await tryFallbackVerify();
+      if (fb) return fb;
+      return { ok: false, reason: "unreachable", diag: { code: "redirect_loop" }, error: "Terlalu banyak pengalihan (redirect) pada halaman tersebut." };
     }
     if (!res.ok) {
-      return { ok: false, reason: "http_error", error: "Halaman merespons HTTP " + res.status + ". Pastikan URL dapat diakses publik." };
+      const fb = await tryFallbackVerify();
+      if (fb) return fb;
+      const cfMitigated = String(res.headers.get("cf-mitigated") || "").toLowerCase();
+      const isWaf = res.status === 403 || res.status === 429 || res.status === 503 || cfMitigated.includes("challenge");
+      return {
+        ok: false,
+        reason: isWaf ? "waf_blocked" : "http_error",
+        diag: { code: isWaf ? "waf_blocked" : "http_error", httpStatus: res.status },
+        error: isWaf
+          ? "Server atau WAF memblokir akses bot verifikasi (HTTP " + res.status + "). Gunakan tab DNS TXT atau File .txt di bawah — langsung lolos tanpa terpengaruh blokir HTML."
+          : "Halaman merespons HTTP " + res.status + ". Pastikan URL publik dapat diakses, atau gunakan tab DNS TXT / File .txt di bawah.",
+      };
     }
-    const text = (await res.text()).slice(0, 524288);
+
+    const text = await readBoundedText(res, 262144);
     const escaped = verifyCode.replace(/[-/\\\\^$*+?.()|[\\]{}]/g, "\\\\$&");
+    const isTxtPath = /\\/komen-verify\\.txt$/i.test(targetUrl);
+    if (isTxtPath) {
+      const exactTokenRe = new RegExp("(^|[\\\\s=])" + escaped + "($|[\\\\s])");
+      if (exactTokenRe.test(text)) {
+        return { ok: true, verifyMethod: "well_known" };
+      }
+    }
     const attrRe = new RegExp("data-verify\\\\s*=\\\\s*[\\"']?" + escaped + "[\\"']?", "i");
     const metaRe = new RegExp("<meta[^>]*komen-verify[^>]*content\\\\s*=\\\\s*[\\"']?" + escaped + "[\\"']?[^>]*>", "i");
     const metaRevRe = new RegExp("<meta[^>]*content\\\\s*=\\\\s*[\\"']?" + escaped + "[\\"']?[^>]*komen-verify[^>]*>", "i");
     if (attrRe.test(text) || metaRe.test(text) || metaRevRe.test(text)) {
-      return { ok: true };
+      return { ok: true, verifyMethod: "html" };
     }
+
+    const fb = await tryFallbackVerify();
+    if (fb) return fb;
+
+    const cfCache = res.headers.get("cf-cache-status") || "";
+    const xCache = res.headers.get("x-cache") || "";
+    const ageHdr = res.headers.get("age") || "";
+    const cacheStatus = cfCache || xCache || "";
+    const cacheStale = /HIT/i.test(cacheStatus) || (ageHdr !== "" && Number(ageHdr) > 0);
     const widgetFound = /id\\s*=\\s*["']?komen-thread["']?/i.test(text) || /komen\\.web\\.id\\/embed\\.js/i.test(text);
     if (widgetFound) {
       return {
         ok: false,
         reason: "verify_code_missing",
         widgetFound: true,
-        error: "Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.",
+        diag: { code: "cache_stale", httpStatus: res.status, cacheStatus, age: ageHdr, cacheStale },
+        error: cacheStale
+          ? "Widget terdeteksi, tetapi HTML masih tersimpan di cache CDN (" + (cacheStatus || ("Age " + ageHdr + "s")) + ") sehingga kode baru belum terbaca. Purge cache CDN, atau pakai tab DNS TXT / File .txt di bawah."
+          : "Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.",
       };
     }
     return {
       ok: false,
       reason: "widget_not_found",
       widgetFound: false,
-      error: "Widget komen.web.id belum terbaca di URL ini. Pastikan URL mengarah ke halaman yang sudah dipasang widget.",
+      diag: { code: "widget_not_found", httpStatus: res.status, cacheStatus, age: ageHdr, cacheStale },
+      error: "Halaman merespons HTTP 200, tetapi tag HTML, file /.well-known/komen-verify.txt, maupun DNS TXT belum terbaca. Pilih tab DNS TXT, File .txt, atau HTML di bawah lalu klik Cek.",
     };
   } catch (_e) {
-    return { ok: false, reason: "unreachable", error: "Halaman tidak dapat diakses. Periksa kembali alamat URL Anda." };
+    if (preferredMethod === "auto" && await checkDnsTxtVerification(expectedDomain, verifyCode)) {
+      return { ok: true, verifyMethod: "dns_txt" };
+    }
+    return {
+      ok: false,
+      reason: "unreachable",
+      diag: { code: "unreachable" },
+      error: "Halaman tidak dapat diakses. Periksa alamat URL Anda, atau pakai tab DNS TXT di bawah.",
+    };
   } finally {
     clearTimeout(timer);
   }

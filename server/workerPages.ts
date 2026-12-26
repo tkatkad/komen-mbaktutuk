@@ -2302,6 +2302,7 @@ ${FAVICON_HEAD_TAGS}
 &lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
           <div class="copy-bar">
             <button type="button" class="btn btn-primary" id="copy-btn" data-p-i18n="copyBtn">Salin Kode</button>
+            <a id="gen-kelola-link" class="btn btn-outline hidden" href="/kelola" data-p-i18n="genKelolaBtn">Verifikasi &amp; Kelola &rarr;</a>
             <p id="gen-note" class="gen-note" data-p-i18n="genNoteInit">Isi alamat website di Langkah 1 agar kode khusus website Anda otomatis terpasang.</p>
           </div>
           <details class="help-details">
@@ -2648,6 +2649,7 @@ ${FAVICON_HEAD_TAGS}
     var btn = document.getElementById('copy-btn');
     var code = document.getElementById('snippet-code');
     var genDomain = document.getElementById('gen-domain');
+    var genKelolaLink = document.getElementById('gen-kelola-link');
     var genBtn = document.getElementById('gen-btn');
     var genNote = document.getElementById('gen-note');
     var aiStack = document.getElementById('ai-stack');
@@ -2730,6 +2732,7 @@ ${FAVICON_HEAD_TAGS}
         genBtnReadyAdv: 'Kode Diperbarui \u2713',
         step2Title: 'Salin 2 baris kode di bawah',
         copyBtn: 'Salin Kode',
+        genKelolaBtn: 'Verifikasi & Kelola →',
         copyDone: 'Kode Tersalin!',
         genNoteInit: 'Isi alamat website di Langkah 1 agar kode khusus website Anda otomatis terpasang.',
         genNoteEmpty: 'Belum diisi? Lewati langkah ini dan langsung salin kode di Langkah 2 — domain terdeteksi otomatis.',
@@ -2878,6 +2881,7 @@ ${FAVICON_HEAD_TAGS}
         genBtnReadyAdv: 'Code Updated \u2713',
         step2Title: 'Copy the 2 lines of code below',
         copyBtn: 'Copy Code',
+        genKelolaBtn: 'Verify & Manage →',
         copyDone: 'Code Copied!',
         genNoteInit: 'Enter your website address in Step 1 to automatically include your site key.',
         genNoteEmpty: 'Left blank? Skip Step 1 and copy Step 2 directly — the domain is detected automatically.',
@@ -3268,6 +3272,14 @@ ${FAVICON_HEAD_TAGS}
       else text = pt('genNoteInit');
 
       if (genNote) { genNote.className = 'gen-note' + (cls ? ' ' + cls : ''); genNote.textContent = text; }
+      if (genKelolaLink) {
+        if ((genNoteState === 'sync' || genNoteState === 'ready') && genNoteDomain) {
+          genKelolaLink.href = '/kelola?domain=' + encodeURIComponent(genNoteDomain);
+          genKelolaLink.classList.remove('hidden');
+        } else {
+          genKelolaLink.classList.add('hidden');
+        }
+      }
       if (advGenNote) {
         advGenNote.className = 'adv-hint';
         advGenNote.style.color = cls === 'ready' ? 'var(--ok-text)' : cls === 'error' ? '#b91c1c' : 'var(--muted)';

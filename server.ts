@@ -425,6 +425,9 @@ function isBlockedVerifyHost(host: string): boolean {
 }
 
 const ownerPinRateLimits = new Map<string, { fails: number; resetAt: number }>();
+const ownerVerifyRateLimits = new Map<string, { fails: number; resetAt: number }>();
+const ownerMagicRateLimits = new Map<string, { fails: number; resetAt: number }>();
+const ownerMagicLinksStore = new Map<string, { domain: string; recipient: string; expiresAt: number }>();
 
 function hashOwnerPinNode(pin: string): string {
   const salt = crypto.randomBytes(16);
@@ -2004,7 +2007,133 @@ async function createApp(): Promise<void> {
       verifyCode: info.verifyCode,
       isVerified: info.isVerified,
       hasPin: info.hasPin,
+      magicEmailEnabled: Boolean(RESEND_API_KEY),
     });
+  });
+
+  app.post('/api/owner/magic-link/request', async (req, res) => {
+    if (!verifyOwnerCsrf(req)) {
+      res.status(403).json({ error: 'Permintaan lintas situs ditolak.' });
+      return;
+    }
+    if (!RESEND_API_KEY) {
+      res.status(400).json({ error: 'Fitur Magic Link email domain belum diaktifkan di server ini.' });
+      return;
+    }
+    const rawDom = String(req.body?.domain || req.body?.url || '').trim();
+    const prefix = String(req.body?.prefix || 'admin').trim().toLowerCase();
+    if (prefix !== 'admin' && prefix !== 'webmaster' && prefix !== 'postmaster') {
+      res.status(400).json({ error: 'Hanya email resmi admin@, webmaster@, atau postmaster@ domain yang diizinkan.' });
+      return;
+    }
+    let dom = '';
+    if (/^https?:\/\//i.test(rawDom) || rawDom.includes('/')) {
+      try {
+        const candidate = /^https?:\/\//i.test(rawDom) ? rawDom : `https://${rawDom}`;
+        dom = normalizeDomain(new URL(candidate).hostname);
+      } catch { dom = ''; }
+    } else {
+      dom = normalizeDomain(rawDom);
+    }
+    if (!dom || !dom.includes('.') || isBlockedVerifyHost(dom)) {
+      res.status(400).json({ error: 'Alamat domain publik tidak valid.' });
+      return;
+    }
+
+    const clientIp = req.ip || '127.0.0.1';
+    const mlKey = sha256Hex(`${clientIp}|${dom}`).slice(0, 24);
+    const nowMs = Date.now();
+    const rl = ownerMagicRateLimits.get(mlKey);
+    if (rl && rl.resetAt > nowMs && rl.fails >= 3) {
+      res.status(429).json({ error: 'Maksimal 3 tautan email per 15 menit untuk domain ini. Silakan cek kotak masuk/spam Anda.' });
+      return;
+    }
+    ownerMagicRateLimits.set(mlKey, {
+      fails: rl && rl.resetAt > nowMs ? rl.fails + 1 : 1,
+      resetAt: rl && rl.resetAt > nowMs ? rl.resetAt : nowMs + 15 * 60 * 1000,
+    });
+
+    ensureVerifyStateForDomain(dom);
+    const recipient = `${prefix}@${dom}`;
+    const rawMagic = crypto.randomBytes(32).toString('hex');
+    const magicHash = sha256Hex(rawMagic);
+    const expiresAt = nowMs + 15 * 60 * 1000;
+    for (const [k, v] of ownerMagicLinksStore.entries()) {
+      if (v.expiresAt < nowMs || v.domain === dom) ownerMagicLinksStore.delete(k);
+    }
+    ownerMagicLinksStore.set(magicHash, { domain: dom, recipient, expiresAt });
+
+    const origin = resolveOrigin(req);
+    const magicUrl = `${origin}/kelola?domain=${encodeURIComponent(dom)}&magic=${encodeURIComponent(rawMagic)}`;
+    const esc = (s: string) => s.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m] || m));
+    try {
+      const mailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: RESEND_FROM_EMAIL,
+          to: [recipient],
+          subject: `Masuk Panel Kelola komen.web.id untuk ${dom}`,
+          html: `<div style="font-family:sans-serif;max-width:520px;line-height:1.5;color:#1c1917"><h2 style="color:#059669">Masuk ke Panel Kelola ${esc(dom)}</h2><p>Permintaan akses pemilik situs dikirim ke <strong>${esc(recipient)}</strong>. Klik tombol berikut untuk membuka dashboard moderasi komentar (berlaku 15 menit, 1x pakai):</p><p><a href="${esc(magicUrl)}" style="display:inline-block;padding:12px 20px;background:#059669;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700">Buka Panel ${esc(dom)}</a></p><p style="font-size:12px;color:#57534e">Jika Anda tidak meminta tautan ini, abaikan email ini.</p></div>`,
+        }),
+      });
+      if (!mailRes.ok) {
+        ownerMagicLinksStore.delete(magicHash);
+        res.status(502).json({ error: `Gagal mengirim email ke ${recipient}. Pastikan email domain aktif menerima pesan atau gunakan DNS TXT.` });
+        return;
+      }
+    } catch {
+      ownerMagicLinksStore.delete(magicHash);
+      res.status(502).json({ error: 'Koneksi pengiriman email gagal. Gunakan metode DNS TXT atau file .well-known.' });
+      return;
+    }
+    res.json({ success: true, domain: dom, recipient, expiresMinutes: 15 });
+  });
+
+  app.post('/api/owner/magic-link/consume', (req, res) => {
+    if (!verifyOwnerCsrf(req)) {
+      res.status(403).json({ error: 'Permintaan lintas situs ditolak.' });
+      return;
+    }
+    const rawMagic = String(req.body?.token || '').trim();
+    if (!rawMagic || rawMagic.length < 32) {
+      res.status(400).json({ error: 'Tautan masuk tidak valid.' });
+      return;
+    }
+    const magicHash = sha256Hex(rawMagic);
+    const linkRow = ownerMagicLinksStore.get(magicHash);
+    if (!linkRow) {
+      res.status(400).json({ error: 'Tautan email sudah kedaluwarsa atau pernah dipakai.' });
+      return;
+    }
+    ownerMagicLinksStore.delete(magicHash);
+    if (linkRow.expiresAt < Date.now()) {
+      res.status(400).json({ error: 'Tautan email sudah kedaluwarsa (lewat 15 menit). Silakan minta tautan baru.' });
+      return;
+    }
+    const dom = linkRow.domain;
+    const stateInfo = ensureVerifyStateForDomain(dom);
+    const existing = domainsStore.get(dom);
+    if (existing) {
+      existing.is_verified = true;
+      existing.verify_rotated = true;
+      existing.verify_code = `km-${crypto.randomBytes(6).toString('hex')}`;
+      if (!existing.verified_at) existing.verified_at = new Date().toISOString();
+    }
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    ownerSessionsStore.set(sha256Hex(rawToken), {
+      token_hash: sha256Hex(rawToken),
+      domain: dom,
+      expires_at: Date.now() + 90 * 86400 * 1000,
+    });
+    const isSecure = resolveOrigin(req).startsWith('https://');
+    res.setHeader(
+      'Set-Cookie',
+      isSecure
+        ? `komen_owner_session=${rawToken}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${90 * 86400}`
+        : `komen_owner_session=${rawToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${90 * 86400}`,
+    );
+    res.json({ success: true, domain: dom, hasPin: stateInfo.hasPin, verifyMethod: 'magic_email' });
   });
 
   app.post('/api/owner/login-pin', (req, res) => {
@@ -2086,10 +2215,12 @@ async function createApp(): Promise<void> {
       res.status(403).json({ error: 'Permintaan lintas situs ditolak.' });
       return;
     }
-    const rawUrl = String(req.body?.url || '').trim();
+    const rawUrl = String(req.body?.url || req.body?.domain || '').trim();
     const claimedDomain = req.body?.domain ? normalizeDomain(req.body.domain) : '';
+    const rawMethod = String(req.body?.method || 'auto').trim().toLowerCase();
+    const preferredMethod = (rawMethod === 'dns_txt' || rawMethod === 'static_file' || rawMethod === 'html_meta') ? rawMethod : 'auto';
     if (!rawUrl) {
-      res.status(400).json({ error: 'Masukkan URL halaman yang sudah dipasang widget komen.web.id.', reason: 'invalid_url' });
+      res.status(400).json({ error: 'Masukkan domain atau URL halaman yang sudah dipasang widget komen.web.id.', reason: 'invalid_url' });
       return;
     }
     const candidateUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
@@ -2126,10 +2257,25 @@ async function createApp(): Promise<void> {
       return;
     }
 
+    const clientIp = req.ip || '127.0.0.1';
+    const vrfKey = sha256Hex(`${clientIp}|${dom}`).slice(0, 24);
+    const nowMs = Date.now();
+    const vrfRl = ownerVerifyRateLimits.get(vrfKey);
+    if (vrfRl && vrfRl.resetAt > nowMs && vrfRl.fails >= 12) {
+      res.status(429).json({ error: 'Terlalu banyak percobaan verifikasi. Tunggu beberapa menit sebelum mencoba lagi.', reason: 'rate_limited' });
+      return;
+    }
+    const bumpVerifyFail = () => {
+      ownerVerifyRateLimits.set(vrfKey, {
+        fails: vrfRl && vrfRl.resetAt > nowMs ? vrfRl.fails + 1 : 1,
+        resetAt: vrfRl && vrfRl.resetAt > nowMs ? vrfRl.resetAt : nowMs + 15 * 60 * 1000,
+      });
+    };
+
     const stateInfo = ensureVerifyStateForDomain(dom);
     if (stateInfo.rotatedLegacy) {
       res.status(403).json({
-        error: `Domain ${dom} sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama pada HTML publik tidak lagi diterima di perangkat baru. ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pasang kode verifikasi baru di bawah ini lalu verifikasi ulang.`,
+        error: `Domain ${dom} sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama tidak lagi diterima di perangkat baru. ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}verifikasi ulang memakai kode baru di bawah ini.`,
         reason: 'reauth_required',
         domain: dom,
         verifyCode: stateInfo.verifyCode,
@@ -2142,36 +2288,294 @@ async function createApp(): Promise<void> {
     }
 
     const verifyCode = stateInfo.verifyCode;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
-    try {
-      let currentUrl = parsedUrl.toString();
-      let fetchRes: Response | null = null;
-      for (let hop = 0; hop < 4; hop++) {
-        let hopUrl: URL;
+    const checkDnsTxtLocal = async (expectedDomain: string, code: string): Promise<boolean> => {
+      if (!expectedDomain || !code || isBlockedVerifyHost(expectedDomain)) return false;
+      const targets = [
+        { name: `_komen-verify.${expectedDomain}`, allowBare: true },
+        { name: expectedDomain, allowBare: false },
+      ];
+      const dohEndpoints = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve'];
+      for (const tgt of targets) {
+        for (const base of dohEndpoints) {
+          const dnsCtrl = new AbortController();
+          const dnsTmr = setTimeout(() => dnsCtrl.abort(), 3000);
+          try {
+            const dohUrl = `${base}?name=${encodeURIComponent(tgt.name)}&type=TXT`;
+            const dRes = await fetch(dohUrl, {
+              method: 'GET',
+              signal: dnsCtrl.signal,
+              headers: { Accept: 'application/dns-json' },
+            });
+            if (!dRes || !dRes.ok) continue;
+            const dJson = (await dRes.json().catch(() => null)) as { Answer?: Array<{ type?: number; data?: string }> } | null;
+            const answers = dJson && Array.isArray(dJson.Answer) ? dJson.Answer : [];
+            for (const ans of answers) {
+              if (!ans || Number(ans.type) !== 16) continue;
+              const cleanTxt = String(ans.data || '').replace(/"\s*"/g, '').replace(/^"|"$/g, '').trim();
+              if (!cleanTxt) continue;
+              if (cleanTxt === `komen-verify=${code}` || (tgt.allowBare && cleanTxt === code)) {
+                return true;
+              }
+            }
+            break;
+          } catch {
+          } finally {
+            clearTimeout(dnsTmr);
+          }
+        }
+      }
+      return false;
+    };
+
+    const checkWellKnownLocal = async (scheme: string, expectedDomain: string, code: string): Promise<boolean> => {
+      if (!expectedDomain || !code || isBlockedVerifyHost(expectedDomain)) return false;
+      const proto = scheme === 'http:' ? 'http:' : 'https:';
+      const paths = ['/.well-known/komen-verify.txt', '/komen-verify.txt'];
+      const escapedTok = code.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const tokenRe = new RegExp(`(^|[\\s=])${escapedTok}($|[\\s])`);
+      for (const relPath of paths) {
+        const wkCtrl = new AbortController();
+        const wkTmr = setTimeout(() => wkCtrl.abort(), 3500);
         try {
-          hopUrl = new URL(currentUrl);
+          let cur = `${proto}//${expectedDomain}${relPath}`;
+          let txtRes: Response | null = null;
+          for (let hop = 0; hop < 3; hop++) {
+            let hu: URL;
+            try { hu = new URL(cur); } catch { txtRes = null; break; }
+            if ((hu.protocol !== 'https:' && hu.protocol !== 'http:') || hu.username || hu.password || !isStandardHttpPort(hu)) {
+              txtRes = null; break;
+            }
+            const hh = normalizeDomain(hu.hostname);
+            if (isBlockedVerifyHost(hh) || hh !== expectedDomain) { txtRes = null; break; }
+            txtRes = await fetch(hu.toString(), {
+              method: 'GET',
+              redirect: 'manual',
+              signal: wkCtrl.signal,
+              headers: { 'User-Agent': 'komen.web.id-verifier/1.0', 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+            });
+            if (txtRes.status >= 300 && txtRes.status < 400) {
+              const loc = txtRes.headers.get('location');
+              if (!loc) { txtRes = null; break; }
+              cur = new URL(loc, hu.toString()).toString();
+              continue;
+            }
+            break;
+          }
+          if (!txtRes || !txtRes.ok) continue;
+          const body = (await txtRes.text()).slice(0, 16384);
+          if (tokenRe.test(body)) return true;
         } catch {
-          res.status(400).json({ error: 'Alamat pengalihan (redirect) tidak valid.', reason: 'invalid_url', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-          return;
+        } finally {
+          clearTimeout(wkTmr);
         }
-        if (hopUrl.protocol !== 'https:' && hopUrl.protocol !== 'http:') {
-          res.status(400).json({ error: 'Halaman mengarah ke protokol yang tidak diizinkan.', reason: 'blocked_host', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-          return;
+      }
+      return false;
+    };
+
+    let verifiedMethod = preferredMethod === 'auto' ? 'html' : preferredMethod;
+    if (preferredMethod === 'dns_txt') {
+      if (!(await checkDnsTxtLocal(dom, verifyCode))) {
+        bumpVerifyFail();
+        res.status(stateInfo.isVerified ? 403 : 400).json({
+          error: stateInfo.isVerified
+            ? `Domain ${dom} sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pakai kode baru di bawah ini.`
+            : `Record DNS TXT komen-verify=${verifyCode} belum terbaca di _komen-verify.${dom} maupun ${dom}. Tunggu beberapa detik propagasi DNS lalu klik Cek DNS lagi.`,
+          reason: 'dns_not_propagated',
+          diag: { code: 'dns_not_propagated' },
+          domain: dom,
+          verifyCode,
+          isVerified: stateInfo.isVerified,
+          hasPin: stateInfo.hasPin,
+          suggestedPath: '/verifikasi-komen',
+        });
+        return;
+      }
+      verifiedMethod = 'dns_txt';
+    } else if (preferredMethod === 'static_file') {
+      if (!(await checkWellKnownLocal(parsedUrl.protocol, dom, verifyCode))) {
+        bumpVerifyFail();
+        res.status(stateInfo.isVerified ? 403 : 400).json({
+          error: stateInfo.isVerified
+            ? `Domain ${dom} sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pakai kode baru di bawah ini.`
+            : `File teks tidak terbaca di https://${dom}/.well-known/komen-verify.txt maupun /komen-verify.txt. Pastikan isi file persis ${verifyCode} (HTTP 200).`,
+          reason: 'static_file_missing',
+          diag: { code: 'static_file_missing' },
+          domain: dom,
+          verifyCode,
+          isVerified: stateInfo.isVerified,
+          hasPin: stateInfo.hasPin,
+          suggestedPath: '/verifikasi-komen',
+        });
+        return;
+      }
+      verifiedMethod = 'well_known';
+    } else {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        let currentUrl = parsedUrl.toString();
+        let fetchRes: Response | null = null;
+        for (let hop = 0; hop < 4; hop++) {
+          let hopUrl: URL;
+          try {
+            hopUrl = new URL(currentUrl);
+          } catch {
+            bumpVerifyFail();
+            res.status(400).json({ error: 'Alamat pengalihan (redirect) tidak valid.', reason: 'invalid_url', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
+            return;
+          }
+          if (hopUrl.protocol !== 'https:' && hopUrl.protocol !== 'http:') {
+            bumpVerifyFail();
+            res.status(400).json({ error: 'Halaman mengarah ke protokol yang tidak diizinkan.', reason: 'blocked_host', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
+            return;
+          }
+          if (hopUrl.username || hopUrl.password || !isStandardHttpPort(hopUrl)) {
+            bumpVerifyFail();
+            res.status(400).json({ error: 'Halaman mengarah ke port atau kredensial yang tidak diizinkan.', reason: 'blocked_host', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
+            return;
+          }
+          const hopHost = normalizeDomain(hopUrl.hostname);
+          if (isBlockedVerifyHost(hopHost)) {
+            bumpVerifyFail();
+            res.status(400).json({ error: 'Halaman mengarah ke alamat lokal/privat yang tidak diizinkan.', reason: 'blocked_host', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
+            return;
+          }
+          if (hopHost !== dom) {
+            if (preferredMethod === 'auto' && await checkDnsTxtLocal(dom, verifyCode)) {
+              verifiedMethod = 'dns_txt';
+              break;
+            }
+            bumpVerifyFail();
+            res.status(400).json({
+              error: `URL mengalihkan (redirect) ke ${hopHost}. Komentar Anda akan menempel pada hostname tujuan tersebut, gunakan ${hopHost} atau verifikasi lewat DNS TXT.`,
+              reason: 'domain_mismatch',
+              redirectTargetHost: hopHost,
+              diag: { code: 'domain_mismatch', targetHost: hopHost },
+              domain: dom,
+              verifyCode,
+              isVerified: stateInfo.isVerified,
+              hasPin: stateInfo.hasPin,
+              suggestedPath: '/verifikasi-komen',
+            });
+            return;
+          }
+          fetchRes = await fetch(hopUrl.toString(), {
+            method: 'GET',
+            redirect: 'manual',
+            signal: controller.signal,
+            headers: { 'User-Agent': 'komen.web.id-verifier/1.0', 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' },
+          });
+          if (fetchRes.status >= 300 && fetchRes.status < 400) {
+            const location = fetchRes.headers.get('location');
+            if (!location) {
+              bumpVerifyFail();
+              res.status(400).json({ error: 'Halaman mengembalikan redirect tanpa alamat tujuan.', reason: 'http_error', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
+              return;
+            }
+            currentUrl = new URL(location, hopUrl.toString()).toString();
+            continue;
+          }
+          break;
         }
-        if (hopUrl.username || hopUrl.password || !isStandardHttpPort(hopUrl)) {
-          res.status(400).json({ error: 'Halaman mengarah ke port atau kredensial yang tidak diizinkan.', reason: 'blocked_host', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-          return;
+
+        if (verifiedMethod !== 'dns_txt') {
+          const tryFallbacks = async (): Promise<string | null> => {
+            if (preferredMethod === 'html_meta') return null;
+            if (await checkWellKnownLocal(parsedUrl.protocol, dom, verifyCode)) return 'well_known';
+            if (await checkDnsTxtLocal(dom, verifyCode)) return 'dns_txt';
+            return null;
+          };
+
+          if (!fetchRes || (fetchRes.status >= 300 && fetchRes.status < 400)) {
+            const fb = await tryFallbacks();
+            if (fb) {
+              verifiedMethod = fb;
+            } else {
+              bumpVerifyFail();
+              res.status(400).json({ error: 'Terlalu banyak pengalihan (redirect) pada halaman tersebut.', reason: 'unreachable', diag: { code: 'redirect_loop' }, domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
+              return;
+            }
+          } else if (!fetchRes.ok) {
+            const fb = await tryFallbacks();
+            if (fb) {
+              verifiedMethod = fb;
+            } else {
+              bumpVerifyFail();
+              const cfMit = String(fetchRes.headers.get('cf-mitigated') || '').toLowerCase();
+              const isWaf = fetchRes.status === 403 || fetchRes.status === 429 || fetchRes.status === 503 || cfMit.includes('challenge');
+              res.status(400).json({
+                error: isWaf
+                  ? `Server atau WAF memblokir akses bot verifikasi (HTTP ${fetchRes.status}). Gunakan tab DNS TXT atau File .txt di bawah — langsung lolos tanpa terpengaruh blokir HTML.`
+                  : `Halaman merespons HTTP ${fetchRes.status}. Pastikan URL publik dapat diakses, atau gunakan tab DNS TXT / File .txt di bawah.`,
+                reason: isWaf ? 'waf_blocked' : 'http_error',
+                diag: { code: isWaf ? 'waf_blocked' : 'http_error', httpStatus: fetchRes.status },
+                domain: dom,
+                verifyCode,
+                isVerified: stateInfo.isVerified,
+                hasPin: stateInfo.hasPin,
+                suggestedPath: '/verifikasi-komen',
+              });
+              return;
+            }
+          } else {
+            const html = (await fetchRes.text()).slice(0, 262144);
+            const escaped = verifyCode.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+            const isTxtPath = /\/komen-verify\.txt$/i.test(parsedUrl.pathname);
+            const txtMatch = isTxtPath && new RegExp(`(^|[\\s=])${escaped}($|[\\s])`).test(html);
+            const attrRe = new RegExp(`data-verify\\s*=\\s*["']?${escaped}["']?`, 'i');
+            const metaRe = new RegExp(`<meta[^>]*komen-verify[^>]*content\\s*=\\s*["']?${escaped}["']?[^>]*>`, 'i');
+            const metaRevRe = new RegExp(`<meta[^>]*content\\s*=\\s*["']?${escaped}["']?[^>]*komen-verify[^>]*>`, 'i');
+            if (txtMatch) {
+              verifiedMethod = 'well_known';
+            } else if (!attrRe.test(html) && !metaRe.test(html) && !metaRevRe.test(html)) {
+              const fb = await tryFallbacks();
+              if (fb) {
+                verifiedMethod = fb;
+              } else {
+                bumpVerifyFail();
+                const cfCache = fetchRes.headers.get('cf-cache-status') || '';
+                const xCache = fetchRes.headers.get('x-cache') || '';
+                const ageHdr = fetchRes.headers.get('age') || '';
+                const cacheStatus = cfCache || xCache || '';
+                const cacheStale = /HIT/i.test(cacheStatus) || (ageHdr !== '' && Number(ageHdr) > 0);
+                const widgetFound = /id\s*=\s*["']?komen-thread["']?/i.test(html) || /komen\.web\.id\/embed\.js/i.test(html);
+                res.status(stateInfo.isVerified ? 403 : 400).json({
+                  error: stateInfo.isVerified && widgetFound
+                    ? `Domain ${dom} sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pakai kode baru di bawah ini.`
+                    : widgetFound
+                      ? (cacheStale
+                          ? `Widget terdeteksi, tetapi HTML masih tersimpan di cache CDN (${cacheStatus || `Age ${ageHdr}s`}) sehingga kode baru belum terbaca. Purge cache CDN, atau pakai tab DNS TXT / File .txt di bawah.`
+                          : 'Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.')
+                      : 'Halaman merespons HTTP 200, tetapi tag HTML, file /.well-known/komen-verify.txt, maupun DNS TXT belum terbaca. Pilih tab DNS TXT, File .txt, atau HTML di bawah lalu klik Cek.',
+                  reason: widgetFound ? 'verify_code_missing' : 'widget_not_found',
+                  diag: {
+                    code: widgetFound ? 'cache_stale' : 'widget_not_found',
+                    httpStatus: fetchRes.status,
+                    cacheStatus,
+                    age: ageHdr,
+                    cacheStale,
+                  },
+                  domain: dom,
+                  verifyCode,
+                  isVerified: stateInfo.isVerified,
+                  hasPin: stateInfo.hasPin,
+                  widgetFound,
+                  suggestedPath: '/verifikasi-komen',
+                });
+                return;
+              }
+            }
+          }
         }
-        const hopHost = normalizeDomain(hopUrl.hostname);
-        if (isBlockedVerifyHost(hopHost)) {
-          res.status(400).json({ error: 'Halaman mengarah ke alamat lokal/privat yang tidak diizinkan.', reason: 'blocked_host', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-          return;
-        }
-        if (hopHost !== dom) {
+      } catch {
+        if (preferredMethod === 'auto' && await checkDnsTxtLocal(dom, verifyCode)) {
+          verifiedMethod = 'dns_txt';
+        } else {
+          bumpVerifyFail();
           res.status(400).json({
-            error: `URL mengalihkan (redirect) ke domain berbeda (${hopHost}). Gunakan URL akhir di domain ${dom}.`,
-            reason: 'domain_mismatch',
+            error: 'Halaman tidak dapat diakses. Periksa alamat URL Anda, atau pakai tab DNS TXT di bawah.',
+            reason: 'unreachable',
+            diag: { code: 'unreachable' },
             domain: dom,
             verifyCode,
             isVerified: stateInfo.isVerified,
@@ -2180,68 +2584,11 @@ async function createApp(): Promise<void> {
           });
           return;
         }
-        fetchRes = await fetch(hopUrl.toString(), {
-          method: 'GET',
-          redirect: 'manual',
-          signal: controller.signal,
-          headers: { 'User-Agent': 'komen.web.id-verifier/1.0' },
-        });
-        if (fetchRes.status >= 300 && fetchRes.status < 400) {
-          const location = fetchRes.headers.get('location');
-          if (!location) {
-            res.status(400).json({ error: 'Halaman mengembalikan redirect tanpa alamat tujuan.', reason: 'http_error', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-            return;
-          }
-          currentUrl = new URL(location, hopUrl.toString()).toString();
-          continue;
-        }
-        break;
+      } finally {
+        clearTimeout(timer);
       }
-      if (!fetchRes || (fetchRes.status >= 300 && fetchRes.status < 400)) {
-        res.status(400).json({ error: 'Terlalu banyak pengalihan (redirect) pada halaman tersebut.', reason: 'unreachable', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-        return;
-      }
-      if (!fetchRes.ok) {
-        res.status(400).json({ error: `Halaman merespons HTTP ${fetchRes.status}. Pastikan URL dapat diakses publik.`, reason: 'http_error', domain: dom, verifyCode, isVerified: stateInfo.isVerified, hasPin: stateInfo.hasPin, suggestedPath: '/verifikasi-komen' });
-        return;
-      }
-      const html = (await fetchRes.text()).slice(0, 524288);
-      const escaped = verifyCode.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
-      const attrRe = new RegExp(`data-verify\\s*=\\s*["']?${escaped}["']?`, 'i');
-      const metaRe = new RegExp(`<meta[^>]*komen-verify[^>]*content\\s*=\\s*["']?${escaped}["']?[^>]*>`, 'i');
-      const metaRevRe = new RegExp(`<meta[^>]*content\\s*=\\s*["']?${escaped}["']?[^>]*komen-verify[^>]*>`, 'i');
-      if (!attrRe.test(html) && !metaRe.test(html) && !metaRevRe.test(html)) {
-        const widgetFound = /id\s*=\s*["']?komen-thread["']?/i.test(html) || /komen\.web\.id\/embed\.js/i.test(html);
-        res.status(stateInfo.isVerified ? 403 : 400).json({
-          error: stateInfo.isVerified && widgetFound
-            ? `Domain ${dom} sudah terverifikasi sebelumnya. Kode HTML lama sudah kedaluwarsa (sekali pakai). ${stateInfo.hasPin ? 'Masuk dengan PIN Pemilik, atau ' : ''}pasang kode baru di bawah ini pada halaman Anda lalu verifikasi ulang.`
-            : widgetFound
-              ? 'Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.'
-              : 'Widget komen.web.id belum terbaca di URL ini. Pastikan URL mengarah ke halaman yang sudah dipasang widget.',
-          reason: widgetFound ? 'verify_code_missing' : 'widget_not_found',
-          domain: dom,
-          verifyCode,
-          isVerified: stateInfo.isVerified,
-          hasPin: stateInfo.hasPin,
-          widgetFound,
-          suggestedPath: '/verifikasi-komen',
-        });
-        return;
-      }
-    } catch {
-      res.status(400).json({
-        error: 'Halaman tidak dapat diakses. Periksa kembali alamat URL Anda.',
-        reason: 'unreachable',
-        domain: dom,
-        verifyCode,
-        isVerified: stateInfo.isVerified,
-        hasPin: stateInfo.hasPin,
-        suggestedPath: '/verifikasi-komen',
-      });
-      return;
-    } finally {
-      clearTimeout(timer);
     }
+    ownerVerifyRateLimits.delete(vrfKey);
 
     const existing = domainsStore.get(dom);
     if (existing) {
@@ -2264,7 +2611,7 @@ async function createApp(): Promise<void> {
         ? `komen_owner_session=${rawToken}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${90 * 86400}`
         : `komen_owner_session=${rawToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${90 * 86400}`,
     );
-    res.json({ success: true, domain: dom, hasPin: stateInfo.hasPin });
+    res.json({ success: true, domain: dom, hasPin: stateInfo.hasPin, verifyMethod: verifiedMethod });
   });
 
   app.post('/api/owner/logout', (req, res) => {

@@ -1,0 +1,511 @@
+Agar proses verifikasi di komen.web.id jauh lebih cepat—terutama untuk situs berbasis static site (Cloudflare Pages/GitHub Pages) atau webmaster yang mengelola banyak domain—ada 3 jalur alternatif yang bisa ditambahkan berdampingan dengan verifikasi HTML (<meta> / data-verify):
+Verifikasi via DNS TXT Record (Paling Bersih & Tanpa Sentuh Kode)
+Cocok untuk webmaster yang pakai Cloudflare DNS atau mengelola banyak subdomain sekaligus. Tidak perlu commit Git atau build ulang.
+Alur:
+Di /kelola, tenant memilih tab DNS TXT.
+Sistem menampilkan record: Host: @ (atau _komen) dan Value: komen-verify=km-xxxxxx.
+Tenant menempelkannya di dashboard DNS (di Cloudflare biasanya propagasi kurang dari 10 detik), lalu klik Cek DNS & Masuk.
+Server melakukan query DoH (DNS-over-HTTPS ke 1.1.1.1 / 8.8.8.8) agar tidak terhambat local DNS cache.
+Keuntungan: Zero deploy, bisa langsung memverifikasi domain utama sekaligus semua subdomain (jika pakai wildcard/root), dan tidak mengotori HTML publik.
+2. Verifikasi via File Statis /.well-known/komen-verify.txt (Tanpa Edit Template)
+Cocok untuk pengguna shared hosting, cPanel, atau situs yang punya akses langsung ke folder public/ / root tanpa ingin mengutak-atik theme atau header HTML.
+Alur:
+Tenant mengunduh satu file ringan komen-verify.txt berisi string km-xxxxxx dari /kelola.
+Upload ke folder publik (https://domain.com/.well-known/komen-verify.txt atau https://domain.com/komen-verify.txt).
+Server komen.web.id melakukan GET dengan header Cache-Control: no-cache ke URL tersebut dan mencocokkan body teksnya.
+Keuntungan: Tidak merusak markup HTML atau CSP (Content Security Policy), dan gampang dihapus setelah terverifikasi.
+3. Verifikasi via Magic Link ke Email Standar (admin@ / webmaster@ / postmaster@)
+Berguna untuk tenant yang tidak memegang akses DNS maupun kode repository secara langsung (misalnya editor atau pengelola konten), atau saat butuh login darurat dari HP.
+Alur:
+Di /kelola, tenant memasukkan domain lalu memilih Kirim Tautan ke Email Domain.
+Sistem hanya mengizinkan alamat role-based resmi di domain tersebut (admin@domain.com, webmaster@domain.com, atau postmaster@domain.com).
+Tenant klik magic link sekali pakai dari email (berlaku 15 menit) → langsung membuka sesi HttpOnly 90 hari.
+Keuntungan: Benar-benar zero teknis dari sisi webmaster/editor, dan langsung menyelesaikan masalah login lintas perangkat tanpa perlu edit HTML ulang.
+Rekomendasi Skema di Halaman /kelola
+Agar tidak membingungkan pengguna baru, tampilkan sebagai tab pilihan sederhana:
+Metode Waktu Rata-rata Butuh Deploy Ulang? Paling Cocok Untuk
+DNS TXT (Rekomendasi Utama) ~30 detik Tidak Cloudflare, multi-subdomain, static site
+HTML <meta> / data-verify 2–5 menit Ya (jika pakai Git/CI) Pemasangan pertama bareng widget
+File .txt ~1 menit Tidak (upload manual) Shared hosting / cPanel
+Untuk menjaga komen.web.id tetap aman dari claim hijack (pengambilalihan domain oleh pihak ketiga) sekaligus tidak bikin drift di staging atau branch preview, kunci utamanya adalah memisahkan "token verifikasi sekali pakai" dari "identitas kepemilikan yang sudah aktif", lalu memberi TTL / grace period yang berbeda per metode.
+Model Data & Scope (Anti-Bingung di Staging)
+Jangan ikat kode verifikasi hanya ke string URL mentah. Normalisasikan ke scope domain + environment (opsional):
+tenant_scope (canonical): example.com (root) atau sub.example.com (jika memang dipakai sebagai host widget terpisah).
+env_tag (opsional, untuk staging): prod | staging | preview.
+Staging (staging.example.com atau *.pages.dev) tidak boleh memakai token verifikasi yang sama dengan prod agar tidak saling menimpa status kepemilikan.
+Format token baru (disarankan): km_v1_<scope_hash_pendek>_<random_16_char> (tetap bisa ditampilkan ringkas sebagai km-xxxxxx di UI jika perlu kompatibilitas).
+2. Kebijakan Kedaluwarsa (TTL) & Rotasi per Metode
+Metode TTL Awal (Sebelum Terverifikasi) Perilaku Saat Berhasil Diverifikasi Grace Period / Rotasi Ulang
+DNS TXT 24 jam Tidak langsung dihapus dari DNS; tandai verified_at dan set next_recheck_at (mis. +30 hari). Rotasi hanya saat tenant klik Rotate Key atau ada anomali ownership (beri masa transisi 24 jam agar TXT lama & baru berdampingan).
+File Statis (/.well-known/komen-verify.txt) 6 jam Bisa langsung dihapus (opsional) atau dipertahankan 24 jam untuk re-verify ringan. Jika dirotasi, terbitkan token baru dengan TTL 6 jam; token lama langsung revoked.
+HTML Meta / data-verify 6 jam Jangan langsung menghanguskan bila build CI/CD masih berjalan; pakai status pending_burn selama 15–30 menit setelah claim sukses. Setelah grace period habis, claim ulang memakai token lama ditolak (mencegah replay di fork/mirror).
+Kenapa HTML meta perlu grace period singkat alih-alih burn instan? Karena di alur static/edge (GitHub/Cloudflare Pages), commit dan cache sering belum sinkron dengan dashboard saat claim pertama kali ditekan—burn instan memicu kebingungan "kenapa barusan gagal lalu kode hangus?".
+State Machine & Transisi Aman
+Gunakan 4 status eksplisit di database:
+ACTIVE (Pending Verify): Berlaku hingga expires_at. Hanya 1 token ACTIVE per (tenant_scope, method) agar tidak menumpuk.
+CONSUMED (Verified Once): Sudah dipakai claim awal. Tetap tercatat di audit log; tidak bisa dipakai claim akun/sesi baru tanpa re-verify sesuai aturan.
+ROTATING (Overlap Window): Muncul saat rotasi manual. Token lama masih valid untuk check selama overlap_until (mis. 1–24 jam khusus DNS), token baru sudah ACTIVE.
+REVOKED / EXPIRED: Ditolak keras oleh verifier.
+4. Aturan Khusus Staging & Multi-Branch
+Pisahkan allowlist domain: staging.domain.com atau pr-12.app.pages.dev masuk sebagai tenant terpisah (atau mode sandbox tanpa claim produksi) sehingga rotasi di staging tidak pernah mencabut sesi HttpOnly milik domain.com.
+Cegah stale di branch lama: Sertakan domain_hash di payload verifikasi; kalau branch staging menyalin HTML produksi yang berisi meta lama, verifier menolak karena host tidak cocok dengan scope yang diminta.
+Re-verification silent (opsional): Untuk DNS TXT, jalankan check latar belakang ringan saat admin membuka /kelola—jika record TXT sudah dihapus dan PIN belum aktif, beri peringatan soft dulu sebelum mencabut akses.
+5. Checklist Anti-Salah Langkah Saat Implementasi
+Rate limit per scope: Batasi percobaan verifikasi (mis. 10x / 15 menit) agar penyerang tidak bisa spam fetch ke URL milik tenant.
+Validasi response HTTP: Tolak redirect ke IP privat/loopback (anti-SSRF), batasi ukuran body (mis. maks 64 KB), dan hormati Cache-Control / no-store saat fetch file statis atau HTML.
+Audit event minimal: Simpan scope, method, token_id, action (issued, verified, rotated, expired, revoked), dan timestamp (tanpa menyimpan secret mentah di log).
+// src/verifier.ts — Cloudflare Worker Module
+export type VerifyMethod = "dns_txt" | "static_file" | "html_meta";
+export type TokenStatus = "ACTIVE" | "ROTATING" | "CONSUMED" | "REVOKED" | "EXPIRED";
+export interface VerificationTokenRow {
+id: string;
+tenant_scope: string; // canonical domain, mis. "example.com" atau "sub.example.com"
+method: VerifyMethod;
+token_value: string; // mis. "km-a1b2c3d4" atau "km_v1_..."
+status: TokenStatus;
+expires_at: number; // unix ms
+overlap_until: number | null; // untuk grace period saat ROTATING / pending_burn
+verified_at: number | null;
+}
+export interface VerifyResult {
+ok: boolean;
+reason?:
+| "TOKEN_EXPIRED"
+| "INVALID_SCOPE"
+| "SSRF_BLOCKED"
+| "FETCH_FAILED"
+| "BODY_TOO_LARGE"
+| "TOKEN_NOT_FOUND"
+| "DNS_NOT_PROPAGATED";
+detail?: string;
+}
+const MAX_BODY_BYTES = 64 * 1024; // 64 KB cukup untuk <head> dan file .txt
+const FETCH_TIMEOUT_MS = 5000;
+/**
+Proteksi SSRF: Validasi hostname & tolak IP privat / loopback / link-local
+*/
+function isSafePublicHost(hostname: string): boolean {
+const host = hostname.toLowerCase().trim();
+if (!host || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) {
+return false;
+}
+// Blokir IPv4 literal yang mengarah ke jaringan privat/reserved
+const ipv4Match = host.match(/^(\d{1,3}).(\d{1,3}).(\d{1,3}).(\d{1,3})$/);
+if (ipv4Match) {
+const [a, b] = ipv4Match.slice(1).map(Number);
+if (
+a === 0 ||
+a === 10 ||
+a === 127 ||
+(a === 100 && b >= 64 && b <= 127) || // CGNAT
+(a === 169 && b === 254) || // Link-local / Cloud metadata
+(a === 172 && b >= 16 && b <= 31) ||
+(a === 192 && b === 168) ||
+a >= 224 // Multicast / Reserved
+) {
+return false;
+}
+}
+// Blokir IPv6 literal lokal/loopback
+if (host.startsWith("[") || host.includes(":")) {
+return false;
+}
+return true;
+}
+/**
+Helper Fetch Aman (Anti-SSRF redirect, timeout, & batas ukuran body)
+*/
+async function safeFetchText(rawUrl: string): Promise<{ ok: true; text: string } | { ok: false; reason: VerifyResult["reason"]; detail: string }> {
+let url: URL;
+try {
+url = new URL(rawUrl);
+} catch {
+return { ok: false, reason: "INVALID_SCOPE", detail: "Format URL tidak valid." };
+}
+if (url.protocol !== "https:" && url.protocol !== "http:") {
+return { ok: false, reason: "SSRF_BLOCKED", detail: "Hanya protokol HTTP/HTTPS yang diizinkan." };
+}
+if (!isSafePublicHost(url.hostname)) {
+return { ok: false, reason: "SSRF_BLOCKED", detail: "Host mengarah ke jaringan privat/terlarang." };
+}
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+try {
+// redirect: "manual" mencegah redirect chaining ke IP internal (169.254.169.254, dll)
+const res = await fetch(url.toString(), {
+method: "GET",
+redirect: "manual",
+signal: controller.signal,
+headers: {
+"User-Agent": "KomenWebId-Verifier/1.0 (+https://komen.web.id)",
+"Cache-Control": "no-cache, no-store",
+Pragma: "no-cache",
+},
+});
+Code
+if (res.status >= 300 && res.status < 400) {
+  const location = res.headers.get("Location") || "";
+  return { ok: false, reason: "FETCH_FAILED", detail: `Halaman melakukan redirect (${res.status}) ke ${location}. Gunakan URL final tanpa redirect.` };
+}
+
+if (!res.ok) {
+  return { ok: false, reason: "FETCH_FAILED", detail: `Server situs mengembalikan HTTP ${res.status}.` };
+}
+
+// Cek Content-Length lebih dulu jika tersedia
+const contentLength = Number(res.headers.get("Content-Length") || 0);
+if (contentLength > MAX_BODY_BYTES) {
+  return { ok: false, reason: "BODY_TOO_LARGE", detail: `Ukuran respons melebihi batas ${MAX_BODY_BYTES / 1024} KB.` };
+}
+
+// Baca stream secara bertahap agar tidak memakan memori Worker bila Content-Length dipalsukan
+const reader = res.body?.getReader();
+if (!reader) {
+  return { ok: false, reason: "FETCH_FAILED", detail: "Respons kosong." };
+}
+
+const decoder = new TextDecoder();
+let received = 0;
+let text = "";
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  received += value.byteLength;
+  if (received > MAX_BODY_BYTES) {
+    await reader.cancel();
+    // Untuk HTML besar, kita tetap berhenti di 64 KB pertama (cukup untuk <head>)
+    break;
+  }
+  text += decoder.decode(value, { stream: true });
+}
+text += decoder.decode();
+
+return { ok: true, text };
+} catch (err: any) {
+return { ok: false, reason: "FETCH_FAILED", detail: err?.name === "AbortError" ? "Koneksi timeout (>5 detik)." : "Gagal mengambil halaman." };
+} finally {
+clearTimeout(timer);
+}
+}
+/**
+Verifikasi via DNS-over-HTTPS (Cloudflare 1.1.1.1)
+*/
+async function verifyDnsTxt(domain: string, expectedToken: string): Promise<VerifyResult> {
+if (!isSafePublicHost(domain)) {
+return { ok: false, reason: "SSRF_BLOCKED", detail: "Domain tidak valid untuk lookup DNS." };
+}
+const dohUrl = https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=TXT;
+const res = await fetch(dohUrl, {
+headers: { Accept: "application/dns-json" },
+});
+if (!res.ok) {
+return { ok: false, reason: "FETCH_FAILED", detail: DoH lookup gagal (HTTP ${res.status}). };
+}
+const data = (await res.json()) as { Status: number; Answer?: Array<{ type: number; data: string }> };
+const answers = data.Answer ?? [];
+const expectedRecord = komen-verify=${expectedToken};
+const matched = answers.some((rec) => {
+if (rec.type !== 16) return false; // 16 = TXT
+// Cloudflare DoH membungkus string TXT dalam tanda kutip ganda
+const cleaned = rec.data.replace(/^"|"$/g, "").replace(/"\s+"/g, "").trim();
+return cleaned === expectedRecord || cleaned === expectedToken;
+});
+if (!matched) {
+return { ok: false, reason: "DNS_NOT_PROPAGATED", detail: Record TXT "${expectedRecord}" belum ditemukan pada ${domain}. };
+}
+return { ok: true };
+}
+/**
+Verifikasi via File Statis (/.well-known/komen-verify.txt)
+*/
+async function verifyStaticFile(domain: string, expectedToken: string): Promise<VerifyResult> {
+const candidates = [
+https://${domain}/.well-known/komen-verify.txt,
+https://${domain}/komen-verify.txt,
+];
+let lastDetail = "";
+for (const url of candidates) {
+const res = await safeFetchText(url);
+if (!res.ok) {
+lastDetail = res.detail;
+continue;
+}
+const content = res.text.trim();
+if (content === expectedToken || content === komen-verify=${expectedToken}) {
+return { ok: true };
+}
+lastDetail = File ditemukan di ${url}, tetapi isinya tidak cocok dengan token.;
+}
+return { ok: false, reason: "TOKEN_NOT_FOUND", detail: lastDetail };
+}
+/**
+Verifikasi via HTML <meta> atau data-verify="..."
+*/
+async function verifyHtmlMeta(targetUrl: string, tenantScope: string, expectedToken: string): Promise<VerifyResult> {
+const parsed = new URL(targetUrl);
+// Pastikan URL yang diverifikasi memang berada di scope domain yang sama
+if (parsed.hostname.toLowerCase() !== tenantScope.toLowerCase()) {
+return { ok: false, reason: "INVALID_SCOPE", detail: URL (${parsed.hostname}) tidak cocok dengan domain (${tenantScope}). };
+}
+const res = await safeFetchText(targetUrl);
+if (!res.ok) {
+return { ok: false, reason: res.reason, detail: res.detail };
+}
+const html = res.text;
+const escaped = expectedToken.replace(/[.*+?^
+&");
+// Cocokkan <meta name="komen-verify" content="km-xxxxxx"> (toleran urutan atribut)
+const metaRegex = new RegExp(
+<meta[^>]*name=["']komen-verify["'][^>]*content=["']${escaped}["'][^>]*>|<meta[^>]*content=["']${escaped}["'][^>]*name=["']komen-verify["'][^>]*>,
+"i"
+);
+// Cocokkan data-verify="km-xxxxxx"
+const dataAttrRegex = new RegExp(data-verify=["']${escaped}["'], "i");
+if (metaRegex.test(html) || dataAttrRegex.test(html)) {
+return { ok: true };
+}
+return {
+ok: false,
+reason: "TOKEN_NOT_FOUND",
+detail: "Tag <meta name="komen-verify"> atau atribut data-verify belum ditemukan pada HTML (64 KB pertama).",
+};
+}
+/**
+Orchestrator Utama dengan Grace Period / Overlap Window
+*/
+export async function runVerification(
+tokenRow: VerificationTokenRow,
+targetUrl?: string,
+nowMs: number = Date.now()
+): Promise<VerifyResult> {
+const isWithinExpiry = tokenRow.status === "ACTIVE" && nowMs <= tokenRow.expires_at;
+const isWithinGrace =
+(tokenRow.status === "ROTATING" || tokenRow.status === "CONSUMED") &&
+tokenRow.overlap_until !== null &&
+nowMs <= tokenRow.overlap_until;
+if (!isWithinExpiry && !isWithinGrace) {
+return { ok: false, reason: "TOKEN_EXPIRED", detail: "Token verifikasi sudah kedaluwarsa atau dicabut. Silakan terbitkan kode baru." };
+}
+switch (tokenRow.method) {
+case "dns_txt":
+return verifyDnsTxt(tokenRow.tenant_scope, tokenRow.token_value);
+case "static_file":
+return verifyStaticFile(tokenRow.tenant_scope, tokenRow.token_value);
+case "html_meta": {
+const urlToCheck = targetUrl || https://${tokenRow.tenant_scope}/;
+return verifyHtmlMeta(urlToCheck, tokenRow.tenant_scope, tokenRow.token_value);
+}
+default:
+return { ok: false, reason: "INVALID_SCOPE", detail: "Metode verifikasi tidak dikenali." };
+}
+}
+Poin Kunci Implementasi di Cloudflare Worker
+Anti-SSRF Berlapis: isSafePublicHost() memblokir IP privat/metadata (169.254.169.254, 127.0.0.1, 10.x.x.x, localhost), sementara redirect: "manual" mencegah redirect berantai ke jaringan internal.
+Streaming Read Limit (MAX_BODY_BYTES = 64 KB): Mencegah Worker terkena limit memori/CPU bila situs target mengirim halaman HTML berukuran megabyte. Untuk html_meta, 64 KB pertama sudah mencakup seluruh blok <head> dan bagian awal konten.
+Grace Period di runVerification(): Token dengan status ROTATING (DNS saat transisi) atau CONSUMED (HTML pending_burn 15–30 menit) tetap lolos selama nowMs <= tokenRow.overlap_until, sehingga build CI/CD atau cache CDN yang terlambat sinkron tidak langsung gagal verifikasi.
+ini adalah pikiran GEMINI Chat, tanpa melihat codemu dan databasemu, jadi ambil saja hikmah yang perlu perlu saja:
+Berikut implementasi handler POST /api/verify untuk Cloudflare Worker yang terhubung ke Cloudflare D1, memakai runVerification() dari modul sebelumnya, melakukan update status & grace period secara atomik/aman, mencatat audit log, serta menerbitkan cookie HttpOnly 90 hari yang di-sign HMAC-SHA256.
+// src/routes/verify.ts — Cloudflare Worker + D1 Handler
+import {
+runVerification,
+type VerifyMethod,
+type VerificationTokenRow,
+} from "../verifier";
+export interface Env {
+DB: D1Database;
+SESSION_SIGNING_SECRET: string; // simpan di Worker Secrets / env
+}
+interface VerifyRequestBody {
+domain?: string; // mis. "example.com" atau "https://example.com/post-1"
+method?: VerifyMethod; // "dns_txt" | "static_file" | "html_meta"
+targetUrl?: string; // opsional untuk html_meta
+}
+const SESSION_COOKIE_NAME = "komen_owner_session";
+const NINETY_DAYS_SEC = 90 * 24 * 60 * 60; // 7.776.000 detik
+const HTML_GRACE_MS = 20 * 60 * 1000; // 20 menit pending_burn untuk CI/CD & CDN
+const DNS_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
+function normalizeScope(input: string): { scope: string; fallbackUrl: string } | null {
+const trimmed = input.trim().toLowerCase();
+if (!trimmed) return null;
+try {
+const withProto = trimmed.includes("://") ? trimmed : https://${trimmed};
+const u = new URL(withProto);
+const host = u.hostname.replace(/^www./, "");
+if (!host || !host.includes(".")) return null;
+return { scope: host, fallbackUrl: u.toString() };
+} catch {
+return null;
+}
+}
+function toBase64Url(bytes: Uint8Array): string {
+let bin = "";
+for (const b of bytes) bin += String.fromCharCode(b);
+return btoa(bin).replace(/+/g, "-").replace(///g, "_").replace(/=+$/, "");
+}
+async function signSessionToken(
+payload: { scope: string; exp: number; jti: string },
+secret: string
+): Promise<string> {
+const enc = new TextEncoder();
+const data = toBase64Url(enc.encode(JSON.stringify(payload)));
+const key = await crypto.subtle.importKey(
+"raw",
+enc.encode(secret),
+{ name: "HMAC", hash: "SHA-256" },
+false,
+["sign"]
+);
+const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
+return ${data}.${toBase64Url(sig)};
+}
+async function sha256Hex(value: string): Promise<string> {
+const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function jsonResponse(body: unknown, status = 200, extraHeaders?: HeadersInit): Response {
+const headers = new Headers(extraHeaders);
+headers.set("Content-Type", "application/json; charset=utf-8");
+headers.set("Cache-Control", "no-store");
+return new Response(JSON.stringify(body), { status, headers });
+}
+export async function handlePostVerify(request: Request, env: Env): Promise<Response> {
+if (!env.SESSION_SIGNING_SECRET) {
+return jsonResponse({ ok: false, error: "SERVER_MISCONFIGURED" }, 500);
+}
+let body: VerifyRequestBody;
+try {
+body = (await request.json()) as VerifyRequestBody;
+} catch {
+return jsonResponse({ ok: false, error: "INVALID_JSON" }, 400);
+}
+const normalized = normalizeScope(body.domain || body.targetUrl || "");
+if (!normalized) {
+return jsonResponse({ ok: false, error: "INVALID_DOMAIN", detail: "Domain atau URL tidak valid." }, 400);
+}
+const { scope, fallbackUrl } = normalized;
+const nowMs = Date.now();
+const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+const ipHash = await sha256Hex(ip);
+// Rate-limit sederhana per scope + ip_hash (10 percobaan / 15 menit)
+const windowStart = nowMs - 15 * 60 * 1000;
+const attemptRow = await env.DB.prepare(
+SELECT COUNT(*) AS cnt FROM verify_audit_log WHERE tenant_scope = ? AND action = 'verify_attempt' AND created_at >= ?
+)
+.bind(scope, windowStart)
+.first<{ cnt: number }>();
+if ((attemptRow?.cnt ?? 0) >= 10) {
+return jsonResponse(
+{ ok: false, error: "RATE_LIMITED", detail: "Terlalu banyak percobaan verifikasi. Coba lagi 15 menit lagi." },
+429
+);
+}
+// Ambil token kandidat terbaru (prioritas ACTIVE, lalu ROTATING / CONSUMED dalam grace period)
+const methodClause = body.method ? "AND method = ?" : "";
+const binds: unknown[] = body.method ? [scope, body.method] : [scope];
+const tokenRow = await env.DB.prepare(
+SELECT id, tenant_scope, method, token_value, status, expires_at, overlap_until, verified_at FROM verification_tokens WHERE tenant_scope = ? ${methodClause} AND status IN ('ACTIVE', 'ROTATING', 'CONSUMED') ORDER BY CASE status WHEN 'ACTIVE' THEN 0 WHEN 'ROTATING' THEN 1 ELSE 2 END, created_at DESC LIMIT 1
+)
+.bind(...binds)
+.first<VerificationTokenRow>();
+if (!tokenRow) {
+return jsonResponse(
+{ ok: false, error: "TOKEN_NOT_ISSUED", detail: "Belum ada kode verifikasi aktif untuk domain ini." },
+404
+);
+}
+// Catat percobaan verifikasi
+await env.DB.prepare(
+INSERT INTO verify_audit_log (id, tenant_scope, token_id, action, ip_hash, created_at) VALUES (?, ?, ?, 'verify_attempt', ?, ?)
+)
+.bind(crypto.randomUUID(), scope, tokenRow.id, ipHash, nowMs)
+.run();
+// Jalankan pengecekan DNS TXT / File Statis / HTML Meta
+const check = await runVerification(
+tokenRow,
+tokenRow.method === "html_meta" ? (body.targetUrl || fallbackUrl) : undefined,
+nowMs
+);
+if (!check.ok) {
+// Jika sudah lewat expiry dan tidak ada grace period, tandai EXPIRED agar UI jelas
+if (check.reason === "TOKEN_EXPIRED" && tokenRow.status === "ACTIVE") {
+await env.DB.prepare(UPDATE verification_tokens SET status = 'EXPIRED' WHERE id = ? AND status = 'ACTIVE')
+.bind(tokenRow.id)
+.run();
+}
+return jsonResponse({ ok: false, error: check.reason, detail: check.detail }, 422);
+}
+// Hitung transisi status & grace period per metode
+let nextStatus: VerificationTokenRow["status"] = "CONSUMED";
+let nextOverlapUntil: number | null = null;
+if (tokenRow.method === "dns_txt") {
+// DNS TXT tetap dipertahankan & dijadwalkan recheck berkala
+nextStatus = "ACTIVE";
+nextOverlapUntil = nowMs + DNS_RECHECK_MS;
+} else if (tokenRow.method === "html_meta") {
+// Grace period 20 menit (pending_burn) sebelum claim ulang ditolak
+nextStatus = "CONSUMED";
+nextOverlapUntil = tokenRow.overlap_until ?? nowMs + HTML_GRACE_MS;
+} else {
+// static_file: beri grace period singkat 10 menit untuk re-check
+nextStatus = "CONSUMED";
+nextOverlapUntil = tokenRow.overlap_until ?? nowMs + 10 * 60 * 1000;
+}
+const sessionId = crypto.randomUUID();
+const sessionExpMs = nowMs + NINETY_DAYS_SEC * 1000;
+// Batch D1: update token + upsert tenant ownership + buat sesi + audit log
+await env.DB.batch([
+env.DB.prepare(
+UPDATE verification_tokens SET status = ?, verified_at = COALESCE(verified_at, ?), overlap_until = ? WHERE id = ?
+).bind(nextStatus, nowMs, nextOverlapUntil, tokenRow.id),
+Code
+env.DB.prepare(
+  `INSERT INTO tenant_domains (tenant_scope, verified_method, verified_at, pin_hash, updated_at)
+   VALUES (?, ?, ?, NULL, ?)
+   ON CONFLICT(tenant_scope) DO UPDATE SET
+     verified_method = excluded.verified_method,
+     verified_at = excluded.verified_at,
+     updated_at = excluded.updated_at`
+).bind(scope, tokenRow.method, nowMs, nowMs),
+
+env.DB.prepare(
+  `INSERT INTO owner_sessions (id, tenant_scope, expires_at, created_at)
+   VALUES (?, ?, ?, ?)`
+).bind(sessionId, scope, sessionExpMs, nowMs),
+
+env.DB.prepare(
+  `INSERT INTO verify_audit_log (id, tenant_scope, token_id, action, ip_hash, created_at)
+   VALUES (?, ?, ?, 'verified_ok', ?, ?)`
+).bind(crypto.randomUUID(), scope, tokenRow.id, ipHash, nowMs),
+]);
+const signedToken = await signSessionToken(
+{ scope, exp: sessionExpMs, jti: sessionId },
+env.SESSION_SIGNING_SECRET
+);
+// Set cookie HttpOnly 90 hari (perhatikan Domain cookie jika /kelola di komen.web.id)
+const cookie = [
+${SESSION_COOKIE_NAME}=${encodeURIComponent(signedToken)},
+"Path=/kelola",
+Max-Age=${NINETY_DAYS_SEC},
+"HttpOnly",
+"Secure",
+"SameSite=Lax",
+].join("; ");
+return jsonResponse(
+{
+ok: true,
+tenant_scope: scope,
+method: tokenRow.method,
+token_status: nextStatus,
+grace_until: nextOverlapUntil,
+session_expires_at: sessionExpMs,
+prompt_set_pin: true, // sinyal UX untuk menyarankan PIN Pemilik
+},
+200,
+{ "Set-Cookie": cookie }
+);
+}
+Catatan Penting Saat Menghubungkan ke /kelola
+Cakupan Cookie (Path=/kelola): Membatasi cookie agar tidak ikut terkirim ke semua rute publik komen.web.id, sambil tetap aktif saat webmaster membuka /kelola dan endpoint moderasi di bawahnya.
+Konservasi overlap_until pada HTML Meta: Memakai COALESCE / tokenRow.overlap_until ?? nowMs + HTML_GRACE_MS mencegah retry berulang memperpanjang grace period tanpa batas.
+Validasi Sesi di /kelola: Pastikan middleware /kelola tidak hanya memverifikasi tanda tangan HMAC cookie, tetapi juga mengecek owner_sessions di D1 agar sesi bisa di-revoke jika terjadi insiden.
