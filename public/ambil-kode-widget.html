@@ -830,6 +830,79 @@
       cursor: pointer;
     }
 
+    .domain-gen-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .domain-gen-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .gen-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .gen-status.ready {
+      color: #15803d;
+      font-weight: 600;
+    }
+
+    .gen-status.error {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+
+    .meta-verify-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--accent, #2563eb);
+      background: #f8fafc;
+      font-size: 12.5px;
+      color: var(--body);
+    }
+
+    .meta-verify-box.open {
+      display: block;
+    }
+
+    .meta-verify-box pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+
+    .kelola-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .kelola-inline-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent, #2563eb);
+      text-decoration: none;
+    }
+
+    .kelola-inline-link:hover {
+      text-decoration: underline;
+    }
+
     .frame-mount {
       display: block;
       width: 100%;
@@ -1316,9 +1389,13 @@
           <div class="panel-box" style="margin-bottom: 14px;">
             <p class="panel-title">Opsi Dasar Standar</p>
             <div class="form-grid" style="margin-bottom: 0;">
-              <div class="field">
-                <label for="std-domain">Domain (data-domain, opsional)</label>
-                <input id="std-domain" type="text" value="" placeholder="Kosong = deteksi otomatis" autocomplete="off" />
+              <div class="field" style="grid-column: 1 / -1;">
+                <label for="std-domain">Domain / URL (data-domain, opsional)</label>
+                <div class="domain-gen-row">
+                  <input id="std-domain" type="text" value="" placeholder="Kosong = deteksi otomatis (atau contoh: blogku.com)" autocomplete="off" />
+                  <button type="button" class="btn btn-primary" id="std-gen-btn">Buat Kode</button>
+                </div>
+                <div class="gen-status" id="std-gen-note">Isi domain lalu klik Buat Kode untuk menyertakan kunci verifikasi <code class="inline">data-verify</code>.</div>
               </div>
               <div class="field">
                 <label for="std-slug">Slug Halaman (data-slug)</label>
@@ -1343,6 +1420,9 @@
           </div>
 
           <div class="code-wrap"><pre id="std-code"></pre></div>
+          <div class="kelola-cta-row">
+            <a id="std-kelola-link" class="kelola-inline-link" href="/kelola">Sudah ditempel? Verifikasi &amp; kelola komentar &rarr;</a>
+          </div>
         </div>
 
         <div>
@@ -1384,9 +1464,13 @@
 
           <p class="panel-title">Pengaturan Widget</p>
           <div class="form-grid">
-            <div class="field">
-              <label for="cus-domain">Domain (data-domain, opsional)</label>
-              <input id="cus-domain" type="text" value="" placeholder="Kosong = deteksi otomatis" autocomplete="off" />
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="cus-domain">Domain / URL (data-domain, opsional)</label>
+              <div class="domain-gen-row">
+                <input id="cus-domain" type="text" value="" placeholder="Kosong = deteksi otomatis (atau contoh: blogku.com)" autocomplete="off" />
+                <button type="button" class="btn btn-primary" id="cus-gen-btn">Buat Kode</button>
+              </div>
+              <div class="gen-status" id="cus-gen-note">Isi domain lalu klik Buat Kode untuk menyertakan kunci verifikasi <code class="inline">data-verify</code>.</div>
             </div>
             <div class="field">
               <label for="cus-slug">Slug (data-slug)</label>
@@ -1438,6 +1522,10 @@
             <input id="cus-jsonld" type="checkbox" checked />
             <span>Aktifkan SEO Schema.org JSON-LD (default aktif)</span>
           </label>
+          <label class="check-row" for="cus-meta-verify">
+            <input id="cus-meta-verify" type="checkbox" />
+            <span>Verifikasi lewat <code class="inline">&lt;meta name="komen-verify"&gt;</code> di <code class="inline">&lt;head&gt;</code> (pindahkan <code class="inline">data-verify</code> keluar dari <code class="inline">&lt;div&gt;</code>)</span>
+          </label>
 
           <p class="panel-title">Palet Warna Kustom (data-*)</p>
           <div class="color-grid" id="color-grid"></div>
@@ -1459,6 +1547,14 @@
           </div>
 
           <div class="code-wrap"><pre id="cus-code"></pre></div>
+          <div id="cus-meta-box" class="meta-verify-box">
+            <div>Tempel tag berikut di dalam <code class="inline">&lt;head&gt;</code> halaman website Anda:</div>
+            <pre><code id="cus-meta-code"></code></pre>
+            <button type="button" class="btn" id="cus-meta-copy">Salin Tag Meta</button>
+          </div>
+          <div class="kelola-cta-row">
+            <a id="cus-kelola-link" class="kelola-inline-link" href="/kelola">Sudah ditempel? Verifikasi &amp; kelola komentar &rarr;</a>
+          </div>
         </div>
       </div>
     </section>
@@ -1698,14 +1794,23 @@
       });
 
       var requestedPresetId = '';
+      var requestedDomain = '';
+      var requestedSlug = '';
+      var requestedVerify = '';
       try {
-        requestedPresetId = (new URLSearchParams(window.location.search).get('preset') || '').trim().toLowerCase();
+        var qs = new URLSearchParams(window.location.search);
+        requestedPresetId = (qs.get('preset') || '').trim().toLowerCase();
+        requestedDomain = (qs.get('domain') || '').trim().toLowerCase();
+        requestedSlug = (qs.get('slug') || '').trim();
+        requestedVerify = (qs.get('verify') || '').trim();
+        if (requestedVerify && !/^km-[a-z0-9]+$/i.test(requestedVerify)) requestedVerify = '';
       } catch (e) {}
       var activePreset = PRESETS.filter(function (p) { return p.id === requestedPresetId; })[0] || PRESETS[0];
       var activeVp = '100%';
       var customState = {
-        domain: '',
-        slug: '/',
+        domain: requestedDomain,
+        slug: requestedSlug || '/',
+        verify: requestedVerify,
         lang: PAGE_LANG,
         theme: activePreset.theme,
         perPage: 10,
@@ -1718,6 +1823,9 @@
       };
 
       var stdDomainEl = document.getElementById('std-domain');
+      var stdGenBtnEl = document.getElementById('std-gen-btn');
+      var stdGenNoteEl = document.getElementById('std-gen-note');
+      var stdKelolaLinkEl = document.getElementById('std-kelola-link');
       var stdSlugEl = document.getElementById('std-slug');
       var stdLangEl = document.getElementById('std-lang');
       var stdThemeEl = document.getElementById('std-theme');
@@ -1727,6 +1835,9 @@
       var stdStageLabelEl = document.getElementById('std-stage-label');
 
       var cusDomainEl = document.getElementById('cus-domain');
+      var cusGenBtnEl = document.getElementById('cus-gen-btn');
+      var cusGenNoteEl = document.getElementById('cus-gen-note');
+      var cusKelolaLinkEl = document.getElementById('cus-kelola-link');
       var cusSlugEl = document.getElementById('cus-slug');
       var cusLangEl = document.getElementById('cus-lang');
       var cusThemeEl = document.getElementById('cus-theme');
@@ -1735,6 +1846,10 @@
       var cusTipUrlEl = document.getElementById('cus-tipurl');
       var cusTipLabelEl = document.getElementById('cus-tiplabel');
       var cusJsonLdEl = document.getElementById('cus-jsonld');
+      var cusMetaVerifyEl = document.getElementById('cus-meta-verify');
+      var cusMetaBoxEl = document.getElementById('cus-meta-box');
+      var cusMetaCodeEl = document.getElementById('cus-meta-code');
+      var cusMetaCopyEl = document.getElementById('cus-meta-copy');
       var cusCardBgEl = document.getElementById('cus-cardbg');
       var cusCardBgPicker = document.getElementById('cus-cardbg-picker');
       var cusCodeEl = document.getElementById('cus-code');
@@ -1743,6 +1858,8 @@
       var cusStageLabelEl = document.getElementById('cus-stage-label');
       var presetGridEl = document.getElementById('preset-grid');
       var colorGridEl = document.getElementById('color-grid');
+      var verifiedDomain = requestedVerify ? requestedDomain : '';
+      var useMetaVerify = false;
 
       function escAttr(v) {
         return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -1784,13 +1901,106 @@
         document.body.removeChild(ta);
       }
 
+      function parseDomainInput(val) {
+        var s = String(val || '').trim();
+        if (!s) return { domain: '', slug: '' };
+        try {
+          var u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+          return { domain: (u.hostname || '').toLowerCase().replace(/\.$/, ''), slug: (u.pathname && u.pathname !== '/') ? u.pathname : '' };
+        } catch (e) {
+          var clean = s.toLowerCase().replace(/^https?:\/\//, '');
+          var idx = clean.indexOf('/');
+          return {
+            domain: (idx === -1 ? clean : clean.slice(0, idx)).replace(/:\d+$/, '').replace(/\.$/, ''),
+            slug: idx === -1 ? '' : clean.slice(idx).split('?')[0].split('#')[0]
+          };
+        }
+      }
+
+      function updateVerifyUi() {
+        var activeDom = (customState.domain || stdDomainEl.value || '').trim().toLowerCase();
+        var activeSlug = (customState.slug && customState.slug !== '/') ? customState.slug : '';
+        var href = '/kelola' + (activeDom ? '?domain=' + encodeURIComponent(activeDom) + (activeSlug ? '&slug=' + encodeURIComponent(activeSlug) : '') : '');
+        if (stdKelolaLinkEl) stdKelolaLinkEl.setAttribute('href', href);
+        if (cusKelolaLinkEl) cusKelolaLinkEl.setAttribute('href', href);
+        if (cusMetaBoxEl && cusMetaCodeEl) {
+          if (useMetaVerify) {
+            var mv = customState.verify || 'ISI_KODE_VERIFIKASI_DARI_TOMBOL_BUAT_KODE';
+            cusMetaCodeEl.textContent = '<meta name="komen-verify" content="' + escAttr(mv) + '">';
+            cusMetaBoxEl.classList.add('open');
+          } else {
+            cusMetaBoxEl.classList.remove('open');
+          }
+        }
+      }
+
+      function setGenStatus(cls, text) {
+        [stdGenNoteEl, cusGenNoteEl].forEach(function (el) {
+          if (!el) return;
+          el.className = 'gen-status' + (cls ? ' ' + cls : '');
+          el.textContent = text;
+        });
+      }
+
+      function generateVerifyKey(sourceEl) {
+        var raw = sourceEl ? sourceEl.value : (cusDomainEl.value || stdDomainEl.value || '');
+        var parsed = parseDomainInput(raw);
+        if (!parsed.domain || parsed.domain.indexOf('.') === -1) {
+          setGenStatus('error', 'Masukkan domain atau URL valid (contoh: blogku.com).');
+          return;
+        }
+        stdDomainEl.value = parsed.domain;
+        cusDomainEl.value = parsed.domain;
+        customState.domain = parsed.domain;
+        if (parsed.slug) {
+          stdSlugEl.value = parsed.slug;
+          cusSlugEl.value = parsed.slug;
+          customState.slug = parsed.slug;
+        }
+        [stdGenBtnEl, cusGenBtnEl].forEach(function (b) {
+          if (!b) return;
+          b.disabled = true;
+          b.textContent = 'Membuat...';
+        });
+        fetch('/api/owner/challenge?domain=' + encodeURIComponent(parsed.domain))
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              setGenStatus('error', (res.data && res.data.error) || 'Gagal membuat kode verifikasi.');
+              return;
+            }
+            verifiedDomain = (res.data.domain || parsed.domain).toLowerCase();
+            customState.domain = verifiedDomain;
+            customState.verify = res.data.verifyCode || '';
+            stdDomainEl.value = verifiedDomain;
+            cusDomainEl.value = verifiedDomain;
+            setGenStatus('ready', 'Kode verifikasi untuk ' + verifiedDomain + ' siap dipakai.');
+            renderStandard();
+            renderCustom(true);
+            updateVerifyUi();
+          })
+          .catch(function () {
+            setGenStatus('error', 'Gagal terhubung ke server. Silakan coba lagi.');
+          })
+          .finally(function () {
+            [stdGenBtnEl, cusGenBtnEl].forEach(function (b) {
+              if (!b) return;
+              b.disabled = false;
+              b.textContent = 'Buat Kode';
+            });
+          });
+      }
+
       function buildStandardSnippet() {
-        var domain = (stdDomainEl.value || '').trim();
+        var domain = parseDomainInput(stdDomainEl.value).domain;
         var slug = (stdSlugEl.value || '').trim();
         var lang = stdLangEl.value;
         var theme = stdThemeEl.value;
         var attrs = ['id="komen-thread"'];
         if (domain && domain !== DEFAULT_DOMAIN) attrs.push('data-domain="' + escAttr(domain) + '"');
+        if (customState.verify && !useMetaVerify && verifiedDomain && domain === verifiedDomain) {
+          attrs.push('data-verify="' + escAttr(customState.verify) + '"');
+        }
         if (slug && slug !== '/') attrs.push('data-slug="' + escAttr(slug) + '"');
         if (lang !== 'id') attrs.push('data-lang="' + escAttr(lang) + '"');
         if (theme !== 'light') attrs.push('data-theme="' + escAttr(theme) + '"');
@@ -1807,6 +2017,7 @@
         stdStageEl.style.borderColor = theme === 'dark' ? '#334155' : '#cbd5e1';
         stdStageLabelEl.textContent = STAGE_STD_PREFIX + ' • ' + activeVp;
         stdStageLabelEl.style.color = theme === 'dark' ? '#94a3b8' : '#64748b';
+        updateVerifyUi();
 
         var url = LIVE_API + '/embed?domain=' + encodeURIComponent(domain) +
           '&slug=' + encodeURIComponent(slug) +
@@ -1818,8 +2029,12 @@
 
       function buildCustomSnippet() {
         var attrs = ['  id="komen-thread"'];
-        if (customState.domain && customState.domain !== DEFAULT_DOMAIN) {
-          attrs.push('  data-domain="' + escAttr(customState.domain) + '"');
+        var dom = parseDomainInput(customState.domain).domain;
+        if (dom && dom !== DEFAULT_DOMAIN) {
+          attrs.push('  data-domain="' + escAttr(dom) + '"');
+        }
+        if (customState.verify && !useMetaVerify && verifiedDomain && dom === verifiedDomain) {
+          attrs.push('  data-verify="' + escAttr(customState.verify) + '"');
         }
         if (customState.slug && customState.slug !== '/') attrs.push('  data-slug="' + escAttr(customState.slug) + '"');
         if (customState.lang !== 'id') attrs.push('  data-lang="' + escAttr(customState.lang) + '"');
@@ -1969,9 +2184,42 @@
       }
 
       [stdDomainEl, stdSlugEl, stdLangEl, stdThemeEl].forEach(function (el) {
-        el.addEventListener('input', renderStandard);
+        el.addEventListener('input', function () {
+          if (el === stdDomainEl) {
+            var nd = parseDomainInput(stdDomainEl.value).domain;
+            if (nd !== verifiedDomain) customState.verify = '';
+          }
+          renderStandard();
+        });
         el.addEventListener('change', renderStandard);
       });
+      if (stdGenBtnEl) stdGenBtnEl.addEventListener('click', function () { generateVerifyKey(stdDomainEl); });
+      if (cusGenBtnEl) cusGenBtnEl.addEventListener('click', function () { generateVerifyKey(cusDomainEl); });
+      if (cusMetaVerifyEl) {
+        cusMetaVerifyEl.addEventListener('change', function () {
+          useMetaVerify = !!cusMetaVerifyEl.checked;
+          renderStandard();
+          renderCustom(false);
+          updateVerifyUi();
+        });
+      }
+      if (cusMetaCopyEl) {
+        cusMetaCopyEl.addEventListener('click', function () {
+          var btn = this;
+          var text = cusMetaCodeEl ? cusMetaCodeEl.textContent || '' : '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              btn.textContent = 'Tag Meta Disalin!';
+              setTimeout(function () { btn.textContent = 'Salin Tag Meta'; }, 1500);
+            });
+          } else {
+            fallbackCopy(text, function () {
+              btn.textContent = 'Tag Meta Disalin!';
+              setTimeout(function () { btn.textContent = 'Salin Tag Meta'; }, 1500);
+            });
+          }
+        });
+      }
       document.getElementById('std-reload').addEventListener('click', function () {
         stdFrameEl.src = stdFrameEl.src;
       });
@@ -1981,8 +2229,13 @@
       });
 
       cusDomainEl.addEventListener('input', function () {
+        var nextDom = parseDomainInput(cusDomainEl.value).domain;
+        if (nextDom !== verifiedDomain) {
+          customState.verify = '';
+        }
         customState.domain = (cusDomainEl.value || '').trim();
         renderCustom(false);
+        updateVerifyUi();
       });
       cusSlugEl.addEventListener('input', function () {
         customState.slug = (cusSlugEl.value || '/').trim() || '/';
@@ -2039,8 +2292,9 @@
       document.getElementById('cus-reset').addEventListener('click', function () {
         activePreset = PRESETS[0];
         customState = {
-          domain: '',
-          slug: '/',
+          domain: requestedDomain,
+          slug: requestedSlug || '/',
+          verify: requestedVerify,
           lang: PAGE_LANG,
           theme: activePreset.theme,
           perPage: 10,
@@ -2145,11 +2399,17 @@
         } catch (_e) {}
       }
 
+      if (requestedDomain) stdDomainEl.value = requestedDomain;
+      if (requestedSlug) stdSlugEl.value = requestedSlug;
+      if (requestedVerify && requestedDomain) {
+        setGenStatus('ready', 'Kode verifikasi untuk ' + requestedDomain + ' terbawa dari beranda.');
+      }
       buildColorInputs();
       syncControlsFromState();
       renderPresetsUI();
       renderStandard();
       renderCustom(true);
+      updateVerifyUi();
       sendTelemetryBeacon('widget_open', DEFAULT_DOMAIN);
     })();
   </script>

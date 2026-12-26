@@ -1590,7 +1590,7 @@ export default {
             "SELECT pin_hash FROM domains WHERE domain = ?"
           ).bind(dom).first();
           if (!row || !row.pin_hash) {
-            return jsonResponse({ error: "PIN Pemilik belum diatur untuk domain ini. Gunakan verifikasi tag HTML." }, 400, corsHeaders);
+            return jsonResponse({ error: "PIN Pemilik belum diatur untuk situs ini. Masuk dulu lewat halaman yang sudah dipasang widget, lalu atur PIN." }, 400, corsHeaders);
           }
 
           const validPin = await verifyOwnerPin(pin, String(row.pin_hash));
@@ -1676,7 +1676,7 @@ export default {
           const stateInfo = await ensureVerifyState(env, dom);
           if (stateInfo.rotatedLegacy) {
             return jsonResponse({
-              error: "Domain " + dom + " sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama tidak lagi diterima di perangkat baru. " + (stateInfo.hasPin ? "Masuk memakai PIN Pemilik, atau " : "") + "verifikasi ulang memakai kode baru di bawah ini.",
+              error: "Situs ini pernah diverifikasi. " + (stateInfo.hasPin ? "Masuk dengan PIN Pemilik, atau pakai kode baru di bawah." : "Pakai kode baru di bawah untuk masuk.") + " (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)",
               reason: "reauth_required",
               domain: dom,
               verifyCode: stateInfo.verifyCode,
@@ -1695,8 +1695,8 @@ export default {
               "INSERT INTO owner_rate_limits (k, fails, reset_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET fails = excluded.fails, reset_at = excluded.reset_at"
             ).bind(vrfKey, nextFails, nextReset).run();
             return jsonResponse({
-              error: stateInfo.isVerified && (check.reason === "verify_code_missing" || check.reason === "dns_not_propagated" || check.reason === "static_file_missing")
-                ? "Domain " + dom + " sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). " + (stateInfo.hasPin ? "Masuk memakai PIN Pemilik, atau " : "") + "pakai kode baru di bawah ini."
+              error: stateInfo.isVerified && (check.reason === "verify_code_missing" || check.reason === "widget_not_found" || check.reason === "dns_not_propagated" || check.reason === "static_file_missing")
+                ? "Situs ini pernah diverifikasi. " + (stateInfo.hasPin ? "Pakai kode baru di bawah, atau masuk dengan PIN Pemilik." : "Pakai kode baru di bawah untuk masuk.") + " (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)"
                 : check.error,
               reason: check.reason || "verify_failed",
               domain: dom,
@@ -3065,7 +3065,7 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
       ok: false,
       reason: "dns_not_propagated",
       diag: { code: "dns_not_propagated" },
-      error: "Record DNS TXT komen-verify=" + verifyCode + " belum terbaca di _komen-verify." + expectedDomain + " maupun " + expectedDomain + ". Tunggu beberapa detik propagasi DNS lalu klik Cek DNS lagi.",
+      error: "Record DNS TXT komen-verify=" + verifyCode + " belum terbaca di _komen-verify." + expectedDomain + " maupun " + expectedDomain + ". Tunggu beberapa saat lalu cek lagi, atau pakai cara HTML di atas.",
     };
   }
 
@@ -3077,7 +3077,7 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
       ok: false,
       reason: "static_file_missing",
       diag: { code: "static_file_missing" },
-      error: "File teks tidak terbaca di https://" + expectedDomain + "/.well-known/komen-verify.txt maupun /komen-verify.txt. Pastikan isi file persis " + verifyCode + " (HTTP 200).",
+      error: "File teks belum terbaca di https://" + expectedDomain + "/.well-known/komen-verify.txt maupun /komen-verify.txt. Pastikan isi file persis " + verifyCode + " dan bisa dibuka publik, atau pakai cara HTML di atas.",
     };
   }
 
@@ -3112,7 +3112,7 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
           reason: "domain_mismatch",
           redirectTargetHost: hopHost,
           diag: { code: "domain_mismatch", targetHost: hopHost },
-          error: "URL mengalihkan (redirect) ke " + hopHost + ". Komentar Anda akan menempel pada hostname tujuan tersebut, gunakan " + hopHost + " atau verifikasi lewat DNS TXT.",
+          error: "Alamat ini mengarah (redirect) ke " + hopHost + ". Karena komentar menempel di situs tujuan itu, masukkan " + hopHost + " lalu cek lagi (atau pakai cara cadangan di bawah).",
         };
       }
       res = await fetch(hopUrl.toString(), {
@@ -3158,8 +3158,8 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
         reason: isWaf ? "waf_blocked" : "http_error",
         diag: { code: isWaf ? "waf_blocked" : "http_error", httpStatus: res.status },
         error: isWaf
-          ? "Server atau WAF memblokir akses bot verifikasi (HTTP " + res.status + "). Gunakan tab DNS TXT atau File .txt di bawah — langsung lolos tanpa terpengaruh blokir HTML."
-          : "Halaman merespons HTTP " + res.status + ". Pastikan URL publik dapat diakses, atau gunakan tab DNS TXT / File .txt di bawah.",
+          ? "Situsmu menolak pengecekan otomatis (HTTP " + res.status + "). Coba lagi nanti atau pakai cara cadangan di bawah (file .txt atau DNS TXT)."
+          : "Halaman merespons HTTP " + res.status + ". Pastikan alamatnya benar dan bisa dibuka tanpa login, atau pakai cara cadangan di bawah.",
       };
     }
 
@@ -3194,9 +3194,7 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
         reason: "verify_code_missing",
         widgetFound: true,
         diag: { code: "cache_stale", httpStatus: res.status, cacheStatus, age: ageHdr, cacheStale },
-        error: cacheStale
-          ? "Widget terdeteksi, tetapi HTML masih tersimpan di cache CDN (" + (cacheStatus || ("Age " + ageHdr + "s")) + ") sehingga kode baru belum terbaca. Purge cache CDN, atau pakai tab DNS TXT / File .txt di bawah."
-          : "Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.",
+        error: "Kami belum menemukan kode di halamanmu" + (cacheStale ? " (terbaca cache: " + (cacheStatus || ("Age " + ageHdr + "s")) + ")" : "") + ". Sering karena cache. Coba: (1) tunggu 1–2 menit lalu cek lagi, (2) purge/clear cache jika ada, (3) pastikan kode ditempel di mode HTML bukan visual, (4) atau pakai cara cadangan di bawah.",
       };
     }
     return {
@@ -3204,7 +3202,7 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
       reason: "widget_not_found",
       widgetFound: false,
       diag: { code: "widget_not_found", httpStatus: res.status, cacheStatus, age: ageHdr, cacheStale },
-      error: "Halaman merespons HTTP 200, tetapi tag HTML, file /.well-known/komen-verify.txt, maupun DNS TXT belum terbaca. Pilih tab DNS TXT, File .txt, atau HTML di bawah lalu klik Cek.",
+      error: "Kami belum menemukan kode di halamanmu. Sering karena cache. Coba: (1) tunggu 1–2 menit lalu cek lagi, (2) purge/clear cache jika ada, (3) pastikan kode ditempel di mode HTML bukan visual, (4) atau pakai cara cadangan di bawah.",
     };
   } catch (_e) {
     if (preferredMethod === "auto" && await checkDnsTxtVerification(expectedDomain, verifyCode)) {
@@ -3214,7 +3212,7 @@ async function fetchAndVerifyPage(targetUrl, expectedDomain, verifyCode, preferr
       ok: false,
       reason: "unreachable",
       diag: { code: "unreachable" },
-      error: "Halaman tidak dapat diakses. Periksa alamat URL Anda, atau pakai tab DNS TXT di bawah.",
+      error: "Halaman belum bisa dibuka dari server kami. Cek lagi alamatnya (pastikan bisa dibuka publik), lalu coba lagi atau pakai cara cadangan di bawah.",
     };
   } finally {
     clearTimeout(timer);

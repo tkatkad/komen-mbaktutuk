@@ -718,9 +718,9 @@ ${FAVICON_HEAD_TAGS}
     <!-- Step 1: Verify View (single URL verification with progressive-disclosure recovery) -->
     <section id="verify-view" class="hidden">
       <div class="card">
-        <h1 data-k-i18n="verifyH1">Kelola Komentar Website Anda</h1>
+        <h1 data-k-i18n="verifyH1">Kelola Komentar Website Kamu</h1>
         <p class="sub" data-k-i18n="verifySub">
-          Sistem akan memeriksa kecocokan domain URL, keberadaan widget komen.web.id di halaman tersebut, serta mengikat akses ke sesi browser 90 hari.
+          Sudah tempel kode widget di blog atau halamanmu? Masukkan alamatnya di bawah — kami cek kode di halamanmu secara otomatis.
         </p>
 
         <div id="magic-consume-box" class="magic-consume-box hidden">
@@ -730,15 +730,24 @@ ${FAVICON_HEAD_TAGS}
         </div>
 
         <div class="field">
-          <label for="url-input" data-k-i18n="urlLabel">Domain atau URL halaman terpasang</label>
-          <input id="url-input" type="text" inputmode="url" placeholder="blog.com atau https://blog.com/artikel" autocomplete="url" />
+          <label for="url-input" data-k-i18n="urlLabel">URL blog atau halaman kamu</label>
+          <input id="url-input" type="text" inputmode="url" placeholder="namablog.com, blog.namablog.com, atau namablog.com/2024/artikel.html" autocomplete="url" />
+          <p style="font-size:13.5px;color:var(--muted);margin:6px 0 0;line-height:1.5;" data-k-i18n="urlHelper">
+            Komentar mengikuti halaman. Yang diverifikasi: nama situsnya (domain/subdomain), supaya kamu bisa kelola komentar dengan aman.
+          </p>
+          <div style="margin-top:6px;font-size:13px;color:var(--muted);">
+            <span data-k-i18n="urlExLabel">Contoh:</span>
+            <code class="recovery-slug" style="font-size:12.5px;cursor:pointer;" data-fill-url="namablog.com">namablog.com</code>
+            <code class="recovery-slug" style="font-size:12.5px;cursor:pointer;" data-fill-url="blog.namablog.com">blog.namablog.com</code>
+            <code class="recovery-slug" style="font-size:12.5px;cursor:pointer;" data-fill-url="namablog.com/2024/artikel.html">namablog.com/2024/artikel.html</code>
+          </div>
         </div>
 
         <div id="recent-domains-bar" class="recent-domains hidden"></div>
 
-        <button type="button" id="verify-btn" class="btn btn-primary btn-block" style="font-size:16px;padding:14px 18px;" data-k-i18n="verifyBtn">Verifikasi &amp; Buka Komentar</button>
+        <button type="button" id="verify-btn" class="btn btn-primary btn-block" style="font-size:16px;padding:14px 18px;" data-k-i18n="verifyBtn">Cek halaman &amp; masuk</button>
         <p class="note-muted" data-k-i18n="verifyNote">
-          Bisa pakai DNS TXT, file /.well-known/komen-verify.txt, atau HTML tag/widget. Setelah terverifikasi, sesi browser diingat 90 hari.
+          Cara utama: kami cek kode widget di halamanmu. Setelah berhasil, browser diingat selama 90 hari dan kamu bisa atur PIN Pemilik.
         </p>
 
         <div id="diag-box" class="diag-box hidden">
@@ -746,7 +755,7 @@ ${FAVICON_HEAD_TAGS}
             <span id="diag-badge" class="diag-pill"></span>
             <span id="diag-title"></span>
           </div>
-          <p id="diag-detail" style="margin:0;"></p>
+          <p id="diag-detail" style="margin:0;white-space:pre-line;"></p>
           <div id="diag-actions" class="row-actions hidden" style="margin-top:10px;">
             <button type="button" id="diag-switch-btn" class="btn btn-primary btn-sm"></button>
           </div>
@@ -754,7 +763,7 @@ ${FAVICON_HEAD_TAGS}
 
         <div id="pin-login-box" class="verify-section hidden">
           <p class="recovery-title" style="margin-bottom:6px;" data-k-i18n="pinLoginTitle">Masuk dengan PIN Pemilik</p>
-          <p class="recovery-desc" style="margin-bottom:10px;" data-k-i18n="pinLoginDesc">Domain ini sudah terverifikasi dan dilindungi PIN Pemilik.</p>
+          <p class="recovery-desc" style="margin-bottom:10px;" data-k-i18n="pinLoginDesc">Situs ini pernah diverifikasi dan sudah dilindungi PIN Pemilik. Masukkan PIN untuk langsung masuk tanpa tempel kode lagi.</p>
           <div class="field" style="margin-bottom:12px;">
             <label for="pin-login-input" data-k-i18n="pinLabel">PIN / Sandi Pemilik</label>
             <input id="pin-login-input" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" />
@@ -764,19 +773,51 @@ ${FAVICON_HEAD_TAGS}
 
         <div id="recovery-box" class="recovery-box hidden">
           <details id="recovery-details" class="recovery-details">
-            <summary data-k-i18n="recSummary">Pilih Metode Verifikasi (DNS TXT Instan, File .txt, atau Tag HTML)</summary>
+            <summary data-k-i18n="recSummary">Lihat kode HTML verifikasi atau cara cadangan</summary>
 
             <div class="v-tabs" id="v-tabs">
-              <button type="button" class="v-tab-btn is-active" data-vtab="dns_txt" data-k-i18n="tabDns">DNS TXT (~10 dtk)</button>
-              <button type="button" class="v-tab-btn" data-vtab="static_file" data-k-i18n="tabTxt">File .txt (Tanpa Edit Template)</button>
-              <button type="button" class="v-tab-btn" data-vtab="html_meta" data-k-i18n="tabHtml">HTML &lt;meta&gt; / Widget</button>
-              <button type="button" class="v-tab-btn hidden" id="vtab-btn-email" data-vtab="magic_email" data-k-i18n="tabEmail">Email Domain</button>
+              <button type="button" class="v-tab-btn is-active" data-vtab="html_meta" data-k-i18n="tabHtml">HTML / Widget (Utama)</button>
+              <button type="button" class="v-tab-btn" data-vtab="static_file" data-k-i18n="tabTxt">Punya file manager/hosting? (.txt)</button>
+              <button type="button" class="v-tab-btn" data-vtab="dns_txt" data-k-i18n="tabDns">Punya panel DNS/domain? (DNS TXT)</button>
+              <button type="button" class="v-tab-btn hidden" id="vtab-btn-email" data-vtab="magic_email" data-k-i18n="tabEmail">Punya email admin@?</button>
             </div>
 
-            <div class="recovery-option v-panel is-active" data-vpanel="dns_txt">
-              <p class="recovery-title" data-k-i18n="recDnsTitle">DNS TXT — Tanpa deploy ulang &amp; anti-cache CDN (Rekomendasi Utama)</p>
+            <div class="recovery-option v-panel is-active" data-vpanel="html_meta">
+              <p class="recovery-title" data-k-i18n="recATitle">Cara utama: Tempel kode di halaman blog atau HTML</p>
+              <p class="recovery-desc">
+                <span data-k-i18n="recADescPre">Tempel kode widget di halaman seperti</span> <span class="recovery-slug" id="recovery-slug-example"></span> <span data-k-i18n="recADescPost">atau tambahkan tag <code>&lt;meta&gt;</code> di dalam <code>&lt;head&gt;</code> situs</span> <strong id="recovery-domain-label"></strong>:
+              </p>
+              <div class="code-row" style="margin:0 0 8px;">
+                <code class="code-text" id="recovery-page-code"></code>
+                <button type="button" id="copy-page-btn" class="btn btn-copy-dark" data-k-i18n="copyPage">Salin Kode Halaman</button>
+              </div>
+              <div class="code-row" style="margin:0 0 10px;">
+                <code class="code-text" id="meta-code"></code>
+                <button type="button" id="copy-meta-btn" class="btn btn-copy-dark" data-k-i18n="copyMeta">Salin Tag Meta</button>
+              </div>
+              <p style="font-size:13px;color:var(--muted);margin:0 0 10px;" data-k-i18n="recTokenWhy">
+                Kode ini sekali pakai — otomatis hangus setelah sukses supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.
+              </p>
+              <button type="button" id="verify-html-btn" class="btn btn-primary btn-sm" data-k-i18n="checkHtmlBtn">Cek halaman &amp; masuk</button>
+            </div>
+
+            <div class="recovery-option v-panel" data-vpanel="static_file">
+              <p class="recovery-title" data-k-i18n="recTxtTitle">Cadangan 1: Upload file .txt lewat file manager / hosting</p>
+              <p class="recovery-desc">
+                <span data-k-i18n="recTxtDescPre">Pakai cara ini jika HTML sulit terbaca karena cache atau tema. Upload file teks polos ke</span> <span class="recovery-slug" id="wellknown-url-example"></span> <span data-k-i18n="recTxtDescPost">(atau <code>/komen-verify.txt</code>) berisi satu baris berikut:</span>
+              </p>
+              <div class="code-row" style="margin:0 0 10px;">
+                <code class="code-text" id="txt-file-code"></code>
+                <button type="button" id="copy-txt-btn" class="btn btn-copy-dark" data-k-i18n="copyTxt">Salin Isi File</button>
+                <button type="button" id="dl-txt-btn" class="btn btn-sm" style="background:#fff;" data-k-i18n="dlTxt">Download komen-verify.txt</button>
+              </div>
+              <button type="button" id="verify-txt-btn" class="btn btn-primary btn-sm" data-k-i18n="checkTxtBtn">Cek file .txt &amp; masuk</button>
+            </div>
+
+            <div class="recovery-option v-panel" data-vpanel="dns_txt">
+              <p class="recovery-title" data-k-i18n="recDnsTitle">Cadangan 2: Verifikasi lewat panel DNS / domain sendiri</p>
               <p class="recovery-desc" data-k-i18n="recDnsDesc">
-                Tambahkan 1 record TXT di panel DNS (Cloudflare/dll) dengan rincian berikut, lalu klik Cek DNS &amp; Masuk:
+                Khusus jika kamu punya akses pengaturan DNS (misalnya di Cloudflare atau registrar domain). Tambahkan 1 record TXT berikut, tunggu sebentar, lalu klik Cek DNS &amp; masuk:
               </p>
               <div class="dns-grid">
                 <div class="dns-cell"><span class="dns-cell-k">Type</span><span class="dns-cell-v">TXT</span></div>
@@ -787,41 +828,12 @@ ${FAVICON_HEAD_TAGS}
                 <code class="code-text" id="dns-txt-code"></code>
                 <button type="button" id="copy-dns-btn" class="btn btn-copy-dark" data-k-i18n="copyDns">Salin Value DNS</button>
               </div>
-              <button type="button" id="verify-dns-btn" class="btn btn-primary btn-sm" data-k-i18n="checkDnsBtn">Cek DNS &amp; Masuk</button>
-            </div>
-
-            <div class="recovery-option v-panel" data-vpanel="static_file">
-              <p class="recovery-title" data-k-i18n="recTxtTitle">File Statis /.well-known/komen-verify.txt — Tanpa ubah template CMS</p>
-              <p class="recovery-desc">
-                <span data-k-i18n="recTxtDescPre">Unggah file teks polos ke</span> <span class="recovery-slug" id="wellknown-url-example"></span> <span data-k-i18n="recTxtDescPost">(atau <code>/komen-verify.txt</code>) berisi satu baris berikut:</span>
-              </p>
-              <div class="code-row" style="margin:0 0 10px;">
-                <code class="code-text" id="txt-file-code"></code>
-                <button type="button" id="copy-txt-btn" class="btn btn-copy-dark" data-k-i18n="copyTxt">Salin Isi File</button>
-                <button type="button" id="dl-txt-btn" class="btn btn-sm" style="background:#fff;" data-k-i18n="dlTxt">Download komen-verify.txt</button>
-              </div>
-              <button type="button" id="verify-txt-btn" class="btn btn-primary btn-sm" data-k-i18n="checkTxtBtn">Cek File .txt &amp; Masuk</button>
-            </div>
-
-            <div class="recovery-option v-panel" data-vpanel="html_meta">
-              <p class="recovery-title" data-k-i18n="recATitle">Tag HTML / Halaman Khusus (saat pasang widget pertama kali)</p>
-              <p class="recovery-desc">
-                <span data-k-i18n="recADescPre">Tempel atribut di widget pada halaman seperti</span> <span class="recovery-slug" id="recovery-slug-example"></span> <span data-k-i18n="recADescPost">atau tambahkan tag <code>&lt;meta&gt;</code> berikut di <code>&lt;head&gt;</code> situs</span> <strong id="recovery-domain-label"></strong>:
-              </p>
-              <div class="code-row" style="margin:0 0 8px;">
-                <code class="code-text" id="recovery-page-code"></code>
-                <button type="button" id="copy-page-btn" class="btn btn-copy-dark" data-k-i18n="copyPage">Salin Kode Halaman</button>
-              </div>
-              <div class="code-row" style="margin:0 0 10px;">
-                <code class="code-text" id="meta-code"></code>
-                <button type="button" id="copy-meta-btn" class="btn btn-copy-dark" data-k-i18n="copyMeta">Salin Tag Meta</button>
-              </div>
-              <button type="button" id="verify-html-btn" class="btn btn-primary btn-sm" data-k-i18n="checkHtmlBtn">Cek HTML &amp; Masuk</button>
+              <button type="button" id="verify-dns-btn" class="btn btn-primary btn-sm" data-k-i18n="checkDnsBtn">Cek DNS &amp; masuk</button>
             </div>
 
             <div class="recovery-option v-panel" data-vpanel="magic_email">
-              <p class="recovery-title" data-k-i18n="recEmailTitle">Magic Link ke Email Resmi Domain (Tanpa edit DNS/HTML)</p>
-              <p class="recovery-desc" data-k-i18n="recEmailDesc">Kirim tautan masuk 1x pakai (berlaku 15 menit) ke email role-based domain Anda:</p>
+              <p class="recovery-title" data-k-i18n="recEmailTitle">Cadangan 3: Tautan masuk ke email resmi domain</p>
+              <p class="recovery-desc" data-k-i18n="recEmailDesc">Punya email admin@, webmaster@, atau postmaster@ di domainmu? Kami kirim tautan masuk sekali pakai (berlaku 15 menit):</p>
               <div class="row-actions" style="align-items:center;">
                 <select id="magic-prefix-select" style="width:auto;min-width:150px;">
                   <option value="admin">admin@</option>
@@ -829,7 +841,7 @@ ${FAVICON_HEAD_TAGS}
                   <option value="postmaster">postmaster@</option>
                 </select>
                 <span id="magic-domain-suffix" class="recovery-slug"></span>
-                <button type="button" id="magic-send-btn" class="btn btn-primary btn-sm" data-k-i18n="magicSendBtn">Kirim Tautan Masuk</button>
+                <button type="button" id="magic-send-btn" class="btn btn-primary btn-sm" data-k-i18n="magicSendBtn">Kirim tautan masuk</button>
               </div>
             </div>
           </details>
@@ -854,8 +866,8 @@ ${FAVICON_HEAD_TAGS}
 
       <!-- Priority PIN Prompt shown immediately after first verification when no PIN exists -->
       <div id="pin-priority-banner" class="pin-priority-banner hidden">
-        <p class="pin-priority-title" data-k-i18n="pinBannerTitle">Atur PIN Pemilik Sekarang (Agar Praktis Buka dari HP &amp; Browser Lain)</p>
-        <p class="pin-priority-desc" data-k-i18n="pinBannerDesc">Karena kode HTML verifikasi sekali pakai langsung hangus, buat PIN pribadi sekarang supaya Anda bisa login cepat dari HP atau profil browser lain tanpa menyentuh HTML lagi.</p>
+        <p class="pin-priority-title" data-k-i18n="pinBannerTitle">Berhasil! Atur PIN Pemilik Sekarang</p>
+        <p class="pin-priority-desc" data-k-i18n="pinBannerDesc">Supaya kamu bisa masuk dari HP atau browser lain tanpa tempel kode lagi. Kode verifikasi lama otomatis hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.</p>
         <div class="pin-priority-row">
           <input id="pin-banner-input" type="password" autocomplete="new-password" placeholder="Buat PIN / Sandi minimal 6 karakter" style="flex:1 1 240px;" />
           <button type="button" id="pin-banner-save-btn" class="btn btn-primary btn-sm" data-k-i18n="pinSaveBtn">Simpan PIN</button>
@@ -1055,55 +1067,59 @@ ${FAVICON_HEAD_TAGS}
         id: {
           docTitle: 'Kelola Komentar — KOMEN (komen.web.id)',
           logout: 'Keluar',
-          verifyH1: 'Kelola Komentar Website Anda',
-          verifySub: 'Masukkan domain atau URL halaman situs Anda. Verifikasi otomatis mengecek tag HTML, file /.well-known/komen-verify.txt, atau DNS TXT. Jika sudah punya PIN Pemilik, cukup masuk dengan PIN.',
-          urlLabel: 'Domain atau URL halaman terpasang',
-          verifyBtn: 'Verifikasi & Buka Komentar',
-          verifyChecking: 'Memeriksa HTML, .txt & DNS...',
-          verifyNote: 'Bisa pakai HTML widget/tag meta, file .well-known/komen-verify.txt, atau DNS TXT. Setelah terverifikasi, sesi browser diingat 90 hari.',
-          recSummary: 'Pilih Metode Verifikasi (DNS TXT Instan, File .txt, atau Tag HTML)',
-          tabDns: 'DNS TXT (~10 dtk)',
-          tabTxt: 'File .txt (Tanpa Edit Template)',
-          tabHtml: 'HTML <meta> / Widget',
-          tabEmail: 'Email Domain',
-          recDnsTitle: 'DNS TXT — Tanpa deploy ulang & anti-cache CDN (Rekomendasi Utama)',
-          recDnsDesc: 'Tambahkan 1 record TXT di panel DNS (Cloudflare/dll) dengan rincian berikut, lalu klik Cek DNS & Masuk:',
-          copyDns: 'Salin Value DNS',
-          checkDnsBtn: 'Cek DNS & Masuk',
-          recTxtTitle: 'File Statis /.well-known/komen-verify.txt — Tanpa ubah template CMS',
-          recTxtDescPre: 'Unggah file teks polos ke',
+          verifyH1: 'Kelola Komentar Website Kamu',
+          verifySub: 'Sudah tempel kode widget di blog atau halamanmu? Masukkan alamatnya di bawah — kami cek kode di halamanmu secara otomatis.',
+          urlLabel: 'URL blog atau halaman kamu',
+          urlHelper: 'Komentar mengikuti halaman. Yang diverifikasi: nama situsnya (domain/subdomain), supaya kamu bisa kelola komentar dengan aman.',
+          urlExLabel: 'Contoh:',
+          verifyBtn: 'Cek halaman & masuk',
+          verifyChecking: 'Sedang mengecek halamanmu...',
+          verifyNote: 'Cara utama: kami cek kode widget di halamanmu. Setelah berhasil, browser diingat selama 90 hari dan kamu bisa atur PIN Pemilik.',
+          recSummary: 'Lihat kode HTML verifikasi atau cara cadangan',
+          tabHtml: 'HTML / Widget (Utama)',
+          tabTxt: 'Punya file manager/hosting? (.txt)',
+          tabDns: 'Punya panel DNS/domain? (DNS TXT)',
+          tabEmail: 'Punya email admin@?',
+          recATitle: 'Cara utama: Tempel kode di halaman blog atau HTML',
+          recADescPre: 'Tempel kode widget di halaman seperti',
+          recADescPost: 'atau tambahkan tag <meta> di dalam <head> situs',
+          recTokenWhy: 'Kode ini sekali pakai — otomatis hangus setelah sukses supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.',
+          copyPage: 'Salin Kode Halaman',
+          copyMeta: 'Salin Tag Meta',
+          checkHtmlBtn: 'Cek halaman & masuk',
+          recTxtTitle: 'Cadangan 1: Upload file .txt lewat file manager / hosting',
+          recTxtDescPre: 'Pakai cara ini jika HTML sulit terbaca karena cache atau tema. Upload file teks polos ke',
           recTxtDescPost: '(atau /komen-verify.txt) berisi satu baris berikut:',
           copyTxt: 'Salin Isi File',
           dlTxt: 'Download komen-verify.txt',
-          checkTxtBtn: 'Cek File .txt & Masuk',
-          recATitle: 'Tag HTML / Halaman Khusus (saat pasang widget pertama kali)',
-          recADescPre: 'Tempel atribut di widget pada halaman seperti',
-          recADescPost: 'atau tambahkan tag <meta> berikut di <head> situs',
-          copyPage: 'Salin Kode Halaman',
-          copyMeta: 'Salin Tag Meta',
-          checkHtmlBtn: 'Cek HTML & Masuk',
-          recEmailTitle: 'Magic Link ke Email Resmi Domain (Tanpa edit DNS/HTML)',
-          recEmailDesc: 'Kirim tautan masuk 1x pakai (berlaku 15 menit) ke email role-based domain Anda:',
-          magicSendBtn: 'Kirim Tautan Masuk',
-          magicSending: 'Mengirim Email...',
-          magicSentOk: 'Tautan masuk dikirim ke {email} (berlaku 15 menit). Cek kotak masuk/spam Anda.',
+          checkTxtBtn: 'Cek file .txt & masuk',
+          recDnsTitle: 'Cadangan 2: Verifikasi lewat panel DNS / domain sendiri',
+          recDnsDesc: 'Khusus jika kamu punya akses pengaturan DNS (misalnya di Cloudflare atau registrar domain). Tambahkan 1 record TXT berikut, tunggu sebentar, lalu klik Cek DNS & masuk:',
+          copyDns: 'Salin Value DNS',
+          checkDnsBtn: 'Cek DNS & masuk',
+          recEmailTitle: 'Cadangan 3: Tautan masuk ke email resmi domain',
+          recEmailDesc: 'Punya email admin@, webmaster@, atau postmaster@ di domainmu? Kami kirim tautan masuk sekali pakai (berlaku 15 menit):',
+          magicSendBtn: 'Kirim tautan masuk',
+          magicSending: 'Mengirim email...',
+          magicSentOk: 'Tautan masuk dikirim ke {email} (berlaku 15 menit). Cek kotak masuk atau folder spam.',
           magicBoxTitle: 'Tautan Masuk Email Siap Digunakan',
-          magicBoxDesc: 'Klik tombol di bawah untuk mengonfirmasi kepemilikan domain {dom} dan membuka panel kelola.',
+          magicBoxDesc: 'Klik tombol di bawah untuk mengonfirmasi kepemilikan {dom} dan membuka panel kelola.',
           magicConsumeBtn: 'Konfirmasi & Buka Panel',
-          magicConsuming: 'Memverifikasi Tautan...',
-          recentSitesLabel: 'Situs Anda:',
+          magicConsuming: 'Memverifikasi tautan...',
+          recentSitesLabel: 'Situs kamu:',
           switchSite: 'Ganti Situs',
           useCanonicalHost: 'Pakai {host}',
-          diagWafTitle: 'Blokir Bot / WAF Terdeteksi',
-          diagCacheTitle: 'Cache CDN Belum Di-purge / Kode Belum Terbaca',
-          diagNotFoundTitle: 'Tag Widget / Verifikasi Belum Terdeteksi',
-          diagMismatchTitle: 'Redirect ke Hostname Berbeda',
-          diagUnreachTitle: 'Halaman Tidak Dapat Dijangkau',
+          diagWafTitle: 'Halaman membatasi akses otomatis',
+          diagCacheTitle: 'Kode belum terbaca di halamanmu',
+          diagNotFoundTitle: 'Kode belum ditemukan di halamanmu',
+          diagMismatchTitle: 'Halaman mengarah ke alamat berbeda',
+          diagUnreachTitle: 'Halaman belum bisa dibuka',
+          alreadyVerifiedHint: 'Situs ini pernah diverifikasi. Pakai kode baru di bawah, atau masuk dengan PIN Pemilik. (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)',
           commentsOn: 'Komentar di',
-          manageSub: 'Hanya komentar yang Anda setujui yang akan tampil di situs Anda. Kontak tamu tetap privat.',
+          manageSub: 'Hanya komentar yang kamu setujui yang tampil di situsmu. Kontak pembaca tetap privat.',
           refresh: 'Muat Ulang',
           pushTitle: 'Notifikasi Browser',
-          pushInitDesc: 'Otomatis aktif untuk seluruh halaman domain/subdomain ini sampai Anda mematikannya.',
+          pushInitDesc: 'Otomatis aktif untuk seluruh halaman domain/subdomain ini sampai kamu mematikannya.',
           pushTest: 'Tes Notifikasi',
           pushEnable: 'Aktifkan',
           pushDisable: 'Matikan',
@@ -1118,12 +1134,12 @@ ${FAVICON_HEAD_TAGS}
           prevPage: 'Sebelumnya',
           nextPage: 'Berikutnya',
           copied: 'Tersalin!',
-          errEnterUrl: 'Masukkan domain atau URL halaman yang ingin dikelola.',
-          errVerify: 'Verifikasi belum berhasil. Periksa hasil diagnosa atau gunakan DNS TXT / file .txt di bawah.',
-          okVerified: 'Berhasil! Situs {dom} sudah terverifikasi.',
-          okVerifiedMethod: 'Berhasil via {method}! Situs {dom} siap dimoderasi.',
-          errConnVerify: 'Koneksi bermasalah saat verifikasi. Coba lagi sebentar.',
-          okLogout: 'Anda sudah keluar dari sesi pengelolaan.',
+          errEnterUrl: 'Masukkan alamat situs atau URL halaman kamu dulu (contoh: namablog.com atau namablog.com/2024/artikel.html).',
+          errVerify: 'Kami belum menemukan kode di halamanmu. Sering karena cache. Coba: (1) tunggu 1–2 menit lalu cek lagi, (2) purge/clear cache jika ada, (3) pastikan kode ditempel di mode HTML bukan visual, (4) atau pakai cara cadangan di bawah.',
+          okVerified: 'Berhasil. Atur PIN Pemilik sekarang agar bisa masuk dari HP/browser lain tanpa tempel kode lagi.',
+          okVerifiedMethod: 'Berhasil ({method}). Atur PIN Pemilik sekarang agar bisa masuk dari HP/browser lain tanpa tempel kode lagi.',
+          errConnVerify: 'Koneksi sedang bermasalah saat mengecek halaman. Coba lagi sebentar.',
+          okLogout: 'Kamu sudah keluar dari sesi pengelolaan.',
           loadingComments: 'Memuat komentar...',
           errLoadComments: 'Gagal memuat daftar komentar.',
           emptyPending: 'Tidak ada komentar yang menunggu persetujuan. Semua beres!',
@@ -1186,70 +1202,74 @@ ${FAVICON_HEAD_TAGS}
           impDone: 'Impor selesai! Masuk: {ins}, dilewati/duplikat: {skip}.',
           impErr: 'Gagal memproses impor XML.',
           pinLoginTitle: 'Masuk dengan PIN Pemilik',
-          pinLoginDesc: 'Domain ini sudah terverifikasi dan dilindungi PIN Pemilik.',
+          pinLoginDesc: 'Situs ini pernah diverifikasi dan sudah dilindungi PIN Pemilik. Masukkan PIN untuk langsung masuk tanpa tempel kode lagi.',
           pinLabel: 'PIN / Sandi Pemilik',
           pinLoginBtn: 'Masuk dengan PIN',
           pinLoginChecking: 'Memeriksa PIN...',
-          pinBannerTitle: 'Atur PIN Pemilik Sekarang (Agar Praktis Buka dari HP & Browser Lain)',
-          pinBannerDesc: 'Karena kode HTML verifikasi sekali pakai langsung hangus, buat PIN pribadi sekarang supaya Anda bisa login cepat dari HP atau profil browser lain tanpa menyentuh HTML lagi.',
+          pinBannerTitle: 'Berhasil! Atur PIN Pemilik Sekarang',
+          pinBannerDesc: 'Supaya kamu bisa masuk dari HP atau browser lain tanpa tempel kode lagi. Kode verifikasi lama otomatis hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.',
           pinLaterBtn: 'Nanti saja',
           pinCardSummary: 'Keamanan Login Perangkat Baru (PIN Pemilik)',
           pinUnsetBadge: 'Belum Diatur',
           pinActiveBadge: 'PIN Aktif',
-          pinCardDesc: 'Atur PIN atau kata sandi pribadi agar Anda bisa masuk ke panel kelola dari HP atau browser lain tanpa perlu memasang ulang tag HTML verifikasi.',
+          pinCardDesc: 'Atur PIN atau kata sandi pribadi supaya kamu bisa masuk dari HP atau browser lain tanpa tempel kode verifikasi lagi.',
           pinSaveBtn: 'Simpan PIN',
-          pinSavedOk: 'PIN Pemilik disimpan! Gunakan PIN ini saat masuk dari HP atau browser lain.',
+          pinSavedOk: 'PIN Pemilik tersimpan! Gunakan PIN ini kalau masuk dari HP atau browser lain.',
           pinTooShort: 'PIN / Sandi minimal 6 karakter.'
         },
         en: {
           docTitle: 'Manage Comments — KOMEN (komen.web.id)',
           logout: 'Sign Out',
           verifyH1: 'Manage Your Website Comments',
-          verifySub: 'Enter your domain or page URL. Verification checks HTML tags, /.well-known/komen-verify.txt, or DNS TXT automatically. If you already set an Owner PIN, sign in directly with your PIN.',
-          urlLabel: 'Installed domain or page URL',
-          verifyBtn: 'Verify & Open Comments',
-          verifyChecking: 'Checking HTML, .txt & DNS...',
-          verifyNote: 'Supports HTML widget/meta tag, /.well-known/komen-verify.txt, or DNS TXT. Verified sessions stay active for 90 days.',
-          recSummary: 'Choose Verification Method (Instant DNS TXT, .txt File, or HTML Tag)',
-          tabDns: 'DNS TXT (~10s)',
-          tabTxt: 'File .txt (No Template Edit)',
-          tabHtml: 'HTML <meta> / Widget',
-          tabEmail: 'Domain Email',
-          recDnsTitle: 'DNS TXT — Zero redeploy & CDN-cache proof (Recommended)',
-          recDnsDesc: 'Add one TXT record in your DNS panel (Cloudflare/etc.) below, then click Check DNS & Sign In:',
-          copyDns: 'Copy DNS Value',
-          checkDnsBtn: 'Check DNS & Sign In',
-          recTxtTitle: 'Static File /.well-known/komen-verify.txt — No template edits needed',
-          recTxtDescPre: 'Upload a plain text file to',
+          verifySub: 'Already pasted the widget code on your blog or page? Enter its URL below — we will check the page automatically.',
+          urlLabel: 'Your blog or page URL',
+          urlHelper: 'Comments stay per page. Ownership is verified on your site hostname (domain/subdomain) so you can moderate safely.',
+          urlExLabel: 'Examples:',
+          verifyBtn: 'Check page & sign in',
+          verifyChecking: 'Checking your page...',
+          verifyNote: 'Main method: we check the widget code on your page. Once verified, your browser stays signed in for 90 days and you can set an Owner PIN.',
+          recSummary: 'View HTML verification code or backup options',
+          tabHtml: 'HTML / Widget (Default)',
+          tabTxt: 'Have file manager/hosting? (.txt)',
+          tabDns: 'Have DNS/domain panel? (DNS TXT)',
+          tabEmail: 'Have admin@ email?',
+          recATitle: 'Main method: Paste code in your blog or HTML page',
+          recADescPre: 'Place the widget code on a page like',
+          recADescPost: 'or add the <meta> tag inside <head> of',
+          recTokenWhy: 'This code is one-time use — it expires after success so strangers cannot sign in using your public HTML.',
+          copyPage: 'Copy Page Code',
+          copyMeta: 'Copy Meta Tag',
+          checkHtmlBtn: 'Check page & sign in',
+          recTxtTitle: 'Backup 1: Upload a .txt file via file manager / hosting',
+          recTxtDescPre: 'Use this if HTML is hard to read due to cache or theme restrictions. Upload a plain text file to',
           recTxtDescPost: '(or /komen-verify.txt) containing this single line:',
           copyTxt: 'Copy File Content',
           dlTxt: 'Download komen-verify.txt',
-          checkTxtBtn: 'Check .txt & Sign In',
-          recATitle: 'HTML Attribute / Meta Tag (when adding the widget for the first time)',
-          recADescPre: 'Place this attribute on a page like',
-          recADescPost: 'or add the <meta> tag inside <head> of',
-          copyPage: 'Copy Page Code',
-          copyMeta: 'Copy Meta Tag',
-          checkHtmlBtn: 'Check HTML & Sign In',
-          recEmailTitle: 'Magic Link to Official Domain Email (No DNS/HTML edits)',
-          recEmailDesc: 'Send a one-time sign-in link (valid 15 minutes) to a role-based address on your domain:',
-          magicSendBtn: 'Send Sign-In Link',
-          magicSending: 'Sending Email...',
-          magicSentOk: 'Sign-in link sent to {email} (valid 15 minutes). Check your inbox/spam folder.',
+          checkTxtBtn: 'Check .txt & sign in',
+          recDnsTitle: 'Backup 2: Verify via DNS / domain panel',
+          recDnsDesc: 'Only if you manage DNS settings (Cloudflare or registrar). Add one TXT record below, wait a moment, then click Check DNS & sign in:',
+          copyDns: 'Copy DNS Value',
+          checkDnsBtn: 'Check DNS & sign in',
+          recEmailTitle: 'Backup 3: Sign-in link to official domain email',
+          recEmailDesc: 'Have admin@, webmaster@, or postmaster@ on your domain? We will send a one-time link (valid 15 minutes):',
+          magicSendBtn: 'Send sign-in link',
+          magicSending: 'Sending email...',
+          magicSentOk: 'Sign-in link sent to {email} (valid 15 minutes). Check your inbox or spam folder.',
           magicBoxTitle: 'Email Sign-In Link Ready',
           magicBoxDesc: 'Click below to confirm ownership of {dom} and open the moderation panel.',
           magicConsumeBtn: 'Confirm & Open Panel',
-          magicConsuming: 'Verifying Link...',
+          magicConsuming: 'Verifying link...',
           recentSitesLabel: 'Your sites:',
           switchSite: 'Switch Site',
           useCanonicalHost: 'Use {host}',
-          diagWafTitle: 'Bot Block / WAF Detected',
-          diagCacheTitle: 'Stale CDN Cache / Missing Verification Tag',
-          diagNotFoundTitle: 'Widget or Verification Tag Not Found',
-          diagMismatchTitle: 'Redirected to Different Hostname',
-          diagUnreachTitle: 'Page Unreachable',
+          diagWafTitle: 'Page limits automated access',
+          diagCacheTitle: 'Code not readable yet on your page',
+          diagNotFoundTitle: 'Code not found yet on your page',
+          diagMismatchTitle: 'Page redirects to a different hostname',
+          diagUnreachTitle: 'Page could not be opened',
+          alreadyVerifiedHint: 'This site was verified before. Use the new code below, or sign in with your Owner PIN. (Old codes expire so strangers cannot sign in using your public HTML.)',
           commentsOn: 'Comments on',
-          manageSub: 'Only comments you approve will appear on your site. Guest contact info stays private.',
+          manageSub: 'Only comments you approve appear on your site. Reader contact info stays private.',
           refresh: 'Refresh',
           pushTitle: 'Browser Notifications',
           pushInitDesc: 'Active across all pages of this domain/subdomain until you turn it off.',
@@ -1267,11 +1287,11 @@ ${FAVICON_HEAD_TAGS}
           prevPage: 'Prev',
           nextPage: 'Next',
           copied: 'Copied!',
-          errEnterUrl: 'Enter the domain or URL of the site you want to manage.',
-          errVerify: 'Verification failed. Review the diagnostics or use DNS TXT / static .txt below.',
-          okVerified: 'Verified! {dom} is ready to moderate.',
-          okVerifiedMethod: 'Verified via {method}! {dom} is ready to moderate.',
-          errConnVerify: 'Network issue during verification. Please try again shortly.',
+          errEnterUrl: 'Enter your site or page URL first (example: myblog.com or myblog.com/2024/post.html).',
+          errVerify: 'We could not find the code on your page yet. Often caused by cache. Try: (1) wait 1–2 minutes and check again, (2) clear/purge cache if available, (3) make sure it was pasted in HTML mode (not visual), or (4) use a backup option below.',
+          okVerified: 'Verified. Set your Owner PIN now to sign in from your phone or another browser without pasting code again.',
+          okVerifiedMethod: 'Verified ({method}). Set your Owner PIN now to sign in from your phone or another browser without pasting code again.',
+          errConnVerify: 'Network issue while checking your page. Please try again shortly.',
           okLogout: 'You have signed out of the moderation session.',
           loadingComments: 'Loading comments...',
           errLoadComments: 'Failed to load comments.',
@@ -1335,17 +1355,17 @@ ${FAVICON_HEAD_TAGS}
           impDone: 'Import finished! Added: {ins}, skipped/duplicates: {skip}.',
           impErr: 'Failed to import XML.',
           pinLoginTitle: 'Sign In with Owner PIN',
-          pinLoginDesc: 'This domain is verified and protected with an Owner PIN.',
+          pinLoginDesc: 'This site was verified before and is protected with an Owner PIN. Enter it to sign in without pasting code again.',
           pinLabel: 'Owner PIN / Password',
           pinLoginBtn: 'Sign In with PIN',
           pinLoginChecking: 'Checking PIN...',
-          pinBannerTitle: 'Set Your Owner PIN Now (For Quick Phone & Multi-Browser Access)',
-          pinBannerDesc: 'Since one-time HTML verification codes expire immediately, set a personal PIN now so you can sign in from your phone or another browser without editing HTML again.',
+          pinBannerTitle: 'Success! Set Your Owner PIN Now',
+          pinBannerDesc: 'So you can sign in from your phone or another browser without pasting code again. Old verification codes expire so strangers cannot sign in using your public HTML.',
           pinLaterBtn: 'Later',
           pinCardSummary: 'New-Device Login Security (Owner PIN)',
           pinUnsetBadge: 'Not Set',
           pinActiveBadge: 'PIN Active',
-          pinCardDesc: 'Set a personal PIN or password so you can sign in from your phone or another browser without editing verification HTML tags again.',
+          pinCardDesc: 'Set a personal PIN or password so you can sign in from your phone or another browser without pasting verification code again.',
           pinSaveBtn: 'Save PIN',
           pinSavedOk: 'Owner PIN saved! Use it next time you sign in from another device.',
           pinTooShort: 'PIN / Password must be at least 6 characters.'
@@ -1618,15 +1638,29 @@ ${FAVICON_HEAD_TAGS}
 
       for (var vt = 0; vt < vTabBtns.length; vt++) {
         vTabBtns[vt].addEventListener('click', function () {
-          setActiveVerifyTab(this.getAttribute('data-vtab') || 'dns_txt');
+          setActiveVerifyTab(this.getAttribute('data-vtab') || 'html_meta');
         });
       }
+
+      document.querySelectorAll('[data-fill-url]').forEach(function (exEl) {
+        exEl.addEventListener('click', function () {
+          var v = exEl.getAttribute('data-fill-url') || '';
+          if (!v || !urlInput) return;
+          urlInput.value = v;
+          hideDiag();
+          showMsg('');
+          var cand = extractDomainCandidate(v);
+          if (cand) checkDomainAuthState(cand);
+          urlInput.focus();
+        });
+      });
 
       function populateRecovery(dom, code, suggestedPath, openDetails, magicEnabled) {
         if (!dom || !code || !recoveryBox) return;
         state.domain = dom;
         state.verifyCode = code;
-        var pathSlug = suggestedPath || '/verifikasi-komen';
+        var parsedInput = parseUrlInput(urlInput ? urlInput.value : '');
+        var pathSlug = (parsedInput.domain === dom && parsedInput.slug && parsedInput.slug !== '/') ? parsedInput.slug : (suggestedPath || '/artikel-kamu');
         var pageSnippet = '<div id="komen-thread" data-domain="' + dom + '" data-verify="' + code + '"></div>';
         var metaTag = '<meta name="komen-verify" content="' + code + '">';
         if (dnsTxtCode) dnsTxtCode.textContent = 'komen-verify=' + code;
@@ -1648,15 +1682,19 @@ ${FAVICON_HEAD_TAGS}
         recoveryBox.classList.remove('hidden');
       }
 
-      function extractDomainCandidate(raw) {
-        var s = String(raw || '').trim().toLowerCase();
-        if (!s || s.indexOf('.') === -1 || s.indexOf(' ') !== -1) return '';
+      function parseUrlInput(raw) {
+        var s = String(raw || '').trim();
+        if (!s || s.indexOf('.') === -1 || s.indexOf(' ') !== -1) return { domain: '', slug: '/' };
         try {
           var u = new URL(/^https?:\\/\\//i.test(s) ? s : 'https://' + s);
-          var h = u.hostname.replace(/\\.$/, '');
-          if (!h || h.indexOf('.') === -1) return '';
-          return h;
-        } catch (e) { return ''; }
+          var h = u.hostname.toLowerCase().replace(/\\.$/, '');
+          if (!h || h.indexOf('.') === -1) return { domain: '', slug: '/' };
+          return { domain: h, slug: u.pathname || '/' };
+        } catch (e) { return { domain: '', slug: '/' }; }
+      }
+
+      function extractDomainCandidate(raw) {
+        return parseUrlInput(raw).domain;
       }
 
       var lastCheckedChalDom = '';
@@ -1671,7 +1709,11 @@ ${FAVICON_HEAD_TAGS}
             togglePinLoginBox(!!info.hasPin);
             if (info.verifyCode) {
               var autoOpen = !info.isVerified || !info.hasPin;
-              populateRecovery(info.domain || dom, info.verifyCode, '/verifikasi-komen', autoOpen, !!info.magicEmailEnabled);
+              populateRecovery(info.domain || dom, info.verifyCode, '/artikel-kamu', autoOpen && !info.hasPin, !!info.magicEmailEnabled);
+              setActiveVerifyTab('html_meta');
+            }
+            if (info.isVerified) {
+              showMsg(tr('alreadyVerifiedHint'), 'warn');
             }
           })
           .catch(function () {});
@@ -1858,17 +1900,21 @@ ${FAVICON_HEAD_TAGS}
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             if (!res.ok) {
-              var errText = (res.data && res.data.error) || tr('errVerify');
-              showMsg(errText, 'err');
-              renderDiagBox(res.data);
-              togglePinLoginBox(!!(res.data && res.data.hasPin));
-              if (res.data && res.data.domain && res.data.verifyCode) {
-                lastCheckedChalDom = res.data.domain;
-                populateRecovery(res.data.domain, res.data.verifyCode, res.data.suggestedPath, true);
-                if (res.data.reason === 'waf_blocked' || res.data.reason === 'verify_code_missing' || res.data.reason === 'dns_not_propagated') {
+              var d = res.data || {};
+              var errText = d.error || tr('errVerify');
+              var isGuidance = d.reason === 'reauth_required' || d.reason === 'verify_code_missing' || d.reason === 'widget_not_found' || d.reason === 'cache_stale' || d.reason === 'dns_not_propagated' || d.reason === 'static_file_missing' || !!d.isVerified;
+              showMsg(errText, isGuidance ? 'warn' : 'err');
+              renderDiagBox(d);
+              togglePinLoginBox(!!d.hasPin);
+              if (d.domain && d.verifyCode) {
+                lastCheckedChalDom = d.domain;
+                populateRecovery(d.domain, d.verifyCode, d.suggestedPath, true);
+                if (d.reason === 'dns_not_propagated') {
                   setActiveVerifyTab('dns_txt');
-                } else if (res.data.reason === 'static_file_missing') {
+                } else if (d.reason === 'static_file_missing' || d.reason === 'waf_blocked') {
                   setActiveVerifyTab('static_file');
+                } else {
+                  setActiveVerifyTab('html_meta');
                 }
               } else {
                 hideRecovery();
@@ -1878,7 +1924,7 @@ ${FAVICON_HEAD_TAGS}
             hideRecovery();
             hideDiag();
             togglePinLoginBox(false);
-            var methodLabel = res.data.verifyMethod === 'dns_txt' ? 'DNS TXT' : res.data.verifyMethod === 'well_known' ? '/.well-known/komen-verify.txt' : '';
+            var methodLabel = res.data.verifyMethod === 'dns_txt' ? 'DNS TXT' : res.data.verifyMethod === 'well_known' ? 'file .txt' : '';
             showMsg(methodLabel ? tr('okVerifiedMethod', { dom: res.data.domain, method: methodLabel }) : tr('okVerified', { dom: res.data.domain }), 'ok');
             enterManageMode(res.data.domain, !!(res.data && res.data.hasPin));
           })

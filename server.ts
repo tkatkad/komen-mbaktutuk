@@ -2178,7 +2178,7 @@ async function createApp(): Promise<void> {
 
     const domRow = domainsStore.get(dom);
     if (!domRow?.pin_hash) {
-      res.status(400).json({ error: 'PIN Pemilik belum diatur untuk domain ini. Gunakan verifikasi tag HTML.' });
+      res.status(400).json({ error: 'PIN Pemilik belum diatur untuk situs ini. Masuk dulu lewat halaman yang sudah dipasang widget, lalu atur PIN.' });
       return;
     }
     if (!verifyOwnerPinNode(pin, domRow.pin_hash)) {
@@ -2275,7 +2275,7 @@ async function createApp(): Promise<void> {
     const stateInfo = ensureVerifyStateForDomain(dom);
     if (stateInfo.rotatedLegacy) {
       res.status(403).json({
-        error: `Domain ${dom} sudah terverifikasi sebelumnya. Demi keamanan, kode verifikasi lama tidak lagi diterima di perangkat baru. ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}verifikasi ulang memakai kode baru di bawah ini.`,
+        error: `Situs ini pernah diverifikasi. ${stateInfo.hasPin ? 'Masuk dengan PIN Pemilik, atau pakai kode baru di bawah.' : 'Pakai kode baru di bawah untuk masuk.'} (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)`,
         reason: 'reauth_required',
         domain: dom,
         verifyCode: stateInfo.verifyCode,
@@ -2378,8 +2378,8 @@ async function createApp(): Promise<void> {
         bumpVerifyFail();
         res.status(stateInfo.isVerified ? 403 : 400).json({
           error: stateInfo.isVerified
-            ? `Domain ${dom} sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pakai kode baru di bawah ini.`
-            : `Record DNS TXT komen-verify=${verifyCode} belum terbaca di _komen-verify.${dom} maupun ${dom}. Tunggu beberapa detik propagasi DNS lalu klik Cek DNS lagi.`,
+            ? `Situs ini pernah diverifikasi. ${stateInfo.hasPin ? 'Pakai kode baru di bawah, atau masuk dengan PIN Pemilik.' : 'Pakai kode baru di bawah untuk masuk.'} (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)`
+            : `Record DNS TXT komen-verify=${verifyCode} belum terbaca di _komen-verify.${dom} maupun ${dom}. Tunggu beberapa saat lalu cek lagi, atau pakai cara HTML di atas.`,
           reason: 'dns_not_propagated',
           diag: { code: 'dns_not_propagated' },
           domain: dom,
@@ -2396,8 +2396,8 @@ async function createApp(): Promise<void> {
         bumpVerifyFail();
         res.status(stateInfo.isVerified ? 403 : 400).json({
           error: stateInfo.isVerified
-            ? `Domain ${dom} sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pakai kode baru di bawah ini.`
-            : `File teks tidak terbaca di https://${dom}/.well-known/komen-verify.txt maupun /komen-verify.txt. Pastikan isi file persis ${verifyCode} (HTTP 200).`,
+            ? `Situs ini pernah diverifikasi. ${stateInfo.hasPin ? 'Pakai kode baru di bawah, atau masuk dengan PIN Pemilik.' : 'Pakai kode baru di bawah untuk masuk.'} (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)`
+            : `File teks belum terbaca di https://${dom}/.well-known/komen-verify.txt maupun /komen-verify.txt. Pastikan isi file persis ${verifyCode} dan bisa dibuka publik, atau pakai cara HTML di atas.`,
           reason: 'static_file_missing',
           diag: { code: 'static_file_missing' },
           domain: dom,
@@ -2447,7 +2447,7 @@ async function createApp(): Promise<void> {
             }
             bumpVerifyFail();
             res.status(400).json({
-              error: `URL mengalihkan (redirect) ke ${hopHost}. Komentar Anda akan menempel pada hostname tujuan tersebut, gunakan ${hopHost} atau verifikasi lewat DNS TXT.`,
+              error: `Alamat ini mengarah (redirect) ke ${hopHost}. Karena komentar menempel di situs tujuan itu, masukkan ${hopHost} lalu cek lagi (atau pakai cara cadangan di bawah).`,
               reason: 'domain_mismatch',
               redirectTargetHost: hopHost,
               diag: { code: 'domain_mismatch', targetHost: hopHost },
@@ -2505,8 +2505,8 @@ async function createApp(): Promise<void> {
               const isWaf = fetchRes.status === 403 || fetchRes.status === 429 || fetchRes.status === 503 || cfMit.includes('challenge');
               res.status(400).json({
                 error: isWaf
-                  ? `Server atau WAF memblokir akses bot verifikasi (HTTP ${fetchRes.status}). Gunakan tab DNS TXT atau File .txt di bawah — langsung lolos tanpa terpengaruh blokir HTML.`
-                  : `Halaman merespons HTTP ${fetchRes.status}. Pastikan URL publik dapat diakses, atau gunakan tab DNS TXT / File .txt di bawah.`,
+                  ? `Situsmu menolak pengecekan otomatis (HTTP ${fetchRes.status}). Coba lagi nanti atau pakai cara cadangan di bawah (file .txt atau DNS TXT).`
+                  : `Halaman merespons HTTP ${fetchRes.status}. Pastikan alamatnya benar dan bisa dibuka tanpa login, atau pakai cara cadangan di bawah.`,
                 reason: isWaf ? 'waf_blocked' : 'http_error',
                 diag: { code: isWaf ? 'waf_blocked' : 'http_error', httpStatus: fetchRes.status },
                 domain: dom,
@@ -2540,13 +2540,9 @@ async function createApp(): Promise<void> {
                 const cacheStale = /HIT/i.test(cacheStatus) || (ageHdr !== '' && Number(ageHdr) > 0);
                 const widgetFound = /id\s*=\s*["']?komen-thread["']?/i.test(html) || /komen\.web\.id\/embed\.js/i.test(html);
                 res.status(stateInfo.isVerified ? 403 : 400).json({
-                  error: stateInfo.isVerified && widgetFound
-                    ? `Domain ${dom} sudah terverifikasi sebelumnya dan kode lama otomatis hangus (sekali pakai). ${stateInfo.hasPin ? 'Masuk memakai PIN Pemilik, atau ' : ''}pakai kode baru di bawah ini.`
-                    : widgetFound
-                      ? (cacheStale
-                          ? `Widget terdeteksi, tetapi HTML masih tersimpan di cache CDN (${cacheStatus || `Age ${ageHdr}s`}) sehingga kode baru belum terbaca. Purge cache CDN, atau pakai tab DNS TXT / File .txt di bawah.`
-                          : 'Widget komen.web.id terdeteksi di halaman ini, tetapi kode kepemilikan domain belum terbaca di HTML awal.')
-                      : 'Halaman merespons HTTP 200, tetapi tag HTML, file /.well-known/komen-verify.txt, maupun DNS TXT belum terbaca. Pilih tab DNS TXT, File .txt, atau HTML di bawah lalu klik Cek.',
+                  error: stateInfo.isVerified
+                    ? `Situs ini pernah diverifikasi. ${stateInfo.hasPin ? 'Pakai kode baru di bawah, atau masuk dengan PIN Pemilik.' : 'Pakai kode baru di bawah untuk masuk.'} (Kode lama hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.)`
+                    : `Kami belum menemukan kode di halamanmu${widgetFound && cacheStale ? ` (terbaca cache: ${cacheStatus || `Age ${ageHdr}s`})` : ''}. Sering karena cache. Coba: (1) tunggu 1–2 menit lalu cek lagi, (2) purge/clear cache jika ada, (3) pastikan kode ditempel di mode HTML bukan visual, (4) atau pakai cara cadangan di bawah.`,
                   reason: widgetFound ? 'verify_code_missing' : 'widget_not_found',
                   diag: {
                     code: widgetFound ? 'cache_stale' : 'widget_not_found',
@@ -2573,7 +2569,7 @@ async function createApp(): Promise<void> {
         } else {
           bumpVerifyFail();
           res.status(400).json({
-            error: 'Halaman tidak dapat diakses. Periksa alamat URL Anda, atau pakai tab DNS TXT di bawah.',
+            error: 'Halaman belum bisa dibuka dari server kami. Cek lagi alamatnya (pastikan bisa dibuka publik), lalu coba lagi atau pakai cara cadangan di bawah.',
             reason: 'unreachable',
             diag: { code: 'unreachable' },
             domain: dom,

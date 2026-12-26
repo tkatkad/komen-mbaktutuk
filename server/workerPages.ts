@@ -1213,6 +1213,31 @@ ${FAVICON_HEAD_TAGS}
       transition: transform 0.15s ease;
     }
     .adv-details[open] .adv-chevron { transform: rotate(180deg); }
+    .adv-link-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 26px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .adv-link-card:hover {
+      background: var(--surface);
+      border-style: solid;
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .adv-link-card .adv-link-cta {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .adv-body {
       padding: 22px 26px 26px;
       border-top: 1px solid var(--border);
@@ -2285,11 +2310,17 @@ ${FAVICON_HEAD_TAGS}
       <div class="step">
         <span class="step-num">1</span>
         <div class="step-body">
-          <h3 data-p-i18n="step1Title">Masukkan alamat website Anda</h3>
-          <p data-p-i18n="step1Desc">Supaya kode verifikasi langsung terhubung ke website Anda. Untuk developer CMS/tema multi-domain, bagian ini boleh dikosongkan.</p>
+          <h3 data-p-i18n="step1Title">Masukkan URL blog atau halaman kamu</h3>
+          <p data-p-i18n="step1Desc">Komentar mengikuti halaman. Yang diverifikasi: nama situsnya (domain/subdomain), supaya kamu bisa kelola komentar dengan aman.</p>
           <div class="input-row">
-            <input id="gen-domain" class="input-domain" type="text" placeholder="Contoh: blogku.com (kosong = deteksi otomatis)" data-p-ph="step1Ph" autocomplete="off" />
+            <input id="gen-domain" class="input-domain" type="text" placeholder="namablog.com, blog.namablog.com, atau namablog.com/2024/artikel.html" data-p-ph="step1Ph" autocomplete="off" />
             <button type="button" class="btn btn-primary" id="gen-btn" data-p-i18n="genBtn">Buat Kode</button>
+          </div>
+          <div style="margin-top:8px;font-size:13.5px;color:var(--muted);line-height:1.5;">
+            <span data-p-i18n="step1ExLabel">Contoh:</span>
+            <code class="inline" style="cursor:pointer;" data-fill-domain="namablog.com">namablog.com</code> &middot;
+            <code class="inline" style="cursor:pointer;" data-fill-domain="blog.namablog.com">blog.namablog.com</code> &middot;
+            <code class="inline" style="cursor:pointer;" data-fill-domain="namablog.com/2024/artikel.html">namablog.com/2024/artikel.html</code>
           </div>
         </div>
       </div>
@@ -2302,15 +2333,15 @@ ${FAVICON_HEAD_TAGS}
 &lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
           <div class="copy-bar">
             <button type="button" class="btn btn-primary" id="copy-btn" data-p-i18n="copyBtn">Salin Kode</button>
-            <a id="gen-kelola-link" class="btn btn-outline hidden" href="/kelola" data-p-i18n="genKelolaBtn">Verifikasi &amp; Kelola &rarr;</a>
-            <p id="gen-note" class="gen-note" data-p-i18n="genNoteInit">Isi alamat website di Langkah 1 agar kode khusus website Anda otomatis terpasang.</p>
+            <a id="gen-kelola-link" class="btn" href="/kelola" data-p-i18n="genKelolaBtn">Sudah ditempel? Verifikasi &amp; kelola komentar &rarr;</a>
+            <p id="gen-note" class="gen-note" data-p-i18n="genNoteInit">Isi URL blog atau halaman di Langkah 1 agar kode verifikasi situsmu langsung terpasang.</p>
           </div>
           <details class="help-details">
             <summary data-p-i18n="helpSummary">Untuk apa kode ini?</summary>
             <ul class="help-list">
-              <li data-p-i18n="helpLi1">Menampilkan kolom komentar di bagian bawah artikel Anda.</li>
-              <li data-p-i18n="helpLi2">Jika <code class="inline">data-domain</code> tidak ditulis, widget otomatis memakai domain tempat halaman dibuka (<code class="inline">location.hostname</code>) — cocok untuk CMS atau tema yang dipasang di banyak domain.</li>
-              <li data-p-i18n="helpLi3">Verifikasi awal sekali pakai (<code class="inline">data-verify</code> atau <code class="inline">&lt;meta name="komen-verify"&gt;</code>) saat klaim pertama di <strong>Kelola Komentar</strong>; setelah itu kode otomatis hangus demi keamanan dan Anda dapat mengatur PIN Pemilik.</li>
+              <li data-p-i18n="helpLi1">Menampilkan kolom komentar di bawah artikel. Komentar otomatis terpisah per halaman.</li>
+              <li data-p-i18n="helpLi2">Kode <code class="inline">data-verify</code> dipakai 1 kali saat verifikasi di <strong>Kelola Komentar</strong>. Setelah sukses, kode otomatis hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.</li>
+              <li data-p-i18n="helpLi3">Khusus developer CMS/tema multi-domain: Langkah 1 boleh dikosongkan (<code class="inline">data-domain</code> otomatis membaca <code class="inline">location.hostname</code>).</li>
             </ul>
           </details>
         </div>
@@ -2423,7 +2454,7 @@ ${FAVICON_HEAD_TAGS}
               <strong>Skenario Developer CMS / Pembuat Tema (Multi-Domain):</strong> Jika CMS atau tema akan diinstal oleh banyak pengguna di domain berbeda-beda, <strong>kosongkan Langkah 1</strong> dan tempel snippet tanpa <code class="inline">data-domain</code>. Widget otomatis membaca domain aktif (<code class="inline">location.hostname</code>) di situs masing-masing pengguna, dan pemilik situs kelak tinggal menambah tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> di <code class="inline">&lt;head&gt;</code> saat klaim di <a href="/kelola" style="color:var(--accent);font-weight:600;text-decoration:none;">Kelola Komentar</a>.
             </p>
             <p class="mini-note" style="margin-top:0 !important;margin-bottom:10px !important;" data-p-i18n="cusP3">
-              Jika URL halaman bisa berubah atau memakai SPA, tambahkan atribut <code class="inline">data-slug="/artikel-anda"</code> di <a href="#pengaturan-lanjutan" style="color:var(--accent);font-weight:600;text-decoration:none;">Pengaturan Lanjutan</a> agar komentar tidak tercampur.
+              Jika URL halaman bisa berubah atau memakai SPA, tambahkan atribut <code class="inline">data-slug="/artikel-anda"</code> di halaman <a href="/ambil-kode-widget.html#customized" data-customize-link style="color:var(--accent);font-weight:600;text-decoration:none;">Kustomisasi Widget</a> agar komentar tidak tercampur.
             </p>
             <pre class="prompt-pre"><code id="custom-ai-prompt-code"></code></pre>
             <div class="copy-bar">
@@ -2465,11 +2496,11 @@ ${FAVICON_HEAD_TAGS}
     <section class="approve-card" id="cara-approve" style="scroll-margin-top:88px;">
       <h2 class="card-title" data-p-i18n="approveTitle">Cara Menyetujui Komentar</h2>
       <p data-p-i18n="approveDesc">
-        Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Pasang widget, lakukan verifikasi kepemilikan 1 kali di <strong>Kelola Komentar</strong> (/kelola), lalu atur <strong>PIN Pemilik</strong> agar Anda bisa masuk dari HP atau browser lain.
+        Komentar baru otomatis ditahan supaya blogmu bersih dari spam. Setelah kode widget ditempel di halaman, cukup verifikasi sekali di <strong>Kelola Komentar</strong> (/kelola), lalu atur <strong>PIN Pemilik</strong> supaya bisa masuk dari HP atau browser lain tanpa tempel kode lagi.
       </p>
-      <a class="btn btn-primary" href="/kelola" data-p-i18n="approveBtn">Buka Kelola Komentar</a>
+      <a class="btn btn-primary" href="/kelola" data-p-i18n="approveBtn">Sudah ditempel? Verifikasi &amp; kelola komentar &rarr;</a>
       <p class="approve-note" data-p-i18n="approveNote">
-        Sesi browser aktif selama 90 hari, dan kode verifikasi HTML awal otomatis kedaluwarsa setelah dipakai pertama kali agar pihak lain tidak bisa masuk lewat HTML publik Anda.
+        Sesi browser diingat selama 90 hari. Kode verifikasi sekali pakai langsung hangus setelah sukses, supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.
       </p>
     </section>
 
@@ -2494,130 +2525,14 @@ ${FAVICON_HEAD_TAGS}
       </div>
     </section>
 
-    <!-- 6. Optional Developer & Theme Customization (Moved to bottom, distinct & clearly optional) -->
-    <details class="adv-details" id="pengaturan-lanjutan">
-      <summary>
-        <div>
-          <span data-p-i18n="advTitle">Punya kebutuhan kustom? (Tema, warna, bahasa, &amp; pengaturan developer)</span>
-          <span class="board-details-sub" data-p-i18n="advSub">Opsional — tidak wajib dibuka jika hanya ingin memakai tampilan standar</span>
-        </div>
-        <span class="adv-chevron" aria-hidden="true">&#9660;</span>
-      </summary>
-      <div class="adv-body">
-        <p style="font-size:16.5px;color:var(--muted);margin:0 0 18px;line-height:1.6;" data-p-i18n="advIntro">
-          Pilih hanya opsi yang Anda butuhkan — kode widget di bawah (dan di Langkah 2 serta tab Prompt AI) langsung ikut berubah otomatis. Opsi default tidak ditambahkan agar kode tetap bersih.
-        </p>
-
-        <div class="adv-field" style="margin-bottom:14px;">
-          <label for="adv-domain" data-p-i18n="advDomLabel">Alamat Website Anda (<code class="inline">data-domain</code> &amp; kode verifikasi)</label>
-          <div class="input-row">
-            <input id="adv-domain" class="adv-input" style="flex:1;min-width:210px;" type="text" placeholder="Contoh: blogku.com" data-p-ph="advDomPh" autocomplete="off" />
-            <button type="button" class="btn btn-primary" id="adv-gen-btn" data-p-i18n="genBtn">Buat Kode</button>
-          </div>
-          <div class="adv-hint" id="adv-gen-note">Tersinkron dengan Langkah 1. Klik Buat Kode agar kode unik kepemilikan ikut dibuat otomatis.</div>
-        </div>
-
-        <div class="adv-grid">
-          <div class="adv-field">
-            <label for="adv-slug" data-p-i18n="advSlugLabel">ID Halaman Kustom (<code class="inline">data-slug</code>)</label>
-            <input id="adv-slug" class="adv-input" type="text" placeholder="Kosong = otomatis pakai URL halaman" data-p-ph="advSlugPh" autocomplete="off" />
-            <div class="adv-hint" data-p-i18n="advSlugHint">Berguna untuk CMS custom/SPA atau URL artikel yang bisa berubah.</div>
-          </div>
-
-          <div class="adv-field">
-            <label for="adv-per-page" data-p-i18n="advPpLabel">Komentar per halaman (<code class="inline">data-per-page</code>)</label>
-            <input id="adv-per-page" class="adv-input" type="number" min="1" max="50" value="10" />
-            <div class="adv-hint" data-p-i18n="advPpHint">Rentang 1–50 komentar utama (balasan tetap bersama induknya).</div>
-          </div>
-
-          <div class="adv-field">
-            <label for="adv-lang" data-p-i18n="advLangLabel">Bahasa Widget (<code class="inline">data-lang</code>)</label>
-            <select id="adv-lang" class="adv-select">
-              <option value="auto" data-p-i18n="advLangAuto">Otomatis (ikuti &lt;html lang&gt;)</option>
-              <option value="id" data-p-i18n="advLangId">Paksa Indonesia (id)</option>
-              <option value="en" data-p-i18n="advLangEn">Paksa English (en)</option>
-            </select>
-          </div>
-
-          <div class="adv-field">
-            <label for="adv-theme" data-p-i18n="advThemeLabel">Tema Tampilan (<code class="inline">data-theme</code>)</label>
-            <select id="adv-theme" class="adv-select">
-              <option value="light" data-p-i18n="advThemeLight">Terang (light — default)</option>
-              <option value="dark" data-p-i18n="advThemeDark">Gelap (dark)</option>
-              <option value="auto" data-p-i18n="advThemeAuto">Ikuti perangkat (auto)</option>
-              <option value="emerald">Emerald Editorial</option>
-              <option value="midnight">Midnight Glass</option>
-              <option value="terracotta">Warm Terracotta</option>
-              <option value="violet">Royal Violet</option>
-              <option value="rose">Rose Noir</option>
-              <option value="oceanic">Oceanic Teal</option>
-              <option value="crimson">Crimson Studio</option>
-              <option value="teal-slate">Teal Slate</option>
-              <option value="amber">Amber Espresso</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="adv-checks">
-          <label class="adv-check" for="adv-custom-color">
-            <input type="checkbox" id="adv-custom-color" />
-            <div>
-              <strong data-p-i18n="advColorTitle">Kustom warna widget</strong>
-              <span data-p-i18n="advColorHint">Atur warna tombol (<code class="inline">data-accent</code>), latar, dan teks.</span>
-            </div>
-          </label>
-
-          <label class="adv-check" for="adv-meta-verify">
-            <input type="checkbox" id="adv-meta-verify" />
-            <div>
-              <strong data-p-i18n="advMetaTitle">Verifikasi lewat <code class="inline">&lt;meta&gt;</code> di <code class="inline">&lt;head&gt;</code></strong>
-              <span data-p-i18n="advMetaHint">Pindahkan <code class="inline">data-verify</code> keluar dari <code class="inline">&lt;div&gt;</code> agar markup lebih bersih.</span>
-            </div>
-          </label>
-        </div>
-
-        <div class="adv-colors" id="adv-colors-box">
-          <div class="adv-color-item">
-            <label for="adv-accent" data-p-i18n="advAccLabel">Aksen (<code class="inline">data-accent</code>)</label>
-            <div class="adv-color-row">
-              <input type="color" id="adv-accent" value="#2563eb" />
-              <span class="adv-color-hex" id="adv-accent-hex">#2563eb</span>
-            </div>
-          </div>
-          <div class="adv-color-item">
-            <label for="adv-bg" data-p-i18n="advBgLabel">Latar (<code class="inline">data-bg</code>)</label>
-            <div class="adv-color-row">
-              <input type="color" id="adv-bg" value="#ffffff" />
-              <span class="adv-color-hex" id="adv-bg-hex">#ffffff</span>
-            </div>
-          </div>
-          <div class="adv-color-item">
-            <label for="adv-text" data-p-i18n="advTxtLabel">Teks (<code class="inline">data-text</code>)</label>
-            <div class="adv-color-row">
-              <input type="color" id="adv-text" value="#0f172a" />
-              <span class="adv-color-hex" id="adv-text-hex">#0f172a</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="adv-out-label">
-          <span data-p-i18n="advOutLabel">Hasil Kode Widget</span>
-          <span style="font-size:15px;font-weight:500;color:var(--muted);" id="adv-sync-note">Tersinkron otomatis dengan Langkah 2</span>
-        </div>
-        <pre><code id="adv-preview-code">&lt;div id="komen-thread"&gt;&lt;/div&gt;
-&lt;script src="${safeOrigin}/embed.js" async&gt;&lt;/script&gt;</code></pre>
-
-        <div class="adv-meta-box" id="adv-meta-box">
-          <span data-p-i18n="advMetaBoxPrefix">Tempel tag berikut di dalam <code style="display:inline;padding:1px 5px;border:none;">&lt;head&gt;</code> halaman website Anda:</span>
-          <code id="adv-meta-code"></code>
-        </div>
-
-        <div class="adv-btn-row">
-          <button type="button" class="btn btn-primary" id="copy-adv-btn" data-p-i18n="copyAdvBtn">Salin Kode Widget</button>
-          <button type="button" class="btn" id="reset-adv-btn" data-p-i18n="resetAdvBtn">Reset ke Default</button>
-        </div>
+    <!-- 6. Optional Developer & Theme Customization (Link to dedicated customizer) -->
+    <a class="adv-details adv-link-card" id="pengaturan-lanjutan" data-customize-link href="/ambil-kode-widget.html#customized">
+      <div>
+        <span data-p-i18n="advTitle">Punya kebutuhan kustom? (Tema, warna, bahasa, &amp; pengaturan developer)</span>
+        <span class="board-details-sub" data-p-i18n="advSub">Opsional — buka halaman pratinjau &amp; kustomisasi lengkap jika ingin mengatur tampilan</span>
       </div>
-    </details>
+      <span class="adv-link-cta" data-p-i18n="advOpenCta">Buka Kustomisasi &rarr;</span>
+    </a>
 
     <!-- 7. Closing Call-to-Action + Smartphone QR -->
     <section class="closing-cta" aria-label="Ajakan memasang widget dan QR code smartphone">
@@ -2660,30 +2575,31 @@ ${FAVICON_HEAD_TAGS}
     var customAiPromptCode = document.getElementById('custom-ai-prompt-code');
     var copyCustomAiBtn = document.getElementById('copy-custom-ai-btn');
 
-    var advDomain = document.getElementById('adv-domain');
-    var advGenBtn = document.getElementById('adv-gen-btn');
-    var advGenNote = document.getElementById('adv-gen-note');
-    var advSlug = document.getElementById('adv-slug');
-    var advPerPage = document.getElementById('adv-per-page');
-    var advLang = document.getElementById('adv-lang');
-    var advTheme = document.getElementById('adv-theme');
-    var advCustomColor = document.getElementById('adv-custom-color');
-    var advColorsBox = document.getElementById('adv-colors-box');
-    var advAccent = document.getElementById('adv-accent');
-    var advBg = document.getElementById('adv-bg');
-    var advText = document.getElementById('adv-text');
-    var advAccentHex = document.getElementById('adv-accent-hex');
-    var advBgHex = document.getElementById('adv-bg-hex');
-    var advTextHex = document.getElementById('adv-text-hex');
-    var advMetaVerify = document.getElementById('adv-meta-verify');
-    var advMetaBox = document.getElementById('adv-meta-box');
-    var advMetaCode = document.getElementById('adv-meta-code');
-    var advPreviewCode = document.getElementById('adv-preview-code');
-    var copyAdvBtn = document.getElementById('copy-adv-btn');
-    var resetAdvBtn = document.getElementById('reset-adv-btn');
-    var advSyncNote = document.getElementById('adv-sync-note');
+    var advDomain = null;
+    var advGenBtn = null;
+    var advGenNote = null;
+    var advSlug = null;
+    var advPerPage = null;
+    var advLang = null;
+    var advTheme = null;
+    var advCustomColor = null;
+    var advColorsBox = null;
+    var advAccent = null;
+    var advBg = null;
+    var advText = null;
+    var advAccentHex = null;
+    var advBgHex = null;
+    var advTextHex = null;
+    var advMetaVerify = null;
+    var advMetaBox = null;
+    var advMetaCode = null;
+    var advPreviewCode = null;
+    var copyAdvBtn = null;
+    var resetAdvBtn = null;
+    var advSyncNote = null;
 
     var currentDomain = '';
+    var currentSlug = '';
     var currentVerify = '';
     var lastVerifiedDomain = '';
     var domainDebounceTimer = null;
@@ -2723,28 +2639,29 @@ ${FAVICON_HEAD_TAGS}
         ben4Desc: 'Langsung aktif di blog, panduan, maupun website usaha (otomatis Bahasa Indonesia &amp; Inggris).',
         installTitle: 'Cara Pasang dalam 3 Langkah',
         installSub: 'Ikuti urutan di bawah ini — tidak perlu pengalaman coding.',
-        step1Title: 'Masukkan alamat website Anda',
-        step1Desc: 'Supaya kode verifikasi langsung terhubung ke website Anda. Untuk developer CMS/tema multi-domain, bagian ini boleh dikosongkan.',
-        step1Ph: 'Contoh: blogku.com (kosong = deteksi otomatis)',
+        step1Title: 'Masukkan URL blog atau halaman kamu',
+        step1Desc: 'Komentar mengikuti halaman. Yang diverifikasi: nama situsnya (domain/subdomain), supaya kamu bisa kelola komentar dengan aman.',
+        step1Ph: 'namablog.com, blog.namablog.com, atau namablog.com/2024/artikel.html',
+        step1ExLabel: 'Contoh:',
         genBtn: 'Buat Kode',
         genBtnBusy: 'Membuat...',
         genBtnReadyStep2: 'Kode Siap di Langkah 2 \u2193',
         genBtnReadyAdv: 'Kode Diperbarui \u2713',
         step2Title: 'Salin 2 baris kode di bawah',
         copyBtn: 'Salin Kode',
-        genKelolaBtn: 'Verifikasi & Kelola →',
+        genKelolaBtn: 'Sudah ditempel? Verifikasi & kelola komentar \u2192',
         copyDone: 'Kode Tersalin!',
-        genNoteInit: 'Isi alamat website di Langkah 1 agar kode khusus website Anda otomatis terpasang.',
-        genNoteEmpty: 'Belum diisi? Lewati langkah ini dan langsung salin kode di Langkah 2 — domain terdeteksi otomatis.',
-        genNoteInvalid: 'Masukkan alamat website yang benar (contoh: blogku.com).',
-        genNoteSync: 'Kode khusus untuk {dom} sudah tersinkron otomatis di Langkah 2 & Hasil Kode Widget.',
-        genNoteReady: 'Kode khusus untuk {dom} sudah siap! Tekan Salin Kode atau buka tab Pakai Prompt AI di Langkah 3.',
-        genNoteFail: 'Gagal membuat kode. Coba lagi.',
-        genNoteNetErr: 'Koneksi bermasalah. Silakan coba lagi.',
+        genNoteInit: 'Isi URL blog atau halaman di Langkah 1 agar kode verifikasi situsmu langsung terpasang.',
+        genNoteEmpty: 'Kosong = deteksi otomatis saat halaman dibuka. Isi URL blogmu di Langkah 1 kalau ingin langsung dapat kode verifikasi.',
+        genNoteInvalid: 'Masukkan domain atau URL yang valid (contoh: namablog.com atau namablog.com/2024/artikel.html).',
+        genNoteSync: 'Kode untuk {dom} siap (verifikasi per situs, komentar tetap per halaman).',
+        genNoteReady: 'Kode untuk {dom} sudah siap! Salin, tempel di mode HTML, lalu klik Verifikasi & kelola komentar.',
+        genNoteFail: 'Gagal membuat kode. Coba lagi sebentar.',
+        genNoteNetErr: 'Koneksi sedang bermasalah. Coba lagi sebentar.',
         helpSummary: 'Untuk apa kode ini?',
-        helpLi1: 'Menampilkan kolom komentar di bagian bawah artikel Anda.',
-        helpLi2: 'Jika <code class="inline">data-domain</code> tidak ditulis, widget otomatis memakai domain tempat halaman dibuka (<code class="inline">location.hostname</code>) — cocok untuk CMS atau tema yang dipasang di banyak domain.',
-        helpLi3: 'Verifikasi awal sekali pakai (<code class="inline">data-verify</code> atau <code class="inline">&lt;meta name="komen-verify"&gt;</code>) saat klaim pertama di <strong>Kelola Komentar</strong>; setelah itu kode otomatis hangus demi keamanan dan Anda dapat mengatur PIN Pemilik.',
+        helpLi1: 'Menampilkan kolom komentar di bawah artikel. Komentar otomatis terpisah per halaman.',
+        helpLi2: 'Kode <code class="inline">data-verify</code> dipakai 1 kali saat verifikasi di <strong>Kelola Komentar</strong>. Setelah sukses, kode otomatis hangus supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.',
+        helpLi3: 'Khusus developer CMS/tema multi-domain: Langkah 1 boleh dikosongkan (<code class="inline">data-domain</code> otomatis membaca <code class="inline">location.hostname</code>).',
         step3Title: 'Tempel di bagian bawah artikel website Anda',
         step3Desc: 'Pilih cara yang paling nyaman sesuai cara Anda mengelola website:',
         tabManual: 'Manual / HTML',
@@ -2782,7 +2699,7 @@ ${FAVICON_HEAD_TAGS}
         otLi3: 'Tempel 2 baris kode dari Langkah 2, lalu simpan dan publikasikan.',
         cusP1: 'Tempel kode dari Langkah 2 di file template atau komponen halaman artikel Anda (Next.js, Laravel, PHP, Django, Rails, Express, Go, dan lainnya), tepat setelah blok isi artikel. Widget otomatis memisahkan komentar per URL halaman.',
         cusP2: '<strong>Skenario Developer CMS / Pembuat Tema (Multi-Domain):</strong> Jika CMS atau tema akan diinstal oleh banyak pengguna di domain berbeda-beda, <strong>kosongkan Langkah 1</strong> dan tempel snippet tanpa <code class="inline">data-domain</code>. Widget otomatis membaca domain aktif (<code class="inline">location.hostname</code>) di situs masing-masing pengguna, dan pemilik situs kelak tinggal menambah tag <code class="inline">&lt;meta name="komen-verify"&gt;</code> di <code class="inline">&lt;head&gt;</code> saat klaim di <a href="/kelola" style="color:var(--accent);font-weight:600;text-decoration:none;">Kelola Komentar</a>.',
-        cusP3: 'Jika URL halaman bisa berubah atau memakai SPA, tambahkan atribut <code class="inline">data-slug="/artikel-anda"</code> di <a href="#pengaturan-lanjutan" style="color:var(--accent);font-weight:600;text-decoration:none;">Pengaturan Lanjutan</a> agar komentar tidak tercampur.',
+        cusP3: 'Jika URL halaman bisa berubah atau memakai SPA, tambahkan atribut <code class="inline">data-slug="/artikel-anda"</code> di halaman <a href="/ambil-kode-widget.html#customized" data-customize-link style="color:var(--accent);font-weight:600;text-decoration:none;">Kustomisasi Widget</a> agar komentar tidak tercampur.',
         copyCusBtn: 'Salin Prompt untuk CMS Custom',
         cusNote: 'Bisa langsung diberikan ke developer atau AI coding Anda.',
         trust1Title: '100% Gratis, Tanpa Batas Artikel',
@@ -2794,13 +2711,14 @@ ${FAVICON_HEAD_TAGS}
         trust2Li1: 'Komentar baru ditahan terlebih dahulu sampai Anda setujui',
         trust2Li2: 'Anda bebas mengedit, menghapus, atau mencopot kode kapan saja',
         approveTitle: 'Cara Menyetujui Komentar',
-        approveDesc: 'Komentar baru otomatis ditahan agar website Anda tetap bersih dan bebas spam. Pasang widget, lakukan verifikasi kepemilikan 1 kali di <strong>Kelola Komentar</strong> (/kelola), lalu atur <strong>PIN Pemilik</strong> agar Anda bisa masuk dari HP atau browser lain.',
-        approveBtn: 'Buka Kelola Komentar',
-        approveNote: 'Sesi browser aktif selama 90 hari, dan kode verifikasi HTML awal otomatis kedaluwarsa setelah dipakai pertama kali agar pihak lain tidak bisa masuk lewat HTML publik Anda.',
+        approveDesc: 'Komentar baru otomatis ditahan supaya blogmu bersih dari spam. Setelah kode widget ditempel di halaman, cukup verifikasi sekali di <strong>Kelola Komentar</strong> (/kelola), lalu atur <strong>PIN Pemilik</strong> supaya bisa masuk dari HP atau browser lain tanpa tempel kode lagi.',
+        approveBtn: 'Sudah ditempel? Verifikasi & kelola komentar \u2192',
+        approveNote: 'Sesi browser diingat selama 90 hari. Kode verifikasi sekali pakai langsung hangus setelah sukses, supaya orang lain tidak bisa masuk lewat kode yang terlihat di HTML publik.',
         trendDesc: 'Jelajahi 100 artikel paling ramai dikomentari di jaringan komen.web.id lengkap dengan kutipan diskusi terpilih dan daftar situs aktif.',
         trendDir: 'Direktori situs &rarr;',
         advTitle: 'Punya kebutuhan kustom? (Tema, warna, bahasa, &amp; pengaturan developer)',
-        advSub: 'Opsional — tidak wajib dibuka jika hanya ingin memakai tampilan standar',
+        advSub: 'Opsional — buka halaman pratinjau &amp; kustomisasi lengkap jika ingin mengatur tampilan',
+        advOpenCta: 'Buka Kustomisasi &rarr;',
         advIntro: 'Pilih hanya opsi yang Anda butuhkan — kode widget di bawah (dan di Langkah 2 serta tab Prompt AI) langsung ikut berubah otomatis. Opsi default tidak ditambahkan agar kode tetap bersih.',
         advDomLabel: 'Alamat Website Anda (<code class="inline">data-domain</code> &amp; kode verifikasi)',
         advDomPh: 'Contoh: blogku.com',
@@ -2871,28 +2789,29 @@ ${FAVICON_HEAD_TAGS}
         ben4Desc: 'Runs seamlessly on blogs, guides, and business sites (auto-supports Indonesian &amp; English).',
         installTitle: 'Install in 3 Simple Steps',
         installSub: 'Follow the sequence below — no coding experience required.',
-        step1Title: 'Enter your website domain',
-        step1Desc: 'Connects a verification key directly to your site. For multi-domain CMS or theme developers, you may leave this blank.',
-        step1Ph: 'Example: myblog.com (blank = auto-detect)',
+        step1Title: 'Enter your blog or page URL',
+        step1Desc: 'Comments stay per page. Ownership is verified on your site hostname (domain/subdomain) so you can moderate safely.',
+        step1Ph: 'myblog.com, blog.myblog.com, or myblog.com/2024/post.html',
+        step1ExLabel: 'Examples:',
         genBtn: 'Generate Code',
         genBtnBusy: 'Generating...',
         genBtnReadyStep2: 'Code Ready at Step 2 \u2193',
         genBtnReadyAdv: 'Code Updated \u2713',
         step2Title: 'Copy the 2 lines of code below',
         copyBtn: 'Copy Code',
-        genKelolaBtn: 'Verify & Manage →',
+        genKelolaBtn: 'Already pasted? Verify & manage comments \u2192',
         copyDone: 'Code Copied!',
-        genNoteInit: 'Enter your website address in Step 1 to automatically include your site key.',
-        genNoteEmpty: 'Left blank? Skip Step 1 and copy Step 2 directly — the domain is detected automatically.',
-        genNoteInvalid: 'Enter a valid domain address (example: myblog.com).',
-        genNoteSync: 'Custom key for {dom} is synced automatically to Step 2 & Widget Output.',
-        genNoteReady: 'Custom key for {dom} is ready! Click Copy Code or open the Use AI Prompt tab in Step 3.',
+        genNoteInit: 'Enter your blog or page URL in Step 1 so your verification key is included automatically.',
+        genNoteEmpty: 'Blank = auto-detect hostname at runtime. Enter your blog URL in Step 1 to include a verification key.',
+        genNoteInvalid: 'Enter a valid domain or page URL (example: myblog.com or myblog.com/2024/post.html).',
+        genNoteSync: 'Code for {dom} is ready (site-level verify, comments stay per page).',
+        genNoteReady: 'Code for {dom} is ready! Paste it in HTML mode, then click Verify & manage comments.',
         genNoteFail: 'Failed to generate code. Please try again.',
         genNoteNetErr: 'Network error. Please try again.',
         helpSummary: 'What is this code for?',
-        helpLi1: 'Displays the comment box below your article content.',
-        helpLi2: 'If <code class="inline">data-domain</code> is omitted, the widget automatically uses the active hostname (<code class="inline">location.hostname</code>) — ideal for CMS or themes deployed across multiple domains.',
-        helpLi3: 'One-time initial verification (<code class="inline">data-verify</code> or <code class="inline">&lt;meta name="komen-verify"&gt;</code>) when first claiming at <strong>Manage Comments</strong>; once verified, the code expires for security and you can set an Owner PIN.',
+        helpLi1: 'Displays the comment box below your article. Comments stay separated per page URL.',
+        helpLi2: 'The <code class="inline">data-verify</code> token is one-time use when claiming at <strong>Manage Comments</strong>. Once verified, it expires so strangers cannot sign in using your public HTML.',
+        helpLi3: 'For multi-domain CMS or theme developers: leave Step 1 blank (<code class="inline">data-domain</code> automatically reads <code class="inline">location.hostname</code>).',
         step3Title: 'Paste at the bottom of your article',
         step3Desc: 'Pick the installation method that fits your workflow:',
         tabManual: 'Manual / HTML',
@@ -2930,7 +2849,7 @@ ${FAVICON_HEAD_TAGS}
         otLi3: 'Paste the 2-line snippet from Step 2, then save and publish.',
         cusP1: 'Paste the Step 2 snippet into your article template or component (Next.js, Laravel, PHP, Django, Rails, Express, Go, etc.) right below the article content. The widget separates threads automatically per page URL.',
         cusP2: '<strong>Multi-Domain CMS / Theme Developer Scenario:</strong> If your CMS or theme will be installed by users across different domains, <strong>leave Step 1 blank</strong> and embed the snippet without <code class="inline">data-domain</code>. The widget automatically detects the live domain (<code class="inline">location.hostname</code>), and site owners simply add <code class="inline">&lt;meta name="komen-verify"&gt;</code> in <code class="inline">&lt;head&gt;</code> when claiming moderation at <a href="/kelola" style="color:var(--accent);font-weight:600;text-decoration:none;">Manage Comments</a>.',
-        cusP3: 'If article URLs can change or use an SPA, add a <code class="inline">data-slug="/your-article"</code> attribute in <a href="#pengaturan-lanjutan" style="color:var(--accent);font-weight:600;text-decoration:none;">Advanced Settings</a> so comment history stays attached.',
+        cusP3: 'If article URLs can change or use an SPA, add a <code class="inline">data-slug="/your-article"</code> attribute on the <a href="/demo-widget.html#customized" data-customize-link style="color:var(--accent);font-weight:600;text-decoration:none;">Widget Customizer</a> page so comment history stays attached.',
         copyCusBtn: 'Copy Custom CMS Prompt',
         cusNote: 'Ready to hand off to your developer or AI coding assistant.',
         trust1Title: '100% Free, Unlimited Articles',
@@ -2942,13 +2861,14 @@ ${FAVICON_HEAD_TAGS}
         trust2Li1: 'New comments are held until you approve them',
         trust2Li2: 'Free to edit, remove, or uninstall the snippet anytime',
         approveTitle: 'How to Approve Comments',
-        approveDesc: 'New comments are held automatically so your website stays clean and spam-free. Install the widget, verify domain ownership once at <strong>Manage Comments</strong> (/kelola), then set an <strong>Owner PIN</strong> to sign in from phones or other browsers.',
-        approveBtn: 'Open Manage Comments',
-        approveNote: 'Browser sessions last 90 days, and initial HTML verification codes expire right after first use so strangers cannot sign in using your public HTML.',
+        approveDesc: 'New comments are held automatically so your blog stays spam-free. Paste the widget code in your page, verify once at <strong>Manage Comments</strong> (/kelola), then set an <strong>Owner PIN</strong> to sign in from your phone or other browsers without editing HTML again.',
+        approveBtn: 'Already pasted? Verify & manage comments \u2192',
+        approveNote: 'Browser sessions last 90 days. The one-time verification code expires right after success so strangers cannot sign in using your public HTML.',
         trendDesc: 'Explore the 100 most actively discussed articles across the komen.web.id network with highlighted comment quotes and active sites.',
         trendDir: 'Sites directory &rarr;',
         advTitle: 'Need custom options? (Theme, colors, language, &amp; developer settings)',
-        advSub: 'Optional — skip if you only need the clean default widget',
+        advSub: 'Optional — open the full live preview &amp; customizer to tweak appearance',
+        advOpenCta: 'Open Customizer &rarr;',
         advIntro: 'Select only the options you need — the snippet below (plus Step 2 and the AI Prompt tab) updates automatically. Default attributes are omitted to keep your markup clean.',
         advDomLabel: 'Your Website Address (<code class="inline">data-domain</code> &amp; verification key)',
         advDomPh: 'Example: myblog.com',
@@ -2997,8 +2917,26 @@ ${FAVICON_HEAD_TAGS}
       return (PAGE_I18N[l] && PAGE_I18N[l][key]) || PAGE_I18N.id[key] || '';
     }
 
+    function parseSiteInput(val) {
+      var s = String(val || '').trim();
+      if (!s) return { domain: '', slug: '' };
+      try {
+        var candidate = /^https?:\\/\\//i.test(s) ? s : 'https://' + s;
+        var u = new URL(candidate);
+        var host = (u.hostname || '').toLowerCase().replace(/\\.$/, '');
+        var p = u.pathname && u.pathname !== '/' ? u.pathname : '';
+        return { domain: host, slug: p };
+      } catch (e) {
+        var clean = s.toLowerCase().replace(/^https?:\\/\\//, '');
+        var slashIdx = clean.indexOf('/');
+        var hostPart = (slashIdx === -1 ? clean : clean.slice(0, slashIdx)).replace(/:\\d+$/, '').replace(/\\.$/, '');
+        var pathPart = slashIdx === -1 ? '' : clean.slice(slashIdx).split('?')[0].split('#')[0];
+        return { domain: hostPart, slug: pathPart === '/' ? '' : pathPart };
+      }
+    }
+
     function normalizeDomainInput(val) {
-      return String(val || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').replace(/:\\d+$/, '');
+      return parseSiteInput(val).domain;
     }
 
     function isLikelyPublicDomain(host) {
@@ -3073,7 +3011,21 @@ ${FAVICON_HEAD_TAGS}
           useMeta;
         advSyncNote.textContent = hasCustom ? pt('advSyncCustom') : pt('advSyncDefault');
       }
+      updateCustomizeLinks();
       updateAiPrompts();
+    }
+
+    function updateCustomizeLinks() {
+      var base = getSiteLang() === 'en' ? '/demo-widget.html' : '/ambil-kode-widget.html';
+      var params = [];
+      if (currentDomain) params.push('domain=' + encodeURIComponent(currentDomain));
+      if (currentSlug) params.push('slug=' + encodeURIComponent(currentSlug));
+      if (currentVerify) params.push('verify=' + encodeURIComponent(currentVerify));
+      var href = base + (params.length ? '?' + params.join('&') : '') + '#customized';
+      var links = document.querySelectorAll('[data-customize-link]');
+      for (var i = 0; i < links.length; i++) {
+        links[i].setAttribute('href', href);
+      }
     }
 
     function getCurrentSnippet() {
@@ -3269,12 +3221,14 @@ ${FAVICON_HEAD_TAGS}
 
       if (genNote) { genNote.className = 'gen-note' + (cls ? ' ' + cls : ''); genNote.textContent = text; }
       if (genKelolaLink) {
-        if ((genNoteState === 'sync' || genNoteState === 'ready') && genNoteDomain) {
-          genKelolaLink.href = '/kelola?domain=' + encodeURIComponent(genNoteDomain);
-          genKelolaLink.classList.remove('hidden');
+        if (genNoteDomain) {
+          var q = '?domain=' + encodeURIComponent(genNoteDomain);
+          if (currentSlug) q += '&slug=' + encodeURIComponent(currentSlug);
+          genKelolaLink.href = '/kelola' + q;
         } else {
-          genKelolaLink.classList.add('hidden');
+          genKelolaLink.href = '/kelola';
         }
+        genKelolaLink.classList.remove('hidden');
       }
       if (advGenNote) {
         advGenNote.className = 'adv-hint';
@@ -3307,8 +3261,10 @@ ${FAVICON_HEAD_TAGS}
       if (genBtn) genBtn.textContent = pt('genBtn');
       if (advGenBtn) advGenBtn.textContent = pt('genBtn');
 
-      var norm = normalizeDomainInput(rawVal);
+      var parsed = parseSiteInput(rawVal);
+      var norm = parsed.domain;
       currentDomain = norm;
+      currentSlug = parsed.slug || '';
       if (norm !== lastVerifiedDomain) {
         currentVerify = '';
       }
@@ -3350,7 +3306,9 @@ ${FAVICON_HEAD_TAGS}
         domainDebounceTimer = null;
       }
       var rawVal = sourceInput ? sourceInput.value : (genDomain ? genDomain.value : '');
-      var raw = normalizeDomainInput(rawVal);
+      var parsed = parseSiteInput(rawVal);
+      var raw = parsed.domain;
+      currentSlug = parsed.slug || '';
       if (!raw || raw.indexOf('.') === -1) {
         genNoteState = 'invalid';
         renderGenNote();
@@ -3371,7 +3329,8 @@ ${FAVICON_HEAD_TAGS}
           lastVerifiedDomain = res.data.domain || '';
           currentDomain = lastVerifiedDomain;
           currentVerify = res.data.verifyCode || '';
-          if (genDomain) genDomain.value = currentDomain;
+          var displayInput = currentDomain + (currentSlug || '');
+          if (genDomain) genDomain.value = displayInput;
           if (advDomain) advDomain.value = currentDomain;
           syncWidgetSnippet();
           genNoteState = 'ready';
@@ -3413,19 +3372,18 @@ ${FAVICON_HEAD_TAGS}
     }
     if (genBtn) genBtn.addEventListener('click', function () { generateForDomain(genDomain); });
     if (advGenBtn) advGenBtn.addEventListener('click', function () { generateForDomain(advDomain); });
+    document.querySelectorAll('[data-fill-domain]').forEach(function (exEl) {
+      exEl.addEventListener('click', function () {
+        var val = exEl.getAttribute('data-fill-domain') || '';
+        if (!val || !genDomain) return;
+        genDomain.value = val;
+        handleDomainInput(genDomain);
+        genDomain.focus();
+      });
+    });
 
     // Interactive Live Demo in Hero + Hash helpers + Site Language Sync
     (function () {
-      var advDetails = document.getElementById('pengaturan-lanjutan');
-      if (advDetails && window.location.hash === '#pengaturan-lanjutan') {
-        advDetails.open = true;
-      }
-      document.addEventListener('click', function (e) {
-        var link = e.target && e.target.closest ? e.target.closest('a[href="#pengaturan-lanjutan"]') : null;
-        if (link && advDetails) {
-          advDetails.open = true;
-        }
-      });
 
       var demoFrame = document.getElementById('live-demo');
       var demoWidget = document.getElementById('demo-widget');
@@ -4045,6 +4003,7 @@ ${FAVICON_HEAD_TAGS}
         }
         renderGenNote();
         syncWidgetSnippet();
+        updateCustomizeLinks();
         setDemoLang(lang);
       };
 
