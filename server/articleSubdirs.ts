@@ -1469,6 +1469,14 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
 &lt;/div&gt;</pre>
       </div>
 
+      <h2>5. Templat Diary, Keuangan, Menstrual, Pekerjaan &amp; Konsumsi (Kalender 31 Hari)</h2>
+      <p>
+        Dengan memanfaatkan timestamp otomatis (tanggal, jam, dan menit) dari <strong>komen.web.id</strong> serta API komentar publik JSON, satu halaman HTML statis dapat berubah menjadi jurnal 30 hari berformat kalender 31 hari lengkap dengan 7 kategori (<em>Makan, Minum, Belanja, Uang Masuk, Menstrual, Pekerjaan, Diary</em>) dan tombol bagikan setiap catatan ke media sosial.
+      </p>
+      <p>
+        <a class="art-btn art-btn-primary" href="/ide-kreatif/diary-kalender">Buka Demo Kalender 31 Hari &rarr;</a>
+      </p>
+
       <h2>Keunggulan Utama Seluruh Templat komen.web.id</h2>
       <ul class="art-list">
         <li><strong>Ringan &lt; 4 KB Gzip:</strong> Tidak membuat halaman lambat meskipun dipasang di banyak tautan produk sekaligus.</li>
@@ -1601,6 +1609,14 @@ export const SUBDIR_ARTICLES: SubdirArticle[] = [
   &lt;script async src="${origin}/embed.js"&gt;&lt;/script&gt;
 &lt;/div&gt;</pre>
       </div>
+
+      <h2>5. 31-Day Calendar Diary, Cashflow, Menstrual &amp; Work Tracker</h2>
+      <p>
+        By reading each approved comment&apos;s exact server timestamp (date, hour, and minute) via the public JSON API, a single static HTML file becomes an interactive 31-day calendar covering 7 categories (<em>Meals, Drinks, Spending, Income, Menstrual, Work, Diary</em>) with one-tap social sharing on every note.
+      </p>
+      <p>
+        <a class="art-btn art-btn-primary" href="/creative-ideas/calendar-diary">Open 31-Day Calendar Diary Demo &rarr;</a>
+      </p>
 
       <h2>Core Advantages Across All Templates</h2>
       <ul class="art-list">

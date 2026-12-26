@@ -1420,7 +1420,12 @@ async function createApp(): Promise<void> {
   });
 
   app.use((req, res, next) => {
-    if (req.path === '/ambil-kode-widget.html' || req.path === '/demo-widget.html') {
+    if (
+      req.path === '/ambil-kode-widget.html' ||
+      req.path === '/demo-widget.html' ||
+      req.path === '/ide-kreatif/diary-kalender' ||
+      req.path === '/creative-ideas/calendar-diary'
+    ) {
       const origin = resolveOrigin(req);
       res.setHeader('Link', `<${origin}${req.path}>; rel="canonical"`);
     }
@@ -1433,6 +1438,39 @@ async function createApp(): Promise<void> {
 
   app.get(['/demo-widget', '/demo-widget/'], (_req, res) => {
     res.redirect(301, '/demo-widget.html');
+  });
+
+  app.get(
+    [
+      '/contoh-diary-kalender',
+      '/contoh-diary-kalender/',
+      '/contoh-diary-kalender.html',
+    ],
+    (_req, res) => {
+      res.redirect(301, '/ide-kreatif/diary-kalender');
+    },
+  );
+
+  app.get('/ide-kreatif/diary-kalender', (req, res) => {
+    const rawPath = (req.originalUrl || req.url || '').split('?')[0];
+    if (rawPath === '/ide-kreatif/diary-kalender/') {
+      res.redirect(301, '/ide-kreatif/diary-kalender');
+      return;
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.sendFile(path.resolve(process.cwd(), 'public/contoh-diary-kalender.html'));
+  });
+
+  app.get('/creative-ideas/calendar-diary', (req, res) => {
+    const rawPath = (req.originalUrl || req.url || '').split('?')[0];
+    if (rawPath === '/creative-ideas/calendar-diary/') {
+      res.redirect(301, '/creative-ideas/calendar-diary');
+      return;
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.sendFile(path.resolve(process.cwd(), 'public/creative-ideas-calendar-diary.html'));
   });
 
   app.get('/favicon.ico', (_req, res) => {

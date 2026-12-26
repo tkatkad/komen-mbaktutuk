@@ -1,0 +1,2108 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Diary, Belanja, Makan, Menstrual, Pekerjaan &amp; Uang Masuk (Kalender 31 Hari) — Ide Kreatif komen.web.id</title>
+  <meta name="description" content="Contoh penggunaan kreatif widget komen.web.id sebagai diary harian, catatan makan & minum, belanja, uang masuk, siklus menstrual, dan pekerjaan selama 30 hari dalam format kalender 31 hari lengkap dengan jam, menit, dan tombol bagikan ke medsos." />
+  <meta property="og:title" content="Diary &amp; Catatan Harian 30 Hari — Kalender 31 Hari | Ide Kreatif komen.web.id" />
+  <meta property="og:description" content="Ubah form komentar komen.web.id menjadi kalender 31 hari untuk catatan makan, minum, belanja, uang masuk, menstrual, pekerjaan, dan diary dengan timestamp jam:menit serta fitur share ke medsos." />
+  <meta name="theme-color" content="#059669" />
+  <link rel="canonical" href="https://komen.web.id/ide-kreatif/diary-kalender" />
+  <link rel="alternate" hreflang="id" href="https://komen.web.id/ide-kreatif/diary-kalender" />
+  <link rel="alternate" hreflang="en" href="https://komen.web.id/creative-ideas/calendar-diary" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48 96x96" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --body: #334155;
+      --muted: #64748b;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+
+      /* 7 Category Tokens */
+      --makan: #059669;
+      --makan-bg: #ecfdf5;
+      --makan-text: #065f46;
+
+      --minum: #0284c7;
+      --minum-bg: #f0f9ff;
+      --minum-text: #0369a1;
+
+      --belanja: #d97706;
+      --belanja-bg: #fffbeb;
+      --belanja-text: #92400e;
+
+      --uang_masuk: #16a34a;
+      --uang_masuk-bg: #f0fdf4;
+      --uang_masuk-text: #166534;
+
+      --menstrual: #e11d48;
+      --menstrual-bg: #fff1f2;
+      --menstrual-text: #9f1239;
+
+      --pekerjaan: #4f46e5;
+      --pekerjaan-bg: #eef2ff;
+      --pekerjaan-text: #3730a3;
+
+      --diary: #7c3aed;
+      --diary-bg: #f5f3ff;
+      --diary-text: #5b21b6;
+
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--body);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+    .lang-switch {
+      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      color: var(--text) !important;
+      background: var(--surface);
+    }
+    .lang-switch:hover { background: var(--surface-soft); }
+    .nav-links .nav-cta {
+      padding: 7px 14px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+    }
+    .nav-links .nav-cta:hover { background: var(--accent-hover); color: #fff; }
+
+    /* Container */
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Breadcrumb */
+    .crumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .crumb a {
+      color: var(--body);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .crumb a:hover { color: var(--accent); text-decoration: underline; }
+
+    /* Hero */
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px 24px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+    }
+    .hero h1 {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin: 0 0 8px;
+    }
+    .hero p {
+      margin: 0;
+      font-size: clamp(14px, 1.3vw, 15.5px);
+      color: var(--body);
+      max-width: 760px;
+    }
+    .hero code, .panel code, .guide code {
+      font-family: var(--mono);
+      font-size: 0.87em;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .btn:hover { background: var(--surface-soft); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 7px; }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+    .btn-ghost:hover { background: var(--surface-soft); color: var(--text); }
+
+    /* Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .stat-cell {
+      padding: 14px 18px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-val {
+      font-size: clamp(17px, 2vw, 21px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .stat-val.pos { color: var(--uang_masuk-text); }
+    .stat-val.neg { color: var(--belanja-text); }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-sub .in-num { color: var(--uang_masuk-text); font-weight: 700; }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(340px, 0.98fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* Calendar Panel */
+    .cal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cal-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .month-title {
+      font-size: 17px;
+      font-weight: 800;
+      min-width: 148px;
+      text-align: center;
+      letter-spacing: -0.015em;
+    }
+    .cal-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--body);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .filter-btn:hover { background: var(--surface-soft); }
+    .filter-btn.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .filter-btn.active .dot { box-shadow: 0 0 0 1.5px rgba(255,255,255,0.65); }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .cal-weekdays div {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 9px 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .cal-empty {
+      min-height: 92px;
+      background: #fbfdff;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-cell {
+      appearance: none;
+      font-family: inherit;
+      text-align: left;
+      min-height: 92px;
+      padding: 8px 7px 7px;
+      background: var(--surface);
+      border: none;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      position: relative;
+      min-width: 0;
+      transition: background 0.12s ease;
+    }
+    .cal-cell:hover { background: #f8fafc; }
+    .cal-cell.is-selected {
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 2px var(--accent);
+      z-index: 2;
+    }
+    .cal-cell.is-dimmed { opacity: 0.36; }
+    .cal-cell.has-menstrual { background: #fff9fa; }
+    .cal-cell.has-menstrual.is-selected { background: var(--accent-soft); }
+    .cal-cell-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      width: 100%;
+    }
+    .cal-day-num {
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .cal-cell.is-selected .cal-day-num { color: var(--accent-hover); }
+    .cal-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+    .cal-cell.is-selected .cal-count {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .cal-preview-time {
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+    .cal-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      min-width: 0;
+    }
+    .cal-dots {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.makan { background: var(--makan); }
+    .dot.minum { background: var(--minum); }
+    .dot.belanja { background: var(--belanja); }
+    .dot.uang_masuk { background: var(--uang_masuk); }
+    .dot.menstrual { background: var(--menstrual); }
+    .dot.pekerjaan { background: var(--pekerjaan); }
+    .dot.diary { background: var(--diary); }
+
+    .cal-money-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .cal-spend {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--belanja-text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cal-income {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--uang_masuk-text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cal-legend {
+      padding: 11px 16px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    /* Day Detail Panel */
+    .detail-panel {
+      position: sticky;
+      top: 68px;
+    }
+    .detail-head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-date-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .detail-date {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .detail-slug {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: inline-block;
+      word-break: break-all;
+    }
+    .detail-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .money-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .money-pill.out {
+      color: var(--belanja-text);
+      background: var(--belanja-bg);
+      border: 1px solid #fde68a;
+    }
+    .money-pill.in {
+      color: var(--uang_masuk-text);
+      background: var(--uang_masuk-bg);
+      border: 1px solid #bbf7d0;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .tab-btn {
+      flex: 1;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--accent-hover);
+      background: var(--surface);
+      border-bottom-color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Timeline List */
+    .timeline-toolbar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .timeline-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+    .timeline-item {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+    .timeline-item:last-child { border-bottom: none; }
+    .time-col {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+    }
+    .time-col span {
+      display: block;
+      font-family: var(--font);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .entry-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .entry-tags {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .cat-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .cat-tag.makan { color: var(--makan-text); background: var(--makan-bg); }
+    .cat-tag.minum { color: var(--minum-text); background: var(--minum-bg); }
+    .cat-tag.belanja { color: var(--belanja-text); background: var(--belanja-bg); }
+    .cat-tag.uang_masuk { color: var(--uang_masuk-text); background: var(--uang_masuk-bg); }
+    .cat-tag.menstrual { color: var(--menstrual-text); background: var(--menstrual-bg); }
+    .cat-tag.pekerjaan { color: var(--pekerjaan-text); background: var(--pekerjaan-bg); }
+    .cat-tag.diary { color: var(--diary-text); background: var(--diary-bg); }
+
+    .entry-amount {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .entry-amount.in { color: var(--uang_masuk-text); }
+    .entry-amount.out { color: var(--belanja-text); }
+
+    .entry-text {
+      font-size: 13.5px;
+      color: var(--body);
+      margin: 0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .entry-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .entry-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .act-btn {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--body);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.3;
+    }
+    .act-btn:hover { background: #e2e8f0; color: var(--text); }
+    .act-btn.del {
+      color: #b91c1c;
+      background: transparent;
+      border-color: transparent;
+    }
+    .act-btn.del:hover { background: #fef2f2; border-color: #fecaca; }
+
+    .empty-state {
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Quick Log Form */
+    .add-form {
+      padding: 15px 16px;
+      border-top: 1px solid var(--border);
+      background: #fbfcfd;
+    }
+    .add-form-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 10px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1.15fr 0.9fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .field { min-width: 0; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: 2px solid var(--accent-border);
+      border-color: var(--accent);
+    }
+    .field textarea { resize: vertical; min-height: 64px; }
+    .form-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .form-msg {
+      font-size: 12px;
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    /* Live Widget Tab */
+    .live-box { padding: 15px 16px; }
+    .live-box p {
+      font-size: 13px;
+      color: var(--body);
+      margin: 0 0 10px;
+    }
+    .live-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .live-controls input {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+    }
+    .live-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .live-status.ok { color: var(--accent-hover); font-weight: 600; }
+    .live-status.err { color: #b91c1c; font-weight: 600; }
+    .live-frame-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+      min-height: 220px;
+    }
+    .live-frame-wrap iframe {
+      width: 100%;
+      height: 360px;
+      border: 0;
+      display: block;
+    }
+
+    /* Implementation Guide Section */
+    .guide {
+      margin-top: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .guide h2 {
+      font-size: clamp(18px, 2vw, 22px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 6px;
+    }
+    .guide-sub {
+      font-size: 14.5px;
+      color: var(--body);
+      margin: 0 0 18px;
+    }
+    .guide-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .guide-step {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .guide-step strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .guide-step p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--body);
+    }
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .code-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid #1e293b;
+      font-size: 12px;
+      color: #94a3b8;
+      font-family: var(--mono);
+    }
+    .code-box-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .code-box pre {
+      margin: 0;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Share Modal / Mobile Bottom Sheet */
+    .share-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .share-backdrop.open { display: flex; }
+    .share-dialog {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .share-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .share-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .share-close {
+      font-family: inherit;
+      font-size: 18px;
+      line-height: 1;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--body);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .share-close:hover { background: var(--surface-soft); color: var(--text); }
+    .share-preview {
+      margin: 0 0 14px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--body);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .share-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .share-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .share-link:hover { background: var(--surface-soft); border-color: var(--border-strong); }
+    .share-link.wa { color: #166534; background: #f0fdf4; border-color: #bbf7d0; }
+    .share-link.wa:hover { background: #dcfce7; }
+    .share-link.x { color: #0f172a; background: #f8fafc; border-color: #cbd5e1; }
+    .share-link.tg { color: #0369a1; background: #f0f9ff; border-color: #bae6fd; }
+    .share-link.fb { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+    .share-link.th { color: #3f3f46; background: #fafafa; border-color: #d4d4d8; }
+    .share-link.copy { color: #ffffff; background: var(--accent); border-color: var(--accent); }
+    .share-link.copy:hover { background: var(--accent-hover); }
+    .share-link.native { grid-column: 1 / -1; color: var(--text); background: var(--surface-soft); }
+    .share-feedback {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-hover);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    footer {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    footer a { color: var(--body); text-decoration: none; font-weight: 600; }
+    footer a:hover { color: var(--accent); }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 1fr; }
+      .detail-panel { position: static; }
+      .guide-steps { grid-template-columns: 1fr; }
+      .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-cell:nth-child(2) { border-right: none; }
+      .stat-cell:nth-child(1), .stat-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 640px) {
+      .nav-inner { padding: 10px 14px; gap: 8px 12px; }
+      .nav-links { width: 100%; justify-content: flex-start; gap: 8px 12px; }
+      .nav-links .nav-cta { padding: 6px 12px; font-size: 12.5px; }
+      .wrap { padding: 16px 12px 44px; }
+      .hero-actions { width: 100%; }
+      .hero-actions .btn { flex: 1 1 auto; }
+      .summary-strip { margin-bottom: 14px; }
+      .stat-cell { padding: 12px 12px; }
+      .stat-label { font-size: 11px; }
+      .stat-sub { font-size: 11px; }
+      .cal-head { padding: 12px; }
+      .cal-hint { display: none; }
+      .month-title { min-width: 128px; font-size: 15.5px; }
+      .filter-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .filter-row::-webkit-scrollbar { display: none; }
+      .cal-cell, .cal-empty { min-height: 58px; padding: 5px 4px; gap: 4px; }
+      .cal-preview-time, .cal-money-row { display: none; }
+      .cal-day-num { font-size: 12.5px; }
+      .cal-count { font-size: 9.5px; padding: 0 4px; }
+      .dot { width: 5.5px; height: 5.5px; }
+      .cal-legend { padding: 10px 12px; font-size: 11px; }
+      .form-row { grid-template-columns: 1fr 1fr; }
+      .form-row .field-wide { grid-column: 1 / -1; }
+      .guide { padding: 16px; }
+      .share-backdrop { align-items: flex-end; padding: 0; }
+      .share-dialog {
+        max-width: none;
+        border-radius: 18px 18px 0 0;
+        padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+      }
+      footer { padding: 16px 12px; }
+    }
+
+    @media (max-width: 400px) {
+      .timeline-item {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .time-col {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .time-col span { margin-top: 0; }
+      .cal-cell, .cal-empty { min-height: 50px; padding: 4px 3px; }
+      .cal-count { display: none; }
+      .share-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span> komen.web.id</a>
+      <nav class="nav-links" aria-label="Navigasi">
+        <a href="/ide-kreatif" class="active">Ide Kreatif</a>
+        <a href="/form-komentar/galeri-template-siap-pakai-forum-buku-tamu-voting-umkm">Galeri Template</a>
+        <a href="/ambil-kode-widget.html">Ambil Kode</a>
+        <a href="/kelola">Kelola</a>
+        <a class="lang-switch" href="/creative-ideas/calendar-diary" hreflang="en" title="Switch to English">EN</a>
+        <a class="nav-cta" href="/#cara-pasang">Pasang Gratis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/">Beranda</a>
+      <span aria-hidden="true">/</span>
+      <a href="/ide-kreatif">Ide Kreatif</a>
+      <span aria-hidden="true">/</span>
+      <span>Diary Kalender 31 Hari</span>
+    </nav>
+
+    <section class="hero">
+      <div>
+        <p class="hero-eyebrow">Ide Kreatif &bull; Contoh Implementasi Kalender 31 Hari</p>
+        <h1>Diary, Keuangan, Menstrual, Pekerjaan &amp; Konsumsi 30 Hari</h1>
+        <p>
+          Contoh penggunaan kreatif widget <code>komen.web.id</code> sebagai jurnal pribadi serba guna dengan timestamp <strong>tanggal, jam, dan menit</strong> asli. Klik tanggal di kalender untuk membuka catatan, coba tambah entri baru, atau <strong>bagikan tiap catatan ke media sosial</strong>.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn" id="reset-demo-btn">Reset Data Demo</button>
+        <a class="btn btn-primary" href="#kode-implementasi">Salin Kode HTML</a>
+      </div>
+    </section>
+
+    <section class="summary-strip" aria-label="Ringkasan bulan ini">
+      <div class="stat-cell">
+        <div class="stat-label">Total Catatan</div>
+        <div class="stat-val" id="stat-total-entries">0</div>
+        <div class="stat-sub" id="stat-month-label">Desember 2026</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Hari Terisi</div>
+        <div class="stat-val" id="stat-days-active">0 / 31</div>
+        <div class="stat-sub">Konsistensi pencatatan</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Pengeluaran Bulan Ini</div>
+        <div class="stat-val neg" id="stat-total-spend">Rp0</div>
+        <div class="stat-sub">Uang masuk: <span class="in-num" id="stat-total-income">+Rp0</span></div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-label">Tanggal Dipilih</div>
+        <div class="stat-val" id="stat-selected-count">0</div>
+        <div class="stat-sub" id="stat-selected-label">-</div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <!-- Calendar 31 Hari -->
+      <div class="panel" aria-label="Kalender 31 hari">
+        <div class="cal-head">
+          <div class="cal-head-top">
+            <div class="month-nav">
+              <button type="button" class="btn btn-sm" id="prev-month-btn" aria-label="Bulan sebelumnya">&larr;</button>
+              <div class="month-title" id="month-title">Desember 2026</div>
+              <button type="button" class="btn btn-sm" id="next-month-btn" aria-label="Bulan berikutnya">&rarr;</button>
+            </div>
+            <span class="cal-hint">Klik tanggal untuk membuka catatan &amp; jam:menit</span>
+          </div>
+          <div class="filter-row" role="group" aria-label="Filter kategori">
+            <button type="button" class="filter-btn active" data-cat="all">Semua</button>
+            <button type="button" class="filter-btn" data-cat="makan"><i class="dot makan"></i> Makan</button>
+            <button type="button" class="filter-btn" data-cat="minum"><i class="dot minum"></i> Minum</button>
+            <button type="button" class="filter-btn" data-cat="belanja"><i class="dot belanja"></i> Belanja</button>
+            <button type="button" class="filter-btn" data-cat="uang_masuk"><i class="dot uang_masuk"></i> Uang Masuk</button>
+            <button type="button" class="filter-btn" data-cat="menstrual"><i class="dot menstrual"></i> Menstrual</button>
+            <button type="button" class="filter-btn" data-cat="pekerjaan"><i class="dot pekerjaan"></i> Pekerjaan</button>
+            <button type="button" class="filter-btn" data-cat="diary"><i class="dot diary"></i> Diary</button>
+          </div>
+        </div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          <div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div><div>Min</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+
+        <div class="cal-legend">
+          <div class="legend-items">
+            <span class="legend-item"><i class="dot makan"></i> Makan</span>
+            <span class="legend-item"><i class="dot minum"></i> Minum</span>
+            <span class="legend-item"><i class="dot belanja"></i> Belanja</span>
+            <span class="legend-item"><i class="dot uang_masuk"></i> Uang Masuk</span>
+            <span class="legend-item"><i class="dot menstrual"></i> Menstrual</span>
+            <span class="legend-item"><i class="dot pekerjaan"></i> Pekerjaan</span>
+            <span class="legend-item"><i class="dot diary"></i> Diary</span>
+          </div>
+          <span id="cal-source-label">Sumber: Data demo 30 hari (tersimpan di browser)</span>
+        </div>
+      </div>
+
+      <!-- Day Detail Panel -->
+      <aside class="panel detail-panel" aria-label="Catatan tanggal terpilih">
+        <div class="detail-head">
+          <div class="detail-date-row">
+            <div>
+              <h2 class="detail-date" id="detail-date">-</h2>
+              <code class="detail-slug" id="detail-slug">data-slug="/diary/2026-12-01"</code>
+            </div>
+            <button type="button" class="btn btn-sm" id="share-day-btn">Bagikan Hari Ini</button>
+          </div>
+          <div class="detail-badges">
+            <span class="money-pill out" id="detail-day-spend">Keluar: Rp0</span>
+            <span class="money-pill in" id="detail-day-income" hidden>Masuk: +Rp0</span>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="timeline" role="tab" aria-selected="true">Timeline Jam:Menit</button>
+          <button type="button" class="tab-btn" data-tab="widget" role="tab" aria-selected="false">Widget Asli komen.web.id</button>
+        </div>
+
+        <!-- Tab 1: Timeline + Quick Entry -->
+        <div class="tab-pane active" id="pane-timeline">
+          <div class="timeline-toolbar">
+            <span id="timeline-count">0 catatan</span>
+            <button type="button" class="btn btn-xs btn-ghost" id="sort-toggle-btn">Urut: Pagi &rarr; Malam</button>
+          </div>
+          <ul class="timeline-list" id="timeline-list"></ul>
+
+          <form class="add-form" id="add-entry-form">
+            <p class="add-form-title">Tambah Catatan di Tanggal Ini (Demo Lokal)</p>
+            <div class="form-row">
+              <div class="field">
+                <label for="entry-cat">Kategori</label>
+                <select id="entry-cat">
+                  <option value="makan">Makan</option>
+                  <option value="minum">Minum</option>
+                  <option value="belanja">Belanja</option>
+                  <option value="uang_masuk">Uang Masuk</option>
+                  <option value="menstrual">Menstrual</option>
+                  <option value="pekerjaan">Pekerjaan</option>
+                  <option value="diary">Diary</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="entry-time">Jam:Menit</label>
+                <input id="entry-time" type="time" required />
+              </div>
+              <div class="field field-wide">
+                <label for="entry-amount">Nominal (Rp, opsional)</label>
+                <input id="entry-amount" type="number" min="0" step="500" placeholder="18000" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="entry-note">Isi Catatan</label>
+              <textarea id="entry-note" maxlength="350" placeholder="Contoh: [Pekerjaan] Selesai revisi laporan bulanan / [Menstrual] Hari ke-2, kram ringan" required></textarea>
+            </div>
+            <div class="form-foot">
+              <span class="form-msg" id="form-msg"></span>
+              <button type="submit" class="btn btn-primary btn-sm">Simpan Catatan</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab 2: Live komen.web.id Widget Embed -->
+        <div class="tab-pane" id="pane-widget">
+          <div class="live-box">
+            <p>
+              Masukkan domain <code>komen.web.id</code> milikmu untuk memuat <strong>komentar asli</strong> pada slug tanggal <code id="live-slug-label">/diary/2026-12-01</code> (atau menarik seluruh catatan bulan ini ke kalender).
+            </p>
+            <div class="live-controls">
+              <input id="live-domain-input" type="text" placeholder="contoh: diaryku.com" autocomplete="off" />
+              <button type="button" class="btn btn-primary btn-sm" id="load-live-btn">Muat Live</button>
+            </div>
+            <div class="live-status" id="live-status">Saat ini menampilkan preview widget per tanggal untuk tanggal terpilih.</div>
+            <div class="live-frame-wrap">
+              <iframe id="live-widget-frame" title="Live Widget komen.web.id untuk tanggal terpilih"></iframe>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Implementation Guide & Standalone HTML Snippet -->
+    <section class="guide" id="kode-implementasi">
+      <h2>Cara Memakai Widget komen.web.id untuk Kalender 31 Hari Ini</h2>
+      <p class="guide-sub">
+        Tidak perlu database tambahan atau login rumit. Cukup simpan satu file HTML statis ini di blog, GitHub Pages, atau Cloudflare Pages, lalu hubungkan ke domainmu di <code>komen.web.id</code>.
+      </p>
+
+      <div class="guide-steps">
+        <div class="guide-step">
+          <strong>1. Gunakan 1 slug bulanan atau harian</strong>
+          <p>Untuk menarik 30–31 hari sekaligus dengan 1 panggilan API, kirim semua catatan bulan tersebut ke <code>data-slug="/diary/2026-12"</code> (atau pakai <code>/diary/2026-12-01</code> per hari untuk form terpisah).</p>
+        </div>
+        <div class="guide-step">
+          <strong>2. Tag kategori otomatis</strong>
+          <p>Gunakan awalan seperti <code>[Makan]</code>, <code>[Minum]</code>, <code>[Belanja]</code>, <code>[Uang Masuk]</code>, <code>[Menstrual]</code>, <code>[Pekerjaan]</code>, atau <code>[Diary]</code>. Jam &amp; menit otomatis terekam dari server <code>komen.web.id</code>.</p>
+        </div>
+        <div class="guide-step">
+          <strong>3. Moderasi &amp; siap bagikan</strong>
+          <p>Setujui catatan lewat <code>/kelola</code> agar tampil di kalender publik. Setiap catatan dilengkapi tombol bagikan ke WhatsApp, X, Telegram, Threads, dan Facebook.</p>
+        </div>
+      </div>
+
+      <div class="code-box">
+        <div class="code-box-head">
+          <span>contoh-integrasi-diary.html</span>
+          <div class="code-box-actions">
+            <button type="button" class="btn btn-sm" id="copy-snippet-btn">Salin Kode</button>
+            <button type="button" class="btn btn-primary btn-sm" id="download-html-btn">Unduh File HTML</button>
+          </div>
+        </div>
+        <pre><code id="snippet-code"></code></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Share Modal / Mobile Bottom Sheet -->
+  <div class="share-backdrop" id="share-backdrop" role="dialog" aria-modal="true" aria-labelledby="share-dialog-title">
+    <div class="share-dialog">
+      <div class="share-head">
+        <h3 id="share-dialog-title">Bagikan Catatan</h3>
+        <button type="button" class="share-close" id="share-close-btn" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="share-preview" id="share-preview"></p>
+      <div class="share-grid">
+        <a class="share-link wa" id="share-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a class="share-link x" id="share-x" href="#" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+        <a class="share-link tg" id="share-tg" href="#" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <a class="share-link th" id="share-th" href="#" target="_blank" rel="noopener noreferrer">Threads</a>
+        <a class="share-link fb" id="share-fb" href="#" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <button type="button" class="share-link copy" id="share-copy-btn">Salin Teks</button>
+        <button type="button" class="share-link native" id="share-native-btn" hidden>Bagikan via Menu Perangkat</button>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <footer>
+    <span>komen.web.id &bull; Ide Kreatif &amp; Contoh Implementasi Kalender 31 Hari</span>
+    <span>
+      <a href="/ide-kreatif">Ide Kreatif</a> &bull;
+      <a href="/form-komentar/galeri-template-siap-pakai-forum-buku-tamu-voting-umkm">Galeri Template</a> &bull;
+      <a href="/ambil-kode-widget.html">Ambil Kode</a> &bull;
+      <a href="/kelola">Kelola</a> &bull;
+      <a href="/creative-ideas/calendar-diary" hreflang="en">English</a>
+    </span>
+  </footer>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'komen_diary_calendar_v2';
+      var CAT_ORDER = ['makan', 'minum', 'belanja', 'uang_masuk', 'menstrual', 'pekerjaan', 'diary'];
+      var CAT_LABEL = {
+        makan: 'Makan',
+        minum: 'Minum',
+        belanja: 'Belanja',
+        uang_masuk: 'Uang Masuk',
+        menstrual: 'Menstrual',
+        pekerjaan: 'Pekerjaan',
+        diary: 'Diary'
+      };
+      var MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      var DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+      function pad(n) { return n < 10 ? '0' + n : String(n); }
+      function formatRp(n) {
+        var v = Math.round(Number(n) || 0);
+        if (!v) return 'Rp0';
+        return 'Rp' + v.toLocaleString('id-ID');
+      }
+      function formatRpCompact(n) {
+        var v = Math.round(Number(n) || 0);
+        if (!v) return '';
+        if (v >= 1000000) return (v / 1000000).toFixed(1).replace(/\.0$/, '').replace('.', ',') + 'jt';
+        if (v >= 1000) return Math.round(v / 1000) + 'k';
+        return String(v);
+      }
+      function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+      }
+      function parseMonthKey(y, m) { return y + '-' + pad(m + 1); }
+      function makeDateKey(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+
+      function generate30DaySeed() {
+        var meals = [
+          { t: '07:10', c: 'makan', a: 16000, x: 'Nasi uduk + telur balado + tempe orek.' },
+          { t: '07:25', c: 'makan', a: 12000, x: 'Bubur ayam tanpa kacang + kerupuk.' },
+          { t: '08:00', c: 'makan', a: 15000, x: 'Roti gandum panggang 2 lembar + telur rebus.' },
+          { t: '12:15', c: 'makan', a: 24000, x: 'Soto ayam lamongan + nasi putih + jeruk nipis.' },
+          { t: '12:30', c: 'makan', a: 28000, x: 'Ayam geprek sambal matah + tahu goreng.' },
+          { t: '13:00', c: 'makan', a: 32000, x: 'Nasi padang rendang + sayur nangka.' },
+          { t: '19:15', c: 'makan', a: 22000, x: 'Mie goreng jawa porsi sedang + sawi.' },
+          { t: '19:40', c: 'makan', a: 25000, x: 'Pecel lele + lalapan segar + nasi.' },
+          { t: '18:55', c: 'makan', a: 19000, x: 'Capcay kuah hangat + nasi setengah.' }
+        ];
+        var drinks = [
+          { t: '06:45', c: 'minum', a: 0, x: 'Air putih hangat 500 ml setelah bangun tidur.' },
+          { t: '09:30', c: 'minum', a: 18000, x: 'Kopi susu gula aren (less sugar).' },
+          { t: '10:15', c: 'minum', a: 10000, x: 'Teh tawar hangat + isi ulang tumbler 600 ml.' },
+          { t: '15:20', c: 'minum', a: 15000, x: 'Jus jeruk segar tanpa gula tambahan.' },
+          { t: '16:00', c: 'minum', a: 0, x: 'Air mineral 400 ml saat istirahat sore.' },
+          { t: '20:30', c: 'minum', a: 0, x: 'Teh chamomile hangat sebelum tidur.' }
+        ];
+        var shopping = [
+          { t: '17:10', c: 'belanja', a: 45000, x: 'Belanja sayur, tomat, bawang & telur 1/2 kg di pasar sore.' },
+          { t: '17:40', c: 'belanja', a: 32000, x: 'Sabun cuci piring + tisu dapur di minimarket.' },
+          { t: '11:20', c: 'belanja', a: 68000, x: 'Isi bensin Pertamax + parkir.' },
+          { t: '18:05', c: 'belanja', a: 55000, x: 'Buah pisang, apel & yogurt plain untuk stok sarapan.' },
+          { t: '14:15', c: 'belanja', a: 25000, x: 'Token listrik cadangan / pulsa paket data ringan.' },
+          { t: '16:45', c: 'belanja', a: 89000, x: 'Beras 5 kg & minyak goreng kemasan 1 L.' }
+        ];
+        var works = [
+          { t: '09:05', c: 'pekerjaan', a: 0, x: 'Standup tim pagi, lanjut finalisasi draft artikel & jadwal tayang.' },
+          { t: '10:40', c: 'pekerjaan', a: 0, x: 'Meeting klien 30 menit — revisi landing page sudah disetujui.' },
+          { t: '13:45', c: 'pekerjaan', a: 0, x: 'Input rekap penjualan mingguan dan balas 6 email masuk.' },
+          { t: '14:30', c: 'pekerjaan', a: 0, x: 'Review desain banner promo bulan depan bersama tim kreatif.' },
+          { t: '16:15', c: 'pekerjaan', a: 0, x: 'Deploy update ringan website & cek performa di HP.' }
+        ];
+        var diaries = [
+          { t: '21:10', c: 'diary', a: 0, x: 'Hari ini produktif, selesai merapikan catatan proyek sebelum maghrib.' },
+          { t: '21:35', c: 'diary', a: 0, x: 'Tidur cukup malam kemarin jadi badan terasa jauh lebih segar.' },
+          { t: '20:50', c: 'diary', a: 0, x: 'Berhasil jalan kaki 6.500 langkah sore tadi sambil dengar podcast.' },
+          { t: '22:00', c: 'diary', a: 0, x: 'Evaluasi pengeluaran minggu ini: kopi di luar sudah mulai terkendali.' },
+          { t: '21:20', c: 'diary', a: 0, x: 'Menulis rencana bacaan bulan depan dan beres-beres meja kerja.' }
+        ];
+        var menstrualNotes = {
+          10: { t: '08:15', x: 'Siklus hari ke-1 mulai pagi ini. Flow ringan-sedang, perut sedikit kram.' },
+          11: { t: '07:50', x: 'Siklus hari ke-2 (flow deras). Kompres air hangat & kurangi kopi dulu.' },
+          12: { t: '09:00', x: 'Siklus hari ke-3. Flow mulai sedang, badan jauh lebih nyaman dari kemarin.' },
+          13: { t: '10:20', x: 'Siklus hari ke-4. Flow ringan, tetap minum air hangat & jalan santai.' },
+          14: { t: '18:30', x: 'Siklus hari ke-5. Hampir selesai, energi sudah kembali normal.' }
+        };
+        var incomeNotes = {
+          1: { t: '09:12', a: 6500000, x: 'Gaji bulanan masuk ke rekening utama.' },
+          15: { t: '14:25', a: 850000, x: 'Pembayaran proyek desain lepas (invoice #104).' },
+          24: { t: '11:48', a: 125000, x: 'Cashback belanja bulanan & refund ongkos kirim.' },
+          28: { t: '16:05', a: 420000, x: 'Komisi penjualan template digital bulan Desember.' }
+        };
+
+        var list = [];
+        var id = 1;
+        // 30 hari penuh (1 s.d. 30 Desember 2026) — tanggal 31 sengaja kosong agar bisa dicoba tambah
+        for (var d = 1; d <= 30; d++) {
+          var dk = makeDateKey(2026, 11, d);
+          var weekday = new Date(2026, 11, d).getDay(); // 0=Sun, 6=Sat
+
+          var morning = meals[(d * 2) % 3];
+          var lunch = meals[3 + (d % 3)];
+          var drink = drinks[d % drinks.length];
+          list.push({ id: 'seed-' + (id++), date: dk, time: morning.t, category: morning.c, amount: morning.a, text: morning.x, isSeed: true });
+          list.push({ id: 'seed-' + (id++), date: dk, time: drink.t, category: drink.c, amount: drink.a, text: drink.x, isSeed: true });
+          list.push({ id: 'seed-' + (id++), date: dk, time: lunch.t, category: lunch.c, amount: lunch.a, text: lunch.x, isSeed: true });
+
+          if (incomeNotes[d]) {
+            list.push({ id: 'seed-' + (id++), date: dk, time: incomeNotes[d].t, category: 'uang_masuk', amount: incomeNotes[d].a, text: incomeNotes[d].x, isSeed: true });
+          }
+          if (menstrualNotes[d]) {
+            list.push({ id: 'seed-' + (id++), date: dk, time: menstrualNotes[d].t, category: 'menstrual', amount: 0, text: menstrualNotes[d].x, isSeed: true });
+          }
+          if (weekday >= 1 && weekday <= 5 && (d % 2 === 1 || d === 26 || d === 30)) {
+            var wk = works[d % works.length];
+            list.push({ id: 'seed-' + (id++), date: dk, time: wk.t, category: wk.c, amount: 0, text: wk.x, isSeed: true });
+          }
+          if (d % 2 === 0) {
+            var shop = shopping[(d / 2) % shopping.length];
+            list.push({ id: 'seed-' + (id++), date: dk, time: shop.t, category: shop.c, amount: shop.a, text: shop.x, isSeed: true });
+          }
+          if (d % 3 === 0 || d === 30) {
+            var dinner = meals[6 + (d % 3)];
+            list.push({ id: 'seed-' + (id++), date: dk, time: dinner.t, category: dinner.c, amount: dinner.a, text: dinner.x, isSeed: true });
+          }
+          if (d % 2 === 1 || d === 30) {
+            var dy = diaries[d % diaries.length];
+            list.push({ id: 'seed-' + (id++), date: dk, time: dy.t, category: dy.c, amount: 0, text: dy.x, isSeed: true });
+          }
+        }
+        return list;
+      }
+
+      function loadLocalEntries() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        var seeded = generate30DaySeed();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded)); } catch (e) {}
+        return seeded;
+      }
+
+      function saveLocalEntries(arr) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
+      }
+
+      var state = {
+        year: 2026,
+        month: 11,
+        selectedDate: '2026-12-26',
+        filterCat: 'all',
+        sortAsc: true,
+        entries: loadLocalEntries(),
+        liveDomain: '',
+        liveMode: false,
+        shareText: '',
+        shareUrl: 'https://komen.web.id/ide-kreatif/diary-kalender'
+      };
+
+      var calGridEl = document.getElementById('cal-grid');
+      var monthTitleEl = document.getElementById('month-title');
+      var statTotalEntriesEl = document.getElementById('stat-total-entries');
+      var statMonthLabelEl = document.getElementById('stat-month-label');
+      var statDaysActiveEl = document.getElementById('stat-days-active');
+      var statTotalSpendEl = document.getElementById('stat-total-spend');
+      var statTotalIncomeEl = document.getElementById('stat-total-income');
+      var statSelectedCountEl = document.getElementById('stat-selected-count');
+      var statSelectedLabelEl = document.getElementById('stat-selected-label');
+      var detailDateEl = document.getElementById('detail-date');
+      var detailSlugEl = document.getElementById('detail-slug');
+      var detailDaySpendEl = document.getElementById('detail-day-spend');
+      var detailDayIncomeEl = document.getElementById('detail-day-income');
+      var timelineCountEl = document.getElementById('timeline-count');
+      var timelineListEl = document.getElementById('timeline-list');
+      var sortToggleBtn = document.getElementById('sort-toggle-btn');
+      var calSourceLabelEl = document.getElementById('cal-source-label');
+      var liveSlugLabelEl = document.getElementById('live-slug-label');
+      var liveDomainInputEl = document.getElementById('live-domain-input');
+      var liveStatusEl = document.getElementById('live-status');
+      var liveFrameEl = document.getElementById('live-widget-frame');
+      var entryTimeEl = document.getElementById('entry-time');
+      var entryCatEl = document.getElementById('entry-cat');
+      var entryAmountEl = document.getElementById('entry-amount');
+      var entryNoteEl = document.getElementById('entry-note');
+      var formMsgEl = document.getElementById('form-msg');
+
+      // Share modal refs
+      var shareBackdropEl = document.getElementById('share-backdrop');
+      var shareTitleEl = document.getElementById('share-dialog-title');
+      var sharePreviewEl = document.getElementById('share-preview');
+      var shareWaEl = document.getElementById('share-wa');
+      var shareXEl = document.getElementById('share-x');
+      var shareTgEl = document.getElementById('share-tg');
+      var shareThEl = document.getElementById('share-th');
+      var shareFbEl = document.getElementById('share-fb');
+      var shareCopyBtn = document.getElementById('share-copy-btn');
+      var shareNativeBtn = document.getElementById('share-native-btn');
+      var shareFeedbackEl = document.getElementById('share-feedback');
+
+      function setDefaultTimeNow() {
+        var now = new Date();
+        entryTimeEl.value = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      }
+
+      function detectCategoryFromText(text) {
+        var s = String(text || '').toLowerCase();
+        if (s.indexOf('[menstrual]') !== -1 || /menstrua|haid|siklus hari|pms|kram perut|pembalut/.test(s)) return 'menstrual';
+        if (s.indexOf('[uang masuk]') !== -1 || s.indexOf('[uang_masuk]') !== -1 || s.indexOf('[pemasukan]') !== -1 || /gaji|uang masuk|pemasukan|transfer masuk|bonus|komisi|cashback|refund|invoice/.test(s)) return 'uang_masuk';
+        if (s.indexOf('[pekerjaan]') !== -1 || s.indexOf('[kerja]') !== -1 || /pekerjaan|meeting|standup|deadline|deploy|klien|revisi|laporan|sprint/.test(s)) return 'pekerjaan';
+        if (s.indexOf('[minum]') !== -1 || /kopi|teh |air |jus |susu|es /.test(s)) return 'minum';
+        if (s.indexOf('[belanja]') !== -1 || /belanja|beli |bensin|token|pasar|minimarket/.test(s)) return 'belanja';
+        if (s.indexOf('[makan]') !== -1 || /makan|nasi|soto|ayam|mie|bubur|roti|pecel|capcay|sarapan/.test(s)) return 'makan';
+        return 'diary';
+      }
+
+      function extractAmountFromText(text) {
+        var m = String(text || '').match(/rp\s*([\d.]+)/i);
+        if (!m) return 0;
+        return parseInt(m[1].replace(/\./g, ''), 10) || 0;
+      }
+
+      function formatLongDate(dateKey) {
+        var parts = dateKey.split('-');
+        var y = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10) - 1;
+        var d = parseInt(parts[2], 10);
+        var dt = new Date(y, m, d);
+        return DAYS_ID[dt.getDay()] + ', ' + d + ' ' + MONTHS_SHORT[m] + ' ' + y;
+      }
+
+      function formatShortDate(dateKey) {
+        var parts = dateKey.split('-');
+        return parseInt(parts[2], 10) + ' ' + MONTHS_SHORT[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+      }
+
+      function getMonthEntries() {
+        var prefix = parseMonthKey(state.year, state.month) + '-';
+        return state.entries.filter(function (e) { return e.date && e.date.indexOf(prefix) === 0; });
+      }
+
+      function buildEntryShareText(it) {
+        var cat = CAT_LABEL[it.category] || 'Diary';
+        var amt = Number(it.amount) || 0;
+        var moneyPart = amt > 0 ? (it.category === 'uang_masuk' ? ' (+' + formatRp(amt) + ')' : ' (' + formatRp(amt) + ')') : '';
+        return '[' + cat + '] ' + formatShortDate(it.date) + ' pukul ' + it.time + moneyPart + '\n' + it.text + '\n— dicatat dengan kalender diary komen.web.id';
+      }
+
+      function buildDayShareText(dk, items) {
+        var lines = ['Catatan ' + formatLongDate(dk) + ':'];
+        items.slice(0, 8).forEach(function (it) {
+          var amt = Number(it.amount) || 0;
+          var mp = amt > 0 ? (it.category === 'uang_masuk' ? ' [+' + formatRp(amt) + ']' : ' [' + formatRp(amt) + ']') : '';
+          lines.push('• ' + it.time + ' (' + (CAT_LABEL[it.category] || 'Diary') + ')' + mp + ' — ' + it.text);
+        });
+        if (items.length > 8) {
+          lines.push('...dan ' + (items.length - 8) + ' catatan lainnya.');
+        }
+        lines.push('— dibuat dengan widget komen.web.id');
+        return lines.join('\n');
+      }
+
+      function openShareModal(title, text) {
+        var pageUrl = (window.location && /^https?:\/\//.test(window.location.href))
+          ? window.location.href
+          : 'https://komen.web.id/ide-kreatif/diary-kalender';
+        state.shareText = text;
+        state.shareUrl = pageUrl;
+        var fullWithUrl = text + '\n' + pageUrl;
+
+        shareTitleEl.textContent = title;
+        sharePreviewEl.textContent = text;
+        shareFeedbackEl.textContent = '';
+
+        shareWaEl.href = 'https://wa.me/?text=' + encodeURIComponent(fullWithUrl);
+        shareXEl.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text.slice(0, 240)) + '&url=' + encodeURIComponent(pageUrl);
+        shareTgEl.href = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(text);
+        shareThEl.href = 'https://www.threads.net/intent/post?text=' + encodeURIComponent(fullWithUrl.slice(0, 480));
+        shareFbEl.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(pageUrl) + '&quote=' + encodeURIComponent(text);
+
+        if (navigator.share) {
+          shareNativeBtn.hidden = false;
+        } else {
+          shareNativeBtn.hidden = true;
+        }
+        shareBackdropEl.classList.add('open');
+      }
+
+      function closeShareModal() {
+        shareBackdropEl.classList.remove('open');
+      }
+
+      function copyTextFallback(text, onDone) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone).catch(function () {
+            legacyCopy(text, onDone);
+          });
+        } else {
+          legacyCopy(text, onDone);
+        }
+      }
+
+      function legacyCopy(text, onDone) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        onDone();
+      }
+
+      function renderCalendar() {
+        var daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+        var firstWeekday = new Date(state.year, state.month, 1).getDay();
+        var leadBlanks = firstWeekday === 0 ? 6 : firstWeekday - 1;
+
+        monthTitleEl.textContent = MONTHS_ID[state.month] + ' ' + state.year;
+        statMonthLabelEl.textContent = MONTHS_ID[state.month] + ' ' + state.year;
+
+        var monthItems = getMonthEntries();
+        var byDay = {};
+        var totalSpend = 0;
+        var totalIncome = 0;
+        monthItems.forEach(function (it) {
+          if (!byDay[it.date]) byDay[it.date] = [];
+          byDay[it.date].push(it);
+          var amt = Number(it.amount) || 0;
+          if (it.category === 'uang_masuk') totalIncome += amt;
+          else totalSpend += amt;
+        });
+
+        var activeDayCount = Object.keys(byDay).length;
+        statTotalEntriesEl.textContent = monthItems.length + ' catatan';
+        statDaysActiveEl.textContent = activeDayCount + ' / ' + daysInMonth;
+        statTotalSpendEl.textContent = formatRp(totalSpend);
+        statTotalIncomeEl.textContent = '+' + formatRp(totalIncome);
+
+        var html = '';
+        for (var b = 0; b < leadBlanks; b++) {
+          html += '<div class="cal-empty" aria-hidden="true"></div>';
+        }
+        for (var d = 1; d <= daysInMonth; d++) {
+          var dk = makeDateKey(state.year, state.month, d);
+          var rawList = byDay[dk] || [];
+          var filteredList = state.filterCat === 'all'
+            ? rawList
+            : rawList.filter(function (e) { return e.category === state.filterCat; });
+          var sorted = filteredList.slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
+          var daySpend = 0;
+          var dayIncome = 0;
+          var catsPresent = {};
+          filteredList.forEach(function (it) {
+            catsPresent[it.category] = true;
+            var amt = Number(it.amount) || 0;
+            if (it.category === 'uang_masuk') dayIncome += amt;
+            else daySpend += amt;
+          });
+          var dotsHtml = CAT_ORDER.filter(function (c) { return catsPresent[c]; })
+            .map(function (c) { return '<i class="dot ' + c + '" title="' + CAT_LABEL[c] + '"></i>'; }).join('');
+          var cls = 'cal-cell' +
+            (dk === state.selectedDate ? ' is-selected' : '') +
+            (catsPresent.menstrual ? ' has-menstrual' : '') +
+            (state.filterCat !== 'all' && filteredList.length === 0 ? ' is-dimmed' : '');
+          var timePreview = sorted.length > 0
+            ? sorted[0].time + ' &ndash; ' + sorted[sorted.length - 1].time
+            : '';
+
+          html += '<button type="button" class="' + cls + '" data-date="' + dk + '" aria-label="' + formatLongDate(dk) + ', ' + filteredList.length + ' catatan">' +
+            '<div class="cal-cell-top">' +
+              '<span class="cal-day-num">' + d + '</span>' +
+              (filteredList.length > 0 ? '<span class="cal-count">' + filteredList.length + '</span>' : '') +
+            '</div>' +
+            (timePreview ? '<div class="cal-preview-time">' + timePreview + '</div>' : '<div class="cal-preview-time">&nbsp;</div>') +
+            '<div class="cal-bottom">' +
+              '<span class="cal-dots">' + dotsHtml + '</span>' +
+              ((daySpend > 0 || dayIncome > 0)
+                ? '<div class="cal-money-row">' +
+                    (daySpend > 0 ? '<span class="cal-spend">-' + formatRpCompact(daySpend) + '</span>' : '<span></span>') +
+                    (dayIncome > 0 ? '<span class="cal-income">+' + formatRpCompact(dayIncome) + '</span>' : '') +
+                  '</div>'
+                : '') +
+            '</div>' +
+          '</button>';
+        }
+        var totalCells = leadBlanks + daysInMonth;
+        var trailBlanks = (7 - (totalCells % 7)) % 7;
+        for (var t = 0; t < trailBlanks; t++) {
+          html += '<div class="cal-empty" aria-hidden="true"></div>';
+        }
+        calGridEl.innerHTML = html;
+      }
+
+      function renderDetail() {
+        var dk = state.selectedDate;
+        var slug = '/diary/' + dk;
+        detailDateEl.textContent = formatLongDate(dk);
+        detailSlugEl.textContent = 'data-slug="' + slug + '"';
+        liveSlugLabelEl.textContent = slug;
+
+        var dayAll = state.entries.filter(function (e) { return e.date === dk; });
+        var dayFiltered = state.filterCat === 'all'
+          ? dayAll
+          : dayAll.filter(function (e) { return e.category === state.filterCat; });
+        dayFiltered.sort(function (a, b) {
+          return state.sortAsc ? a.time.localeCompare(b.time) : b.time.localeCompare(a.time);
+        });
+
+        var daySpend = 0;
+        var dayIncome = 0;
+        dayFiltered.forEach(function (it) {
+          var amt = Number(it.amount) || 0;
+          if (it.category === 'uang_masuk') dayIncome += amt;
+          else daySpend += amt;
+        });
+
+        detailDaySpendEl.textContent = 'Keluar: ' + formatRp(daySpend);
+        if (dayIncome > 0) {
+          detailDayIncomeEl.hidden = false;
+          detailDayIncomeEl.textContent = 'Masuk: +' + formatRp(dayIncome);
+        } else {
+          detailDayIncomeEl.hidden = true;
+        }
+
+        statSelectedCountEl.textContent = dayAll.length + ' catatan';
+        statSelectedLabelEl.textContent = formatShortDate(dk);
+        timelineCountEl.textContent = dayFiltered.length + ' catatan' + (state.filterCat !== 'all' ? ' (' + CAT_LABEL[state.filterCat] + ')' : '');
+        sortToggleBtn.textContent = state.sortAsc ? 'Urut: Pagi → Malam' : 'Urut: Malam → Pagi';
+
+        if (!dayFiltered.length) {
+          timelineListEl.innerHTML = '<li class="empty-state">Belum ada catatan pada tanggal ini. Isi form di bawah untuk menambahkan catatan lengkap dengan jam &amp; menit.</li>';
+        } else {
+          timelineListEl.innerHTML = dayFiltered.map(function (it) {
+            var amt = Number(it.amount) || 0;
+            var isIncome = it.category === 'uang_masuk';
+            var amountHtml = amt > 0
+              ? '<span class="entry-amount ' + (isIncome ? 'in' : 'out') + '">' + (isIncome ? '+' : '-') + formatRp(amt) + '</span>'
+              : '';
+            return '<li class="timeline-item">' +
+              '<div class="time-col">' + escapeHtml(it.time) + '<span>' + escapeHtml(formatShortDate(it.date).replace(/\s\d{4}$/, '')) + '</span></div>' +
+              '<div>' +
+                '<div class="entry-meta">' +
+                  '<span class="entry-tags"><span class="cat-tag ' + escapeHtml(it.category) + '">' + escapeHtml(CAT_LABEL[it.category] || 'Diary') + '</span></span>' +
+                  amountHtml +
+                '</div>' +
+                '<p class="entry-text">' + escapeHtml(it.text) + '</p>' +
+                '<div class="entry-foot">' +
+                  '<span>' + escapeHtml(formatShortDate(it.date) + ', ' + it.time) + (it.fromLive ? ' &bull; komen.web.id' : '') + '</span>' +
+                  '<span class="entry-actions">' +
+                    '<button type="button" class="act-btn" data-share="' + escapeHtml(it.id) + '">Bagikan</button>' +
+                    (!it.fromLive ? '<button type="button" class="act-btn del" data-del="' + escapeHtml(it.id) + '">Hapus</button>' : '') +
+                  '</span>' +
+                '</div>' +
+              '</div>' +
+            '</li>';
+          }).join('');
+        }
+
+        var previewDomain = state.liveDomain || 'domainmu.com';
+        var frameUrl = '/embed?domain=' + encodeURIComponent(previewDomain) +
+          '&slug=' + encodeURIComponent(slug) +
+          '&lang=id&theme=emerald&page=1&limit=20';
+        if (liveFrameEl.getAttribute('data-src') !== frameUrl) {
+          liveFrameEl.setAttribute('data-src', frameUrl);
+          liveFrameEl.src = frameUrl;
+        }
+      }
+
+      function renderAll() {
+        renderCalendar();
+        renderDetail();
+      }
+
+      calGridEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('.cal-cell');
+        if (!btn) return;
+        state.selectedDate = btn.getAttribute('data-date');
+        formMsgEl.textContent = '';
+        renderAll();
+      });
+
+      timelineListEl.addEventListener('click', function (e) {
+        var shareBtn = e.target.closest('[data-share]');
+        if (shareBtn) {
+          var sid = shareBtn.getAttribute('data-share');
+          var item = state.entries.find(function (x) { return String(x.id) === String(sid); });
+          if (item) {
+            openShareModal('Bagikan Catatan (' + item.time + ')', buildEntryShareText(item));
+          }
+          return;
+        }
+        var del = e.target.closest('[data-del]');
+        if (!del) return;
+        var id = del.getAttribute('data-del');
+        state.entries = state.entries.filter(function (x) { return String(x.id) !== String(id); });
+        if (!state.liveMode) saveLocalEntries(state.entries);
+        renderAll();
+      });
+
+      document.getElementById('share-day-btn').addEventListener('click', function () {
+        var dk = state.selectedDate;
+        var dayItems = state.entries.filter(function (e) {
+          return e.date === dk && (state.filterCat === 'all' || e.category === state.filterCat);
+        }).sort(function (a, b) { return a.time.localeCompare(b.time); });
+        if (!dayItems.length) {
+          openShareModal('Bagikan Hari Ini', 'Belum ada catatan pada ' + formatLongDate(dk) + ' — dibuat dengan kalender diary komen.web.id');
+          return;
+        }
+        openShareModal('Bagikan Ringkasan ' + formatShortDate(dk), buildDayShareText(dk, dayItems));
+      });
+
+      document.getElementById('share-close-btn').addEventListener('click', closeShareModal);
+      shareBackdropEl.addEventListener('click', function (e) {
+        if (e.target === shareBackdropEl) closeShareModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && shareBackdropEl.classList.contains('open')) closeShareModal();
+      });
+      shareCopyBtn.addEventListener('click', function () {
+        copyTextFallback(state.shareText + '\n' + state.shareUrl, function () {
+          shareFeedbackEl.textContent = 'Teks & tautan berhasil disalin!';
+        });
+      });
+      shareNativeBtn.addEventListener('click', function () {
+        if (!navigator.share) return;
+        navigator.share({
+          title: 'Catatan Diary komen.web.id',
+          text: state.shareText,
+          url: state.shareUrl
+        }).catch(function () {});
+      });
+
+      document.getElementById('prev-month-btn').addEventListener('click', function () {
+        state.month -= 1;
+        if (state.month < 0) { state.month = 11; state.year -= 1; }
+        state.selectedDate = makeDateKey(state.year, state.month, 1);
+        renderAll();
+      });
+
+      document.getElementById('next-month-btn').addEventListener('click', function () {
+        state.month += 1;
+        if (state.month > 11) { state.month = 0; state.year += 1; }
+        state.selectedDate = makeDateKey(state.year, state.month, 1);
+        renderAll();
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          state.filterCat = btn.getAttribute('data-cat') || 'all';
+          renderAll();
+        });
+      });
+
+      sortToggleBtn.addEventListener('click', function () {
+        state.sortAsc = !state.sortAsc;
+        renderDetail();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tab = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.getElementById('pane-timeline').classList.toggle('active', tab === 'timeline');
+          document.getElementById('pane-widget').classList.toggle('active', tab === 'widget');
+        });
+      });
+
+      document.getElementById('add-entry-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = String(entryNoteEl.value || '').trim();
+        if (!text) return;
+        var time = entryTimeEl.value || '12:00';
+        var amount = Math.max(0, parseInt(entryAmountEl.value || '0', 10) || 0);
+        state.entries.push({
+          id: 'u-' + Date.now(),
+          date: state.selectedDate,
+          time: time,
+          category: entryCatEl.value || 'diary',
+          amount: amount,
+          text: text
+        });
+        if (!state.liveMode) saveLocalEntries(state.entries);
+        entryNoteEl.value = '';
+        entryAmountEl.value = '';
+        formMsgEl.textContent = 'Tersimpan di ' + formatShortDate(state.selectedDate) + ', ' + time;
+        renderAll();
+      });
+
+      document.getElementById('reset-demo-btn').addEventListener('click', function () {
+        state.liveMode = false;
+        state.liveDomain = '';
+        state.entries = generate30DaySeed();
+        saveLocalEntries(state.entries);
+        state.year = 2026;
+        state.month = 11;
+        state.selectedDate = '2026-12-26';
+        calSourceLabelEl.textContent = 'Sumber: Data demo 30 hari (tersimpan di browser)';
+        liveStatusEl.className = 'live-status';
+        liveStatusEl.textContent = 'Saat ini menampilkan preview widget per tanggal untuk tanggal terpilih.';
+        renderAll();
+      });
+
+      document.getElementById('load-live-btn').addEventListener('click', function () {
+        var dom = String(liveDomainInputEl.value || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+        if (!dom || dom.indexOf('.') === -1) {
+          liveStatusEl.className = 'live-status err';
+          liveStatusEl.textContent = 'Masukkan domain valid (contoh: diaryku.com).';
+          return;
+        }
+        state.liveDomain = dom;
+        var monthSlug = '/diary/' + parseMonthKey(state.year, state.month);
+        liveStatusEl.className = 'live-status';
+        liveStatusEl.textContent = 'Mengambil komentar yang disetujui dari ' + dom + ' (' + monthSlug + ')...';
+        fetch('/api/comments?domain=' + encodeURIComponent(dom) + '&slug=' + encodeURIComponent(monthSlug) + '&page=1&limit=50')
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok) {
+              liveStatusEl.className = 'live-status err';
+              liveStatusEl.textContent = (res.data && res.data.error) || 'Domain belum terdaftar atau belum ada komentar.';
+              renderDetail();
+              return;
+            }
+            var comments = Array.isArray(res.data.comments) ? res.data.comments : [];
+            if (!comments.length) {
+              liveStatusEl.className = 'live-status';
+              liveStatusEl.textContent = 'Terhubung ke ' + dom + ', tapi belum ada catatan disetujui di slug ' + monthSlug + '. Widget live tetap ditampilkan di bawah.';
+              renderDetail();
+              return;
+            }
+            state.liveMode = true;
+            state.entries = comments.map(function (c) {
+              var raw = String(c.created_at || '');
+              var iso = /Z$|[+-]\d{2}:\d{2}$/.test(raw) ? raw : raw.replace(' ', 'T') + 'Z';
+              var dt = new Date(iso);
+              var dk = isNaN(dt.getTime()) ? state.selectedDate : (dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()));
+              var tm = isNaN(dt.getTime()) ? '00:00' : (pad(dt.getHours()) + ':' + pad(dt.getMinutes()));
+              return {
+                id: 'live-' + c.id,
+                date: dk,
+                time: tm,
+                category: detectCategoryFromText(c.content),
+                amount: extractAmountFromText(c.content),
+                text: String(c.content || ''),
+                fromLive: true
+              };
+            });
+            calSourceLabelEl.textContent = 'Sumber: Live komen.web.id (' + dom + ' • ' + monthSlug + ')';
+            liveStatusEl.className = 'live-status ok';
+            liveStatusEl.textContent = 'Berhasil memuat ' + comments.length + ' catatan disetujui dari ' + dom + ' ke kalender.';
+            renderAll();
+          })
+          .catch(function () {
+            liveStatusEl.className = 'live-status err';
+            liveStatusEl.textContent = 'Gagal menghubungi server komen.web.id.';
+          });
+      });
+
+      var sampleCode = [
+        '<!-- 1) Form catatan harian dengan timestamp otomatis komen.web.id -->',
+        '<!-- Tag didukung: [Makan] [Minum] [Belanja] [Uang Masuk] [Menstrual] [Pekerjaan] [Diary] -->',
+        '<div id="komen-thread"',
+        '     data-domain="diaryku.com"',
+        '     data-slug="/diary/2026-12"',
+        '     data-per-page="50"',
+        '     data-theme="emerald"></div>',
+        '<script src="https://komen.web.id/embed.js" async><\/script>',
+        '',
+        '<!-- 2) Baca komentar disetujui, kelompokkan per tanggal, dan buat tombol share WA/X -->',
+        '<script>',
+        'function deteksiKategori(teks) {',
+        '  const s = String(teks || "").toLowerCase();',
+        '  if (s.includes("[menstrual]")) return "Menstrual";',
+        '  if (s.includes("[uang masuk]")) return "Uang Masuk";',
+        '  if (s.includes("[pekerjaan]")) return "Pekerjaan";',
+        '  if (s.includes("[belanja]")) return "Belanja";',
+        '  if (s.includes("[minum]")) return "Minum";',
+        '  if (s.includes("[makan]")) return "Makan";',
+        '  return "Diary";',
+        '}',
+        '',
+        'async function muatKalenderDiary(domain, tahunBulan) {',
+        '  const url = "https://komen.web.id/api/comments?domain=" +',
+        '    encodeURIComponent(domain) + "&slug=" + encodeURIComponent("/diary/" + tahunBulan) + "&page=1&limit=50";',
+        '  const res = await fetch(url);',
+        '  const data = await res.json();',
+        '  const perTanggal = {};',
+        '',
+        '  for (const c of (data.comments || [])) {',
+        '    const iso = /Z$|[+-]\\d{2}:\\d{2}$/.test(c.created_at) ? c.created_at : c.created_at.replace(" ", "T") + "Z";',
+        '    const dt = new Date(iso);',
+        '    const tgl = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");',
+        '    const jam = String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0");',
+        '    const kategori = deteksiKategori(c.content);',
+        '    const waUrl = "https://wa.me/?text=" + encodeURIComponent("[" + kategori + "] " + tgl + " " + jam + " — " + c.content);',
+        '    if (!perTanggal[tgl]) perTanggal[tgl] = [];',
+        '    perTanggal[tgl].push({ jam, kategori, isi: c.content, waUrl });',
+        '  }',
+        '  return perTanggal;',
+        '}',
+        '<\/script>'
+      ].join('\n');
+
+      document.getElementById('snippet-code').textContent = sampleCode;
+
+      document.getElementById('copy-snippet-btn').addEventListener('click', function () {
+        var btn = this;
+        copyTextFallback(sampleCode, function () {
+          btn.textContent = 'Kode Disalin!';
+          setTimeout(function () { btn.textContent = 'Salin Kode'; }, 1600);
+        });
+      });
+
+      document.getElementById('download-html-btn').addEventListener('click', function () {
+        var doc = '<!doctype html>\n<html lang="id">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>Diary Kalender 31 Hari — komen.web.id</title>\n</head>\n<body style="font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;">\n  <h1>Diary, Keuangan, Menstrual &amp; Pekerjaan (komen.web.id)</h1>\n' + sampleCode + '\n</body>\n</html>';
+        var blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'diary-kalender-31-hari.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      });
+
+      setDefaultTimeNow();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

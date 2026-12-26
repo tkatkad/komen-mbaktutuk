@@ -1254,6 +1254,8 @@ export function getSitemapXml(origin: string): string {
     '/ketentuan',
     '/disclaimer',
     '/ide-kreatif',
+    '/ide-kreatif/diary-kalender',
+    '/creative-ideas/calendar-diary',
     ...getSubdirSitemapPaths(),
     ...getMicroForumSitemapPaths(),
     ...getMenfessSitemapPaths(),

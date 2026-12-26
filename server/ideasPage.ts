@@ -282,6 +282,7 @@ export function renderCreativeIdeasBodyId(origin: string): string {
     <nav class="ideas-toc" aria-label="Daftar bagian halaman">
       <span class="ideas-toc-label">Loncat ke:</span>
       <a href="#forum-mikro-id">Studi Kasus Forum Mikro</a>
+      <a href="#diary-kalender-id">Contoh Interaktif: Diary Kalender 31 Hari</a>
       <a href="#website-baru-id">Ide Website Baru (01&ndash;05)</a>
       <a href="#website-existing-id">Ide Website yang Sudah Ada (06&ndash;10)</a>
       <a href="#pola-teknis-id">Cara Kerja Teknis</a>
@@ -320,6 +321,18 @@ export function renderCreativeIdeasBodyId(origin: string): string {
       <p class="ideas-code-note">
         Untuk developer tema atau CMS multi-domain, atribut <code class="inline">data-domain</code> bahkan tidak perlu ditulis karena widget otomatis membaca <code class="inline">location.hostname</code> tempat situs berjalan.
       </p>
+    </section>
+
+    <section class="ideas-featured" id="diary-kalender-id" style="background:#f0fdf4;border-color:#a7f3d0;">
+      <p class="ideas-kicker" style="color:#047857;">Contoh Interaktif Langsung &middot; Kalender 31 Hari</p>
+      <h2>Diary Harian, Belanja, Uang Masuk, Menstrual, Pekerjaan &amp; Konsumsi</h2>
+      <p>
+        Lihat bagaimana satu widget komentar gratis disulap menjadi <strong>jurnal 30 hari</strong> dalam tampilan kalender 31 hari yang bisa diklik per tanggal. Setiap catatan memuat timestamp <strong>tanggal, jam, dan menit</strong> asli, filter 7 kategori (<em>Makan, Minum, Belanja, Uang Masuk, Menstrual, Pekerjaan, Diary</em>), ringkasan pengeluaran &amp; pemasukan, serta tombol <strong>bagikan ke WhatsApp, X, Telegram, Threads, dan Facebook</strong>.
+      </p>
+      <div class="ideas-cta-actions">
+        <a class="ideas-btn ideas-btn-primary" style="background:#059669;border-color:#059669;" href="/ide-kreatif/diary-kalender">Buka Demo Kalender 31 Hari &rarr;</a>
+        <a class="ideas-btn" href="/ide-kreatif/diary-kalender#kode-implementasi">Lihat &amp; Unduh Kode HTML</a>
+      </div>
     </section>
 
     <section class="ideas-section" id="website-baru-id">
@@ -484,6 +497,11 @@ export function renderCreativeIdeasBodyId(origin: string): string {
             <td><code class="inline">data-theme</code> + 8 token warna kustom</td>
             <td>Menyatu dengan tema terang, gelap, maupun warna merek undangan/katalog</td>
           </tr>
+          <tr>
+            <td><strong>Diary &amp; Tracker 31 Hari</strong></td>
+            <td>Timestamp <code>created_at</code> (jam &amp; menit) + API komentar JSON</td>
+            <td>Otomatis mengelompokkan catatan makan, belanja, uang masuk, menstrual &amp; pekerjaan per tanggal</td>
+          </tr>
         </tbody>
       </table>
     </article>
@@ -507,6 +525,7 @@ export function renderCreativeIdeasBodyEn(origin: string): string {
     <nav class="ideas-toc" aria-label="Page sections">
       <span class="ideas-toc-label">Jump to:</span>
       <a href="#micro-forum-en">Micro-Forum Blueprint</a>
+      <a href="#calendar-diary-en">Live Example: 31-Day Calendar Diary</a>
       <a href="#new-websites-en">New Websites (01&ndash;05)</a>
       <a href="#existing-websites-en">Existing Websites (06&ndash;10)</a>
       <a href="#technical-fit-en">Feature Mapping</a>
@@ -545,6 +564,18 @@ export function renderCreativeIdeasBodyEn(origin: string): string {
       <p class="ideas-code-note">
         Theme and CMS developers can also omit <code class="inline">data-domain</code> completely—<code class="inline">embed.js</code> automatically reads <code class="inline">location.hostname</code> where the template runs.
       </p>
+    </section>
+
+    <section class="ideas-featured" id="calendar-diary-en" style="background:#f0fdf4;border-color:#a7f3d0;">
+      <p class="ideas-kicker" style="color:#047857;">Live Interactive Example &middot; 31-Day Calendar</p>
+      <h2>30-Day Diary, Meals, Spending, Income, Menstrual &amp; Work Tracker</h2>
+      <p>
+        See how the same lightweight comment widget turns into a <strong>clickable 31-day calendar journal</strong> powered by exact <strong>date, hour, and minute</strong> timestamps. Filter across 7 categories (<em>Meals, Drinks, Spending, Income, Menstrual, Work, Diary</em>), track monthly cashflow, and <strong>share any individual note</strong> directly to WhatsApp, X, Telegram, Threads, or Facebook.
+      </p>
+      <div class="ideas-cta-actions">
+        <a class="ideas-btn ideas-btn-primary" style="background:#059669;border-color:#059669;" href="/creative-ideas/calendar-diary">Open 31-Day Calendar Diary &rarr;</a>
+        <a class="ideas-btn" href="/creative-ideas/calendar-diary#implementation-code">Copy Standalone HTML</a>
+      </div>
     </section>
 
     <section class="ideas-section" id="new-websites-en">
@@ -708,6 +739,11 @@ export function renderCreativeIdeasBodyEn(origin: string): string {
             <td><strong>Design Integration</strong></td>
             <td><code class="inline">data-theme</code> + 8 custom color tokens</td>
             <td>Matches dark/light editorial themes, catalogs, or event pages naturally</td>
+          </tr>
+          <tr>
+            <td><strong>31-Day Diary &amp; Tracker</strong></td>
+            <td>Server <code>created_at</code> (HH:mm) + JSON comments API</td>
+            <td>Groups daily logs for meals, spending, income, menstrual cycle, and work notes</td>
           </tr>
         </tbody>
       </table>

@@ -65,6 +65,14 @@ function getCommunityCards(lang: CommunityLang): CommunityCardItem[] {
         linkLabel: 'Browse Creative Ideas',
       },
       {
+        badge: 'Live Example',
+        accent: 'teal',
+        title: '31-Day Calendar Diary & Tracker',
+        desc: 'Interactive example tracking meals, drinks, spending, income, menstrual cycle, work notes, and diary entries with HH:mm timestamps and social sharing.',
+        href: '/creative-ideas/calendar-diary',
+        linkLabel: 'Open Calendar Diary Demo',
+      },
+      {
         badge: 'Top 100',
         accent: 'primary',
         title: 'Top 100 Trending Articles',
@@ -117,6 +125,14 @@ function getCommunityCards(lang: CommunityLang): CommunityCardItem[] {
       desc: 'Temukan 10 ide praktis memanfaatkan form komentar ringan untuk forum mikro, buku tamu digital, tanya jawab, hingga katalog UMKM.',
       href: '/ide-kreatif',
       linkLabel: 'Lihat Ide-ide Kreatif',
+    },
+    {
+      badge: 'Contoh Interaktif',
+      accent: 'teal',
+      title: 'Diary Kalender 31 Hari',
+      desc: 'Contoh nyata widget komentar untuk catatan makan, minum, belanja, uang masuk, menstrual, pekerjaan, dan diary lengkap dengan jam:menit serta tombol bagikan ke medsos.',
+      href: '/ide-kreatif/diary-kalender',
+      linkLabel: 'Buka Contoh Diary Kalender',
     },
     {
       badge: 'Top 100',

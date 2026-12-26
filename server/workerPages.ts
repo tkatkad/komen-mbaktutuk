@@ -3802,6 +3802,21 @@ ${FAVICON_HEAD_TAGS}
         }
       }
 
+      function formatDemoDateTime(offsetMs, lang) {
+        try {
+          var dt = new Date(Date.now() - (offsetMs || 0));
+          return dt.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return '';
+        }
+      }
+
       function setDemoLang(lang) {
         var targetLang = lang === 'en' ? 'en' : 'id';
         currentDemoLang = targetLang;
@@ -3819,8 +3834,8 @@ ${FAVICON_HEAD_TAGS}
         var rtEl = document.querySelector('[data-demo-time="reply"]');
         if (pEl) pEl.textContent = dict.sampleParent;
         if (rEl) rEl.textContent = dict.sampleReply;
-        if (ptEl) ptEl.textContent = dict.parentTime;
-        if (rtEl) rtEl.textContent = dict.replyTime;
+        if (ptEl) ptEl.textContent = formatDemoDateTime(2 * 3600000, targetLang);
+        if (rtEl) rtEl.textContent = formatDemoDateTime(1 * 3600000, targetLang);
         refreshCount();
         refreshTypingFeedback();
       }
@@ -3947,7 +3962,7 @@ ${FAVICON_HEAD_TAGS}
 
             var timeEl = document.createElement('span');
             timeEl.className = 'demo-time';
-            timeEl.textContent = dict.justNow;
+            timeEl.textContent = formatDemoDateTime(0, currentDemoLang);
 
             meta.appendChild(authorWrap);
             meta.appendChild(timeEl);
@@ -4326,6 +4341,7 @@ ${FAVICON_HEAD_TAGS}
           <a class="community-link-card" href="/forum-mikro/" data-save-ui-lang="id"><span>Forum Aspirasi Widget</span><span>&rarr;</span></a>
           <a class="community-link-card" href="/menfess" data-save-ui-lang="id"><span>Dinding Menfess</span><span>&rarr;</span></a>
           <a class="community-link-card" href="/ide-kreatif"><span>Ide-ide Kreatif</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/ide-kreatif/diary-kalender"><span>Diary Kalender 31 Hari</span><span>&rarr;</span></a>
         </div>
       </div>
       <div data-lang-view="en" hidden>
@@ -4336,6 +4352,7 @@ ${FAVICON_HEAD_TAGS}
           <a class="community-link-card" href="/micro-forum/" data-save-ui-lang="en"><span>User Service Forum</span><span>&rarr;</span></a>
           <a class="community-link-card" href="/confession" data-save-ui-lang="en"><span>Confession Wall</span><span>&rarr;</span></a>
           <a class="community-link-card" href="/ide-kreatif"><span>Creative Ideas</span><span>&rarr;</span></a>
+          <a class="community-link-card" href="/creative-ideas/calendar-diary"><span>31-Day Calendar Diary</span><span>&rarr;</span></a>
         </div>
       </div>
     </section>

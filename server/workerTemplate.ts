@@ -989,6 +989,29 @@ export default {
         });
       }
 
+      if (
+        path === "/ide-kreatif/diary-kalender/" ||
+        path === "/contoh-diary-kalender" ||
+        path === "/contoh-diary-kalender/" ||
+        path === "/contoh-diary-kalender.html"
+      ) {
+        return Response.redirect(url.origin + "/ide-kreatif/diary-kalender", 301);
+      }
+      if (path === "/ide-kreatif/diary-kalender" && request.method === "GET") {
+        return fetchStaticPageResponse(env, ctx, url, "/ide-kreatif/diary-kalender/index.html", 200, {
+          "Link": "<" + url.origin + "/ide-kreatif/diary-kalender>; rel=\\"canonical\\"",
+        });
+      }
+
+      if (path === "/creative-ideas/calendar-diary/") {
+        return Response.redirect(url.origin + "/creative-ideas/calendar-diary", 301);
+      }
+      if (path === "/creative-ideas/calendar-diary" && request.method === "GET") {
+        return fetchStaticPageResponse(env, ctx, url, "/creative-ideas/calendar-diary/index.html", 200, {
+          "Link": "<" + url.origin + "/creative-ideas/calendar-diary>; rel=\\"canonical\\"",
+        });
+      }
+
       await ensureSchema(env);
 
       // 4. Get Approved Comments (parent-aware pagination + Edge Cache)
@@ -3308,7 +3331,14 @@ function formatPreviewShortDate(raw, lang) {
     const iso = /Z$|[+-]\\d{2}:\\d{2}$/.test(s) ? s : s.replace(" ", "T") + "Z";
     const dt = new Date(iso);
     if (isNaN(dt.getTime())) return "";
-    return dt.toLocaleDateString(lang === "en" ? "en-US" : "id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+    return dt.toLocaleString(lang === "en" ? "en-US" : "id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Jakarta"
+    }) + " WIB";
   } catch (_e) {
     return "";
   }
@@ -3432,9 +3462,11 @@ function renderWorkerTrendingHTML(lang, origin, data) {
     const likes = Math.max(0, Number(q.likes_count) || 0);
     const rawTxt = String(q.content || "").replace(/\\s+/g, " ").trim();
     const clipped = rawTxt.length > 170 ? rawTxt.slice(0, 170) + "…" : rawTxt;
-    const right = likes > 0
-      ? '<span class="quote-love">&hearts; ' + likes.toLocaleString(locale) + "</span>"
-      : '<span class="quote-date">' + escapeHtml(formatPreviewShortDate(q.created_at, lang)) + "</span>";
+    const dtStr = formatPreviewShortDate(q.created_at, lang);
+    const right = '<span class="quote-right">' +
+      (dtStr ? '<span class="quote-date">' + escapeHtml(dtStr) + "</span>" : "") +
+      (likes > 0 ? '<span class="quote-love">&hearts; ' + likes.toLocaleString(locale) + "</span>" : "") +
+    "</span>";
     return '<li class="quote-item">' +
       '<div class="quote-meta">' +
         '<span><span class="quote-author">' + author + "</span>" + (q.is_admin ? '<span class="quote-admin">Admin</span>' : "") + "</span>" +

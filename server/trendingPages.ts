@@ -159,7 +159,14 @@ function formatShortDate(raw: string | undefined, lang: TrendingLang): string {
     const iso = /Z$|[+-]\d{2}:\d{2}$/.test(s) ? s : s.replace(' ', 'T') + 'Z';
     const dt = new Date(iso);
     if (isNaN(dt.getTime())) return '';
-    return dt.toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+    return dt.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Jakarta'
+    }) + ' WIB';
   } catch (_e) {
     return '';
   }
@@ -574,9 +581,16 @@ ${FAVICON_HEAD_TAGS}
       color: #be123c;
       font-variant-numeric: tabular-nums;
     }
+    .quote-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .quote-date {
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--muted);
+      white-space: nowrap;
     }
     .quote-more {
       margin-top: 10px;
@@ -1038,9 +1052,11 @@ export function renderTrendingPageHTML(data: TrendingPageRenderData): string {
           const likes = Math.max(0, Number(q.likes_count) || 0);
           const rawTxt = String(q.content || '').replace(/\s+/g, ' ').trim();
           const clipped = rawTxt.length > 170 ? rawTxt.slice(0, 170) + '…' : rawTxt;
-          const right = likes > 0
-            ? `<span class="quote-love">&hearts; ${likes.toLocaleString(isEn ? 'en-US' : 'id-ID')}</span>`
-            : `<span class="quote-date">${escapeTrendingHtml(formatShortDate(q.created_at, data.lang))}</span>`;
+          const dtStr = formatShortDate(q.created_at, data.lang);
+          const right = `<span class="quote-right">` +
+            (dtStr ? `<span class="quote-date">${escapeTrendingHtml(dtStr)}</span>` : '') +
+            (likes > 0 ? `<span class="quote-love">&hearts; ${likes.toLocaleString(isEn ? 'en-US' : 'id-ID')}</span>` : '') +
+          `</span>`;
           return `<li class="quote-item">` +
             `<div class="quote-meta">` +
               `<span><span class="quote-author">${author}</span>${q.is_admin ? '<span class="quote-admin">Admin</span>' : ''}</span>` +

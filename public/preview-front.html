@@ -3227,6 +3227,21 @@
         }
       }
 
+      function formatDemoDateTime(offsetMs, lang) {
+        try {
+          var dt = new Date(Date.now() - (offsetMs || 0));
+          return dt.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return '';
+        }
+      }
+
       function setDemoLang(lang) {
         var targetLang = lang === 'en' ? 'en' : 'id';
         currentDemoLang = targetLang;
@@ -3244,8 +3259,8 @@
         var rtEl = document.querySelector('[data-demo-time="reply"]');
         if (pEl) pEl.textContent = dict.sampleParent;
         if (rEl) rEl.textContent = dict.sampleReply;
-        if (ptEl) ptEl.textContent = dict.parentTime;
-        if (rtEl) rtEl.textContent = dict.replyTime;
+        if (ptEl) ptEl.textContent = formatDemoDateTime(2 * 3600000, targetLang);
+        if (rtEl) rtEl.textContent = formatDemoDateTime(1 * 3600000, targetLang);
         refreshCount();
         refreshTypingFeedback();
       }
@@ -3371,7 +3386,7 @@
 
             var timeEl = document.createElement('span');
             timeEl.className = 'demo-time';
-            timeEl.textContent = dict.justNow;
+            timeEl.textContent = formatDemoDateTime(0, currentDemoLang);
 
             meta.appendChild(authorWrap);
             meta.appendChild(timeEl);

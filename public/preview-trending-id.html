@@ -423,9 +423,16 @@
       color: #be123c;
       font-variant-numeric: tabular-nums;
     }
+    .quote-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .quote-date {
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--muted);
+      white-space: nowrap;
     }
     .quote-more {
       margin-top: 10px;
@@ -738,7 +745,14 @@
     if (!raw) return '';
     try {
       var d = new Date(raw);
-      return isNaN(d.getTime()) ? '' : d.toLocaleDateString(IS_EN ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+      return isNaN(d.getTime()) ? '' : d.toLocaleString(IS_EN ? 'en-US' : 'id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Jakarta'
+      }) + ' WIB';
     } catch (e) { return ''; }
   }
   function quoteLi(q) {
@@ -746,9 +760,11 @@
     var lk = Math.max(0, Number(q.likes_count) || 0);
     var txt = String(q.content || '').replace(/\s+/g, ' ').trim();
     if (txt.length > 170) txt = txt.slice(0, 170) + '…';
-    var r = lk > 0
-      ? '<span class="quote-love">&hearts; ' + lk.toLocaleString(IS_EN ? 'en-US' : 'id-ID') + '</span>'
-      : '<span class="quote-date">' + esc(fmtDate(q.created_at)) + '</span>';
+    var dtStr = fmtDate(q.created_at);
+    var r = '<span class="quote-right">' +
+      (dtStr ? '<span class="quote-date">' + esc(dtStr) + '</span>' : '') +
+      (lk > 0 ? '<span class="quote-love">&hearts; ' + lk.toLocaleString(IS_EN ? 'en-US' : 'id-ID') + '</span>' : '') +
+    '</span>';
     return '<li class="quote-item"><div class="quote-meta"><span><span class="quote-author">' + au + '</span>' +
       (q.is_admin ? '<span class="quote-admin">Admin</span>' : '') + '</span>' + r +
       '</div><div>' + esc(txt) + '</div></li>';

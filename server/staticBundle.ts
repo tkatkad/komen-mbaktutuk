@@ -109,6 +109,14 @@ export function getStaticBundleFiles(): StaticBundleFile[] {
       path: 'ambil-kode-widget.html',
       content: fs.readFileSync(path.resolve(process.cwd(), 'public/ambil-kode-widget.html'), 'utf8'),
     },
+    {
+      path: 'ide-kreatif/diary-kalender/index.html',
+      content: fs.readFileSync(path.resolve(process.cwd(), 'public/contoh-diary-kalender.html'), 'utf8'),
+    },
+    {
+      path: 'creative-ideas/calendar-diary/index.html',
+      content: fs.readFileSync(path.resolve(process.cwd(), 'public/creative-ideas-calendar-diary.html'), 'utf8'),
+    },
   );
 
   return files;
