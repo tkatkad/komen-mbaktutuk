@@ -113,6 +113,13 @@ CREATE TABLE IF NOT EXISTS owner_rate_limits (
     reset_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS owner_magic_links (
+    token_hash TEXT PRIMARY KEY,
+    domain TEXT NOT NULL,
+    recipient TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+);
+
 -- 8. Web Push subscriptions
 CREATE TABLE IF NOT EXISTS push_subscriptions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

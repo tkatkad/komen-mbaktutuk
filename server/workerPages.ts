@@ -2545,19 +2545,20 @@ ${FAVICON_HEAD_TAGS}
               <option value="light" data-p-i18n="advThemeLight">Terang (light — default)</option>
               <option value="dark" data-p-i18n="advThemeDark">Gelap (dark)</option>
               <option value="auto" data-p-i18n="advThemeAuto">Ikuti perangkat (auto)</option>
+              <option value="emerald">Emerald Editorial</option>
+              <option value="midnight">Midnight Glass</option>
+              <option value="terracotta">Warm Terracotta</option>
+              <option value="violet">Royal Violet</option>
+              <option value="rose">Rose Noir</option>
+              <option value="oceanic">Oceanic Teal</option>
+              <option value="crimson">Crimson Studio</option>
+              <option value="teal-slate">Teal Slate</option>
+              <option value="amber">Amber Espresso</option>
             </select>
           </div>
         </div>
 
         <div class="adv-checks">
-          <label class="adv-check" for="adv-jsonld">
-            <input type="checkbox" id="adv-jsonld" checked />
-            <div>
-              <strong>SEO Schema.org JSON-LD (<code class="inline">data-jsonld</code>)</strong>
-              <span data-p-i18n="advJsonldHint">Aktif otomatis untuk Google. Hapus centang bila ingin mematikan.</span>
-            </div>
-          </label>
-
           <label class="adv-check" for="adv-custom-color">
             <input type="checkbox" id="adv-custom-color" />
             <div>
@@ -2666,7 +2667,6 @@ ${FAVICON_HEAD_TAGS}
     var advPerPage = document.getElementById('adv-per-page');
     var advLang = document.getElementById('adv-lang');
     var advTheme = document.getElementById('adv-theme');
-    var advJsonld = document.getElementById('adv-jsonld');
     var advCustomColor = document.getElementById('adv-custom-color');
     var advColorsBox = document.getElementById('adv-colors-box');
     var advAccent = document.getElementById('adv-accent');
@@ -2818,7 +2818,6 @@ ${FAVICON_HEAD_TAGS}
         advThemeLight: 'Terang (light — default)',
         advThemeDark: 'Gelap (dark)',
         advThemeAuto: 'Ikuti perangkat (auto)',
-        advJsonldHint: 'Aktif otomatis untuk Google. Hapus centang bila ingin mematikan.',
         advColorTitle: 'Kustom warna widget',
         advColorHint: 'Atur warna tombol (<code class="inline">data-accent</code>), latar, dan teks.',
         advMetaTitle: 'Verifikasi lewat <code class="inline">&lt;meta&gt;</code> di <code class="inline">&lt;head&gt;</code>',
@@ -2967,7 +2966,6 @@ ${FAVICON_HEAD_TAGS}
         advThemeLight: 'Light (light — default)',
         advThemeDark: 'Dark (dark)',
         advThemeAuto: 'Match device (auto)',
-        advJsonldHint: 'Enabled automatically for search engines. Uncheck to disable.',
         advColorTitle: 'Custom widget colors',
         advColorHint: 'Customize button (<code class="inline">data-accent</code>), background, and text colors.',
         advMetaTitle: 'Verify via <code class="inline">&lt;meta&gt;</code> in <code class="inline">&lt;head&gt;</code>',
@@ -3023,13 +3021,12 @@ ${FAVICON_HEAD_TAGS}
       var langVal = advLang ? advLang.value : 'auto';
       if (langVal === 'id' || langVal === 'en') attrs.push('data-lang="' + langVal + '"');
       var themeVal = advTheme ? advTheme.value : 'light';
-      if (themeVal === 'dark' || themeVal === 'auto') attrs.push('data-theme="' + themeVal + '"');
+      if (themeVal && themeVal !== 'light') attrs.push('data-theme="' + themeVal + '"');
       var ppRaw = advPerPage ? parseInt(advPerPage.value, 10) : 10;
       if (!isNaN(ppRaw)) {
         var pp = Math.min(50, Math.max(1, ppRaw));
         if (pp !== 10) attrs.push('data-per-page="' + pp + '"');
       }
-      if (advJsonld && !advJsonld.checked) attrs.push('data-jsonld="off"');
       if (advCustomColor && advCustomColor.checked) {
         var acc = advAccent ? sanitizeAttr(advAccent.value) : '';
         var bg = advBg ? sanitizeAttr(advBg.value) : '';
@@ -3204,7 +3201,7 @@ ${FAVICON_HEAD_TAGS}
     bindCopy(copyAiBtn, function () { return aiPromptCode ? (aiPromptCode.textContent || '') : ''; }, 'copyAiBtn', 'promptDone');
     bindCopy(copyCustomAiBtn, function () { return customAiPromptCode ? (customAiPromptCode.textContent || '') : ''; }, 'copyCusBtn', 'promptDone');
 
-    [advSlug, advPerPage, advLang, advTheme, advJsonld, advCustomColor, advAccent, advBg, advText, advMetaVerify].forEach(function (el) {
+    [advSlug, advPerPage, advLang, advTheme, advCustomColor, advAccent, advBg, advText, advMetaVerify].forEach(function (el) {
       if (!el) return;
       el.addEventListener('input', syncWidgetSnippet);
       el.addEventListener('change', syncWidgetSnippet);
@@ -3216,7 +3213,6 @@ ${FAVICON_HEAD_TAGS}
         if (advPerPage) advPerPage.value = '10';
         if (advLang) advLang.value = 'auto';
         if (advTheme) advTheme.value = 'light';
-        if (advJsonld) advJsonld.checked = true;
         if (advCustomColor) advCustomColor.checked = false;
         if (advAccent) advAccent.value = '#2563eb';
         if (advBg) advBg.value = '#ffffff';

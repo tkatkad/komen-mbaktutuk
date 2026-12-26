@@ -523,7 +523,7 @@ export function getEmbedFrameTemplate(): string {
       var colors = cfg.colors || {};
 
       document.documentElement.lang = lang;
-      if (theme === 'dark') {
+      if (theme === 'dark' || theme === 'midnight' || theme === 'rose' || theme === 'crimson' || theme === 'teal-slate' || theme === 'amber') {
         document.documentElement.setAttribute('data-theme', 'dark');
       } else if (theme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         document.documentElement.setAttribute('data-theme', 'dark');
